@@ -1,0 +1,511 @@
+#include "StormPawn.h"
+
+#include "Camera/CameraComponent.h"
+#include "DebrisOrbitComponent.h"
+#include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/SpringArmComponent.h"
+#include "HAL/FileManager.h"
+#include "InputAction.h"
+#include "InputMappingContext.h"
+#include "InputModifiers.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
+#include "Dom/JsonObject.h"
+#include "StormProp.h"
+#include "StormSettings.h"
+#include "StormVortexComponent.h"
+#include "UnrealClient.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogStorm, Log, All);
+
+AStormPawn::AStormPawn()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.TickGroup = TG_PrePhysics;
+
+	Root = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
+	SetRootComponent(Root);
+
+	CameraArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("CameraArm"));
+	CameraArm->SetupAttachment(Root);
+	CameraArm->bUsePawnControlRotation = true;
+	CameraArm->bDoCollisionTest = false;
+	CameraArm->bEnableCameraLag = true;
+	CameraArm->CameraLagSpeed = 4.0f;
+	CameraArm->bEnableCameraRotationLag = true;
+	CameraArm->CameraRotationLagSpeed = 10.0f;
+	CameraArm->TargetArmLength = 1200.0f;
+
+	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
+	Camera->SetupAttachment(CameraArm, USpringArmComponent::SocketName);
+	Camera->SetFieldOfView(75.0f);
+
+	Vortex = CreateDefaultSubobject<UStormVortexComponent>(TEXT("Vortex"));
+	DebrisOrbit = CreateDefaultSubobject<UDebrisOrbitComponent>(TEXT("DebrisOrbit"));
+
+}
+
+void AStormPawn::BeginPlay()
+{
+	Super::BeginPlay();
+
+	DisplayCoreRadius = TargetCoreRadius();
+
+	if (FParse::Value(FCommandLine::Get(), TEXT("autopilot="), AutopilotDuration) && AutopilotDuration > 0.0f)
+	{
+		bAutopilot = true;
+		FrameTimes.Reserve(FMath::CeilToInt(AutopilotDuration * 120.0f));
+		UE_LOG(LogStorm, Display, TEXT("Autopilot engaged for %.0f seconds"), AutopilotDuration);
+	}
+
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		PC->SetControlRotation(FRotator(-12.0f, 0.0f, 0.0f));
+	}
+}
+
+// ---------------------------------------------------------------------------------------------
+// Growth
+
+float AStormPawn::GetLiftLimitKg() const
+{
+	const UStormSettings& S = UStormSettings::Get();
+	return S.BaseLiftKg + S.LiftPerAbsorbedKg * AbsorbedKg;
+}
+
+float AStormPawn::TargetCoreRadius() const
+{
+	const UStormSettings& S = UStormSettings::Get();
+	return S.BaseCoreRadius * FMath::Pow(1.0f + AbsorbedKg / FMath::Max(S.CoreRadiusMassScaleKg, 0.01f), 1.0f / 3.0f);
+}
+
+float AStormPawn::GetFunnelHeight() const
+{
+	return FMath::Max(900.0f, DisplayCoreRadius * 6.0f);
+}
+
+void AStormPawn::Absorb(float MassKg)
+{
+	AbsorbedKg += MassKg;
+	UpdateTier();
+}
+
+void AStormPawn::Bump(const FVector& Direction, float ObstacleMassKg)
+{
+	// Bounce off things far too big to take; the harder you hit, the more you lose.
+	const float Speed = Velocity.Size2D();
+	Velocity = Direction.GetSafeNormal2D() * FMath::Max(Speed * 0.6f, 400.0f);
+
+	TArray<FReleasedDebris> Shed;
+	DebrisOrbit->ReleaseDebris(FMath::Clamp(Speed / 20000.0f, 0.01f, 0.05f), Shed);
+	for (const FReleasedDebris& D : Shed)
+	{
+		AStormProp* Prop = GetWorld()->SpawnActorDeferred<AStormProp>(AStormProp::StaticClass(), D.Transform);
+		if (!Prop)
+		{
+			continue;
+		}
+		Prop->Configure(D.Mesh, D.Material, D.Transform.GetScale3D(), D.MassKg, 0.0f);
+		Prop->FinishSpawning(D.Transform);
+		Prop->StormIgnoreUntil = GetWorld()->GetTimeSeconds() + 1.0f;
+		Prop->Wake();
+		Prop->Mesh->SetPhysicsLinearVelocity(D.OrbitVelocity + Direction * 800.0f);
+		AbsorbedKg = FMath::Max(0.0f, AbsorbedKg - D.MassKg);
+	}
+	UpdateTier();
+}
+
+FText AStormPawn::GetTierName(int32 InTier)
+{
+	switch (InTier)
+	{
+	case 0: return NSLOCTEXT("Storm", "Tier0", "Stofhoos");
+	case 1: return NSLOCTEXT("Storm", "Tier1", "Code Geel");
+	case 2: return NSLOCTEXT("Storm", "Tier2", "Code Oranje");
+	case 3: return NSLOCTEXT("Storm", "Tier3", "Code Rood");
+	default: return NSLOCTEXT("Storm", "Tier4", "Windkracht 12");
+	}
+}
+
+void AStormPawn::UpdateTier()
+{
+	const TArray<float>& Thresholds = UStormSettings::Get().TierThresholdsKg;
+	int32 NewTier = 0;
+	for (float T : Thresholds)
+	{
+		if (AbsorbedKg >= T)
+		{
+			++NewTier;
+		}
+	}
+	if (NewTier != Tier)
+	{
+		UE_LOG(LogStorm, Display, TEXT("Tier %d -> %d (%s) at %.0f kg"), Tier, NewTier, *GetTierName(NewTier).ToString(), AbsorbedKg);
+		if (NewTier > Tier && GEngine)
+		{
+			GEngine->AddOnScreenDebugMessage(1001, 4.0f, FColor::Orange, FString::Printf(TEXT("%s"), *GetTierName(NewTier).ToString().ToUpper()), true, FVector2D(4.0f, 4.0f));
+		}
+		Tier = NewTier;
+	}
+}
+
+// ---------------------------------------------------------------------------------------------
+// Movement and camera
+
+void AStormPawn::UpdateMovement(float DeltaTime)
+{
+	const UStormSettings& S = UStormSettings::Get();
+
+	FVector2D Input = MoveInput;
+	if (Input.SizeSquared() > 1.0f)
+	{
+		Input.Normalize();
+	}
+
+	const FRotator Yaw(0.0f, GetControlRotation().Yaw, 0.0f);
+	const FVector Forward = Yaw.RotateVector(FVector::ForwardVector);
+	const FVector Right = Yaw.RotateVector(FVector::RightVector);
+	FVector Wish = Forward * Input.Y + Right * Input.X;
+
+	// A storm is never quite still: a slow wander underneath the player's intent.
+	WanderPhase += DeltaTime;
+	const FVector Wander(FMath::Sin(WanderPhase * 0.37f) + 0.5f * FMath::Sin(WanderPhase * 1.13f),
+		FMath::Cos(WanderPhase * 0.29f) + 0.5f * FMath::Cos(WanderPhase * 0.91f), 0.0f);
+
+	const float MaxSpeed = (S.MaxMoveSpeedBase + S.MaxMoveSpeedPerRadius * DisplayCoreRadius) * (bBoosting ? 1.6f : 1.0f);
+	Velocity += (Wish * S.MoveAccel * (bBoosting ? 1.5f : 1.0f) + Wander * 90.0f) * DeltaTime;
+	Velocity -= Velocity * FMath::Min(1.0f, S.MoveDrag * DeltaTime * (Wish.IsNearlyZero() ? 1.0f : 0.35f));
+	Velocity.Z = 0.0f;
+	if (Velocity.Size() > MaxSpeed)
+	{
+		Velocity = Velocity.GetSafeNormal() * MaxSpeed;
+	}
+
+	FVector Location = GetActorLocation() + Velocity * DeltaTime;
+
+	// Hug the ground: storms live at the surface.
+	FHitResult Hit;
+	FCollisionObjectQueryParams GroundOnly(ECC_WorldStatic);
+	if (GetWorld()->LineTraceSingleByObjectType(Hit, Location + FVector(0, 0, 50000), Location - FVector(0, 0, 50000), GroundOnly))
+	{
+		Location.Z = Hit.ImpactPoint.Z;
+	}
+	SetActorLocation(Location);
+}
+
+void AStormPawn::UpdateCamera(float DeltaTime)
+{
+	// Pull back as the storm grows. The jumps between tiers should feel like the world shrinking.
+	const float Arm = 900.0f + DisplayCoreRadius * 7.5f;
+	CameraArm->TargetArmLength = FMath::FInterpTo(CameraArm->TargetArmLength, Arm, DeltaTime, 1.5f);
+	CameraArm->SetRelativeLocation(FVector(0.0f, 0.0f, FMath::Max(250.0f, GetFunnelHeight() * 0.3f)));
+	const float Fov = FMath::GetMappedRangeValueClamped(FVector2D(150.0f, 5000.0f), FVector2D(75.0f, 90.0f), DisplayCoreRadius);
+	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, Fov, DeltaTime, 1.0f));
+}
+
+void AStormPawn::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	if (bAutopilot)
+	{
+		TickAutopilot(DeltaTime);
+	}
+
+	DisplayCoreRadius = FMath::FInterpTo(DisplayCoreRadius, TargetCoreRadius(), DeltaTime, 2.0f);
+	UpdateMovement(DeltaTime);
+	UpdateCamera(DeltaTime);
+
+	const UStormSettings& S = UStormSettings::Get();
+	DebrisOrbit->Center = GetActorLocation();
+	DebrisOrbit->CoreRadius = DisplayCoreRadius;
+	DebrisOrbit->FunnelHeight = GetFunnelHeight();
+	DebrisOrbit->MaxTangentialSpeed = S.MaxTangentialSpeed;
+
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(1000, 0.0f, FColor::White, FString::Printf(
+			TEXT("%s   mass %.0f kg   lift %.1f kg   core %.1f m   debris %d   active bodies %d   speed %.0f km/h"),
+			*GetTierName(Tier).ToString(), AbsorbedKg, GetLiftLimitKg(), DisplayCoreRadius / 100.0f,
+			DebrisOrbit->GetParticleCount(), Vortex->GetActiveBodyCount(), Velocity.Size() * 0.036f));
+	}
+}
+
+// ---------------------------------------------------------------------------------------------
+// Throwing
+
+FVector AStormPawn::GetAimPoint() const
+{
+	const FVector Start = Camera->GetComponentLocation();
+	const FVector Dir = Camera->GetForwardVector();
+	FHitResult Hit;
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(StormAim), false, this);
+	if (GetWorld()->LineTraceSingleByChannel(Hit, Start, Start + Dir * 200000.0f, ECC_Visibility, Params))
+	{
+		return Hit.ImpactPoint;
+	}
+	return Start + Dir * 8000.0f;
+}
+
+void AStormPawn::ThrowDebris()
+{
+	const UStormSettings& S = UStormSettings::Get();
+	const float Now = GetWorld()->GetTimeSeconds();
+	if (Now - LastThrowTime < 0.35f)
+	{
+		return;
+	}
+	LastThrowTime = Now;
+
+	TArray<FReleasedDebris> Released;
+	DebrisOrbit->ReleaseDebris(S.ThrowFraction, Released);
+	const FVector Aim = GetAimPoint();
+
+	for (const FReleasedDebris& D : Released)
+	{
+		AStormProp* Prop = GetWorld()->SpawnActorDeferred<AStormProp>(AStormProp::StaticClass(), D.Transform);
+		if (!Prop)
+		{
+			continue;
+		}
+		Prop->Configure(D.Mesh, D.Material, D.Transform.GetScale3D(), D.MassKg, 0.0f);
+		Prop->FinishSpawning(D.Transform);
+		Prop->StormIgnoreUntil = Now + 2.0f;
+		Prop->Wake();
+
+		const FVector To = Aim - D.Transform.GetLocation();
+		const FVector Spread = FMath::VRand() * 0.06f;
+		const FVector Dir = (To.GetSafeNormal() + Spread).GetSafeNormal();
+		// Arc a little so long throws land.
+		const float Flight = FMath::Max(To.Size() / S.ThrowSpeed, 0.05f);
+		const FVector Launch = Dir * S.ThrowSpeed + FVector(0, 0, 0.5f * 980.0f * Flight);
+		Prop->Mesh->SetPhysicsLinearVelocity(Launch);
+		Prop->Mesh->SetPhysicsAngularVelocityInDegrees(FMath::VRand() * 720.0f);
+
+		AbsorbedKg = FMath::Max(0.0f, AbsorbedKg - D.MassKg);
+	}
+	UpdateTier();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Input (created in code so there are no binary input assets)
+
+void AStormPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
+
+	MoveAction = NewObject<UInputAction>(this, TEXT("IA_Move"));
+	MoveAction->ValueType = EInputActionValueType::Axis2D;
+	LookAction = NewObject<UInputAction>(this, TEXT("IA_Look"));
+	LookAction->ValueType = EInputActionValueType::Axis2D;
+	ThrowAction = NewObject<UInputAction>(this, TEXT("IA_Throw"));
+	ThrowAction->ValueType = EInputActionValueType::Boolean;
+	BoostAction = NewObject<UInputAction>(this, TEXT("IA_Boost"));
+	BoostAction->ValueType = EInputActionValueType::Boolean;
+
+	InputContext = NewObject<UInputMappingContext>(this, TEXT("IMC_Storm"));
+
+	auto Map = [this](UInputAction* Action, const FKey& Key, bool bSwizzle, bool bNegateX, bool bNegateY)
+	{
+		FEnhancedActionKeyMapping& Mapping = InputContext->MapKey(Action, Key);
+		if (bSwizzle)
+		{
+			UInputModifierSwizzleAxis* Swizzle = NewObject<UInputModifierSwizzleAxis>(InputContext);
+			Swizzle->Order = EInputAxisSwizzle::YXZ;
+			Mapping.Modifiers.Add(Swizzle);
+		}
+		if (bNegateX || bNegateY)
+		{
+			UInputModifierNegate* Negate = NewObject<UInputModifierNegate>(InputContext);
+			Negate->bX = bNegateX;
+			Negate->bY = bNegateY;
+			Negate->bZ = false;
+			Mapping.Modifiers.Add(Negate);
+		}
+	};
+
+	// WASD: W/S drive Y (forward), A/D drive X (right).
+	Map(MoveAction, EKeys::W, true, false, false);
+	Map(MoveAction, EKeys::S, true, true, true);
+	Map(MoveAction, EKeys::D, false, false, false);
+	Map(MoveAction, EKeys::A, false, true, false);
+	Map(MoveAction, EKeys::Gamepad_Left2D, false, false, false);
+
+	Map(LookAction, EKeys::Mouse2D, false, false, true);
+	Map(LookAction, EKeys::Gamepad_Right2D, false, false, true);
+
+	Map(ThrowAction, EKeys::LeftMouseButton, false, false, false);
+	Map(ThrowAction, EKeys::Gamepad_RightTrigger, false, false, false);
+	Map(BoostAction, EKeys::SpaceBar, false, false, false);
+	Map(BoostAction, EKeys::LeftShift, false, false, false);
+	Map(BoostAction, EKeys::Gamepad_LeftTrigger, false, false, false);
+
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
+		{
+			Subsystem->AddMappingContext(InputContext, 0);
+		}
+	}
+
+	if (UEnhancedInputComponent* Input = Cast<UEnhancedInputComponent>(PlayerInputComponent))
+	{
+		Input->BindAction(MoveAction, ETriggerEvent::Triggered, this, &AStormPawn::OnMove);
+		Input->BindAction(MoveAction, ETriggerEvent::Completed, this, &AStormPawn::OnMoveReleased);
+		Input->BindAction(LookAction, ETriggerEvent::Triggered, this, &AStormPawn::OnLook);
+		Input->BindAction(ThrowAction, ETriggerEvent::Triggered, this, &AStormPawn::OnThrow);
+		Input->BindAction(BoostAction, ETriggerEvent::Triggered, this, &AStormPawn::OnBoost);
+		Input->BindAction(BoostAction, ETriggerEvent::Completed, this, &AStormPawn::OnBoostReleased);
+	}
+}
+
+void AStormPawn::OnMove(const FInputActionValue& Value)
+{
+	if (!bAutopilot)
+	{
+		MoveInput = Value.Get<FVector2D>();
+	}
+}
+
+void AStormPawn::OnMoveReleased(const FInputActionValue& Value)
+{
+	if (!bAutopilot)
+	{
+		MoveInput = FVector2D::ZeroVector;
+	}
+}
+
+void AStormPawn::OnLook(const FInputActionValue& Value)
+{
+	const FVector2D Look = Value.Get<FVector2D>();
+	AddControllerYawInput(Look.X);
+	AddControllerPitchInput(Look.Y);
+}
+
+void AStormPawn::OnThrow(const FInputActionValue& Value)
+{
+	ThrowDebris();
+}
+
+void AStormPawn::OnBoost(const FInputActionValue& Value)
+{
+	bBoosting = true;
+}
+
+void AStormPawn::OnBoostReleased(const FInputActionValue& Value)
+{
+	bBoosting = false;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Autopilot
+
+void AStormPawn::TickAutopilot(float DeltaTime)
+{
+	AutopilotTime += DeltaTime;
+	FrameTimes.Add(FApp::GetDeltaTime() * 1000.0f);
+
+	// A widening spiral through the field, so the storm meets every kind of prop.
+	const float T = AutopilotTime;
+	const FVector2D Desired(FMath::Cos(T * 0.12f), FMath::Sin(T * 0.12f));
+	const FVector2D Outward = FVector2D(GetActorLocation().X, GetActorLocation().Y).GetSafeNormal();
+	const float Radius = FVector2D(GetActorLocation().X, GetActorLocation().Y).Size();
+	const float TargetRadius = 2000.0f + T * 220.0f;
+	FVector2D WorldDir = Desired + Outward * FMath::Clamp((TargetRadius - Radius) / 3000.0f, -0.8f, 0.8f);
+	WorldDir.Normalize();
+
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		// Camera trails behind the storm's heading.
+		const float HeadingYaw = FMath::RadiansToDegrees(FMath::Atan2(Velocity.Y, Velocity.X));
+		FRotator Rot = PC->GetControlRotation();
+		if (Velocity.Size2D() > 100.0f)
+		{
+			Rot.Yaw = FMath::FixedTurn(Rot.Yaw, HeadingYaw, 40.0f * DeltaTime);
+		}
+		Rot.Pitch = -14.0f;
+		PC->SetControlRotation(Rot);
+		const FRotator Yaw(0.0f, Rot.Yaw, 0.0f);
+		const FVector Local = Yaw.UnrotateVector(FVector(WorldDir.X, WorldDir.Y, 0.0f));
+		MoveInput = FVector2D(Local.Y, Local.X);
+	}
+
+	if (AutopilotTime >= NextAutoThrowTime)
+	{
+		NextAutoThrowTime += 8.0f;
+		ThrowDebris();
+	}
+
+	if (AutopilotTime >= NextScreenshotTime)
+	{
+		NextScreenshotTime += 10.0f;
+		const FString Path = FPaths::ProjectSavedDir() / TEXT("Autopilot") / FString::Printf(TEXT("shot_%02d.png"), ScreenshotIndex++);
+		FScreenshotRequest::RequestScreenshot(Path, /*bShowUI=*/ true, /*bAddFilenameSuffix=*/ false);
+	}
+
+	if (AutopilotTime >= AutopilotDuration)
+	{
+		FinishAutopilot();
+	}
+}
+
+void AStormPawn::FinishAutopilot()
+{
+	bAutopilot = false;
+
+	TArray<float> Sorted = FrameTimes;
+	Sorted.Sort();
+	auto Percentile = [&Sorted](float P) -> float
+	{
+		if (Sorted.Num() == 0)
+		{
+			return 0.0f;
+		}
+		const int32 Index = FMath::Clamp(FMath::FloorToInt(P * (Sorted.Num() - 1)), 0, Sorted.Num() - 1);
+		return Sorted[Index];
+	};
+	float Sum = 0.0f;
+	int32 Hitches = 0;
+	for (float Ms : FrameTimes)
+	{
+		Sum += Ms;
+		Hitches += Ms > 33.4f ? 1 : 0;
+	}
+	const float Avg = FrameTimes.Num() > 0 ? Sum / FrameTimes.Num() : 0.0f;
+
+	TSharedRef<FJsonObject> Report = MakeShared<FJsonObject>();
+	Report->SetNumberField(TEXT("seconds"), AutopilotTime);
+	Report->SetNumberField(TEXT("frames"), FrameTimes.Num());
+	Report->SetNumberField(TEXT("avg_ms"), Avg);
+	Report->SetNumberField(TEXT("avg_fps"), Avg > 0.0f ? 1000.0f / Avg : 0.0f);
+	Report->SetNumberField(TEXT("p50_ms"), Percentile(0.50f));
+	Report->SetNumberField(TEXT("p95_ms"), Percentile(0.95f));
+	Report->SetNumberField(TEXT("p99_ms"), Percentile(0.99f));
+	Report->SetNumberField(TEXT("max_ms"), Percentile(1.0f));
+	Report->SetNumberField(TEXT("hitches_over_33ms"), Hitches);
+	Report->SetNumberField(TEXT("absorbed_kg"), AbsorbedKg);
+	Report->SetNumberField(TEXT("tier"), Tier);
+	Report->SetStringField(TEXT("tier_name"), GetTierName(Tier).ToString());
+	Report->SetNumberField(TEXT("core_radius_m"), DisplayCoreRadius / 100.0f);
+	Report->SetNumberField(TEXT("debris"), DebrisOrbit->GetParticleCount());
+
+	FString Json;
+	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Json);
+	FJsonSerializer::Serialize(Report, Writer);
+	const FString Path = FPaths::ProjectSavedDir() / TEXT("Autopilot") / TEXT("report.json");
+	FFileHelper::SaveStringToFile(Json, *Path);
+	UE_LOG(LogStorm, Display, TEXT("Autopilot report: %s"), *Json);
+
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		PC->ConsoleCommand(TEXT("quit"));
+	}
+}
