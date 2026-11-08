@@ -201,7 +201,7 @@ return offset;
 
 def build_foliage(mpc):
     """Tulips and plants: two-sided foliage, per-instance color, bends around the storm."""
-    g = Graph(MAT, "M_Foliage", shading_model=unreal.MaterialShadingModel.MSM_TWOSIDED_FOLIAGE, two_sided=True,
+    g = Graph(MAT, "M_Foliage", shading_model=unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE, two_sided=True,
               used_with_instanced_static_meshes=True, used_with_nanite=True)
     base = g.vector("BaseColor", (0.12, 0.25, 0.07, 1))
     use_inst = g.scalar("UseInstanceColor", 0.0)
