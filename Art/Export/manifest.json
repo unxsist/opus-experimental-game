@@ -4,6 +4,47 @@
   "forward": "+X",
   "origin": "bottom center",
   "assets": {
+    "bike_omafiets": {
+      "file": "bike_omafiets.glb",
+      "category": "prop",
+      "mass_kg": 18.0,
+      "anchor_kg": 0.0,
+      "size_m": [
+        1.932,
+        0.621,
+        1.076
+      ],
+      "triangles": 25924,
+      "material_slots": [
+        "Rubber_Black",
+        "Metal_Chrome",
+        "Metal_Painted_Black",
+        "Leather_Brown",
+        "Window_Glass"
+      ],
+      "notes": "Dutch omafiets, stands on its rear double stand. All-black classic."
+    },
+    "bike_omafiets_b": {
+      "file": "bike_omafiets_b.glb",
+      "category": "prop",
+      "mass_kg": 18.0,
+      "anchor_kg": 0.0,
+      "size_m": [
+        1.932,
+        0.621,
+        1.076
+      ],
+      "triangles": 25924,
+      "material_slots": [
+        "Rubber_Black",
+        "Metal_Chrome",
+        "Metal_Painted_Color",
+        "Metal_Painted_Black",
+        "Leather_Brown",
+        "Window_Glass"
+      ],
+      "notes": "Dutch omafiets, stands on its rear double stand. Frame, fenders, chain case and rack use Metal_Painted_Color (tint per instance)."
+    },
     "tulip_a": {
       "file": "tulip_a.glb",
       "category": "flora",

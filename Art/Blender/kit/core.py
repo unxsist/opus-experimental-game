@@ -212,6 +212,15 @@ def trans(*a):
     return Matrix.Translation(V(*a))
 
 
+def frame_matrix(x_axis, y_axis, z_axis, origin=(0, 0, 0)):
+    m = Matrix.Identity(4)
+    for i, a in enumerate((x_axis, y_axis, z_axis)):
+        a = V(a)
+        m[0][i], m[1][i], m[2][i] = a.x, a.y, a.z
+    m.translation = V(origin)
+    return m
+
+
 def any_perp(t):
     a = Vector((0, 0, 1)) if abs(t.z) < 0.9 else Vector((1, 0, 0))
     return a.cross(t).normalized()
@@ -578,14 +587,15 @@ class Builder:
         return faces
 
     def surface(self, fn, nu, nv, mat, closed_u=False, smooth=True, uv_fn=None, flip=False,
-                vdist=None, udist=None):
+                vdist=None, udist=None, closed_v=False):
         """Parametric surface fn(u, v) -> Vector with u in [0,1] (nu segments), v in [0,1].
         Coincident points (collapsed tips/poles) are welded. vdist/udist remap the parameter
         spacing (callables on [0,1])."""
         cols = nu if closed_u else nu + 1
         grid = []
         weld = {}
-        for j in range(nv + 1):
+        rows = nv if closed_v else nv + 1
+        for j in range(rows):
             row = []
             for i in range(cols):
                 uu = udist(i / nu) if udist else i / nu
@@ -602,7 +612,8 @@ class Builder:
         for j in range(nv):
             for i in range(nu):
                 i2 = (i + 1) % cols if closed_u else i + 1
-                q = [grid[j][i], grid[j][i2], grid[j + 1][i2], grid[j + 1][i]]
+                j2 = (j + 1) % rows if closed_v else j + 1
+                q = [grid[j][i], grid[j][i2], grid[j2][i2], grid[j2][i]]
                 ij = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
                 if flip:
                     q.reverse()
@@ -629,6 +640,27 @@ class Builder:
         for f in faces:
             f.normal_update()
         return faces, grid
+
+    def cap(self, verts, mat, flip=False, uv="world"):
+        """Close a ring of existing verts with one n-gon (flip to reverse orientation)."""
+        vs = []
+        for v in verts:
+            if not vs or vs[-1] is not v:
+                vs.append(v)
+        if len(vs) > 2 and vs[0] is vs[-1]:
+            vs.pop()
+        if flip:
+            vs.reverse()
+        try:
+            f = self.face(vs, mat)
+        except ValueError:
+            return []
+        f.normal_update()
+        for e in f.edges:
+            e.smooth = False
+        if uv == "world":
+            self.uv_world([f])
+        return [f]
 
     def slab(self, outline, holes, origin, u_axis, v_axis, thickness, mat, mat_back=None,
              mat_rim=None, mat_reveal=None, back=True, rim=True, rim_skip=None, reveal_depth=None,
