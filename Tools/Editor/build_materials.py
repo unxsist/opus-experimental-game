@@ -425,7 +425,7 @@ def build_instances(m, tex):
     make_instance(funnel, MI, "MI_Funnel_Sheath", vectors={"Params": (0.45, 0.60, 0.30, 2.0), "Fade": (0.02, 0.45, 0.55, 0),
                                                             "ColorBottom": (0.33, 0.26, 0.18, 1), "ColorTop": (0.42, 0.37, 0.31, 1)},
                   scalars={"Opacity": 0.75, "Emissive": 0.12})
-    make_instance(funnel, MI, "MI_Funnel_Dust", vectors={"Params": (0.30, 0.55, 0.26, 4.0), "Fade": (0.0, 0.30, 0.6, 0),
+    make_instance(funnel, MI, "MI_Funnel_Dust", vectors={"Params": (0.30, 0.55, 0.26, 4.0), "Fade": (0.0, 0.30, 0.12, 0),
                                                           "ColorBottom": (0.36, 0.29, 0.20, 1), "ColorTop": (0.40, 0.35, 0.28, 1)},
                   scalars={"Opacity": 0.8, "Emissive": 0.1})
     make_instance(funnel, MI, "MI_Funnel_WallCloud", vectors={"Params": (0.06, 0.02, 0.20, 2.0), "Fade": (0.25, 0.75, 0.6, 0),

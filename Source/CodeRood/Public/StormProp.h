@@ -45,6 +45,11 @@ public:
 	/** Seconds this prop has spent close to the core; lingering long enough means it gets taken. */
 	float NearCoreTime = 0.0f;
 
+	/** Spin about the local X axis (windmill sails) until physics takes over. Degrees per second. */
+	void SetSpin(float DegreesPerSecond);
+
+	virtual void Tick(float DeltaSeconds) override;
+
 	UStaticMesh* GetStaticMesh() const;
 	UMaterialInterface* GetMaterial() const;
 
@@ -53,4 +58,5 @@ protected:
 
 private:
 	bool bAwake = false;
+	float SpinRate = 0.0f;
 };

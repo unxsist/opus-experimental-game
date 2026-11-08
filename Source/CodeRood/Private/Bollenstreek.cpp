@@ -46,7 +46,7 @@ void ABollenstreek::Slab(const FVector& Center, const FVector& SizeCm, UMaterial
 AStormProp* ABollenstreek::Place(FName Kind, const FVector& Ground, float Yaw)
 {
 	const FResolvedProp R = PropCatalog::Resolve(Kind, this);
-	if (!R.Mesh)
+	if (!R.Mesh || (R.bIsFallback && (Kind == FName("sheep") || Kind == FName("cow"))))
 	{
 		return nullptr;
 	}
@@ -196,7 +196,8 @@ void ABollenstreek::BuildParcel(int32 X, int32 Y, EParcel Type)
 			Scatter(TEXT("haybale"), 10, Inner);
 		}
 		// Fence along the near ditch, pollard willows along the far one.
-		Row(TEXT("fence"), FVector(Inner.Min.X, Inner.Min.Y, 0), FVector(300.0f, 0, 0), FMath::FloorToInt((Inner.Max.X - Inner.Min.X) / 300.0f), 0.0f);
+		Row(TEXT("fence"), FVector(Inner.Min.X, Inner.Min.Y, 0), FVector(311.0f, 0, 0), FMath::FloorToInt((Inner.Max.X - Inner.Min.X) / 311.0f), 0.0f);
+		Scatter(TEXT("haybale_open"), 3, Inner);
 		Row(TEXT("willow"), FVector(Inner.Min.X + 300.0f, Inner.Max.Y + 120.0f, 0), FVector(900.0f, 0, 0), 10, 0.0f, 80.0f);
 		Place(TEXT("farmgate"), FVector(Inner.Min.X - 100.0f, C.Y, 0), 90.0f);
 		break;
@@ -206,7 +207,7 @@ void ABollenstreek::BuildParcel(int32 X, int32 Y, EParcel Type)
 	{
 		// The storm is born here, in a farm yard full of small things.
 		Slab(FVector(C.X + 2200.0f, C.Y, 2.0f), FVector(3200.0f, 2600.0f, 6.0f), Gravel, false);
-		Place(TEXT("barn"), FVector(C.X + 3300.0f, C.Y + 300.0f, 0), 0.0f);
+		Place(TEXT("barn"), FVector(C.X + 3400.0f, C.Y + 300.0f, 0), 0.0f);
 		Place(TEXT("shed"), FVector(C.X + 1200.0f, C.Y + 1300.0f, 0), 15.0f);
 		const FBox2D Yard(FVector2D(-1500.0f, -1200.0f), FVector2D(1500.0f, 1200.0f));
 		for (FName Kind : { FName("rubber_duck"), FName("football"), FName("cardboard_box"), FName("watering_can"), FName("boots"),
@@ -234,23 +235,26 @@ void ABollenstreek::BuildParcel(int32 X, int32 Y, EParcel Type)
 
 	case EParcel::Village:
 	{
-		// Terraced houses facing the road, a klinker pavement, bikes everywhere.
+		// Terraced canal houses in a continuous row facing the road, klinker pavement, bikes everywhere.
 		const bool bNorth = Y > RoadRow;
-		const float FaceY = bNorth ? C.Y - ParcelY * 0.5f + 900.0f : C.Y + ParcelY * 0.5f - 900.0f;
-		Slab(FVector(C.X, bNorth ? C.Y - ParcelY * 0.5f + 300.0f : C.Y + ParcelY * 0.5f - 300.0f, 3.0f), FVector(ParcelX, 500.0f, 6.0f), Klinker, false);
-		const float Yaw = bNorth ? 90.0f : -90.0f;
+		const float Edge = bNorth ? C.Y - ParcelY * 0.5f : C.Y + ParcelY * 0.5f;
+		const float Toward = bNorth ? 1.0f : -1.0f;     // away from the road
+		Slab(FVector(C.X, Edge + Toward * 300.0f, 3.0f), FVector(ParcelX, 600.0f, 6.0f), Klinker, false);
+		const float Yaw = bNorth ? -90.0f : 90.0f;      // facade (+X) faces the road
+		const float HouseY = Edge + Toward * (650.0f + 543.0f);
 		const FName Houses[] = { TEXT("house"), TEXT("house_b"), TEXT("house_c") };
-		for (int32 i = 0; i < 16; ++i)
+		const int32 Count = FMath::FloorToInt((ParcelX - 400.0f) / 560.0f);
+		for (int32 i = 0; i < Count; ++i)
 		{
-			const float HX = C.X - ParcelX * 0.5f + 600.0f + i * 580.0f;
-			Place(Houses[Random.RandRange(0, 2)], FVector(HX, FaceY + (bNorth ? 500.0f : -500.0f), 0), Yaw);
-			if (Random.FRand() < 0.6f)
+			const float HX = C.X - ParcelX * 0.5f + 480.0f + i * 560.0f;
+			Place(Houses[Random.RandRange(0, 2)], FVector(HX, HouseY, 0), Yaw);
+			if (Random.FRand() < 0.7f)
 			{
-				Place(Random.FRand() < 0.5f ? FName("bike") : FName("bike_b"), FVector(HX + Random.FRandRange(-150.0f, 150.0f), FaceY + (bNorth ? -350.0f : 350.0f), 0), Yaw + 90.0f);
+				Place(Random.FRand() < 0.6f ? FName("bike") : FName("bike_b"), FVector(HX + Random.FRandRange(-150.0f, 150.0f), Edge + Toward * 450.0f, 0), Yaw + 90.0f + Random.FRandRange(-8.0f, 8.0f));
 			}
-			if (Random.FRand() < 0.3f)
+			if (Random.FRand() < 0.25f)
 			{
-				Place(TEXT("trash_can"), FVector(HX + 200.0f, FaceY + (bNorth ? -200.0f : 200.0f), 0), 0.0f);
+				Place(TEXT("trash_can"), FVector(HX + 200.0f, Edge + Toward * 560.0f, 0), 0.0f);
 			}
 		}
 		break;
@@ -258,21 +262,38 @@ void ABollenstreek::BuildParcel(int32 X, int32 Y, EParcel Type)
 
 	case EParcel::Greenhouses:
 	{
-		for (int32 gx = 0; gx < 11; ++gx)
+		const int32 NX = FMath::FloorToInt((ParcelX - 400.0f) / 400.0f);
+		const int32 NY = FMath::FloorToInt((ParcelY - 400.0f) / 800.0f);
+		for (int32 gx = 0; gx < NX; ++gx)
 		{
-			for (int32 gy = 0; gy < 7; ++gy)
+			for (int32 gy = 0; gy < NY; ++gy)
 			{
-				Place(TEXT("greenhouse"), FVector(C.X - ParcelX * 0.5f + 600.0f + gx * 800.0f, C.Y - ParcelY * 0.5f + 400.0f + gy * 410.0f, 0), 0.0f);
+				Place(TEXT("greenhouse"), FVector(C.X - (NX - 1) * 200.0f + gx * 400.0f, C.Y - (NY - 1) * 400.0f + gy * 800.0f, 0), 0.0f);
 			}
 		}
 		break;
 	}
 
 	case EParcel::Mill:
-		Place(TEXT("windmill"), FVector(C.X + ParcelX * 0.35f, C.Y, 0), 30.0f);
+	{
+		// The mill, sails turning slowly into the wind until the storm takes them.
+		const FVector MillPos(C.X + ParcelX * 0.35f, C.Y, 0);
+		const float MillYaw = 30.0f;
+		Place(TEXT("windmill"), MillPos, MillYaw);
+		const FResolvedProp Sails = PropCatalog::Resolve(TEXT("windmill_sails"), this);
+		if (Sails.Mesh && !Sails.bIsFallback)
+		{
+			const FVector Hub = MillPos + FRotator(0.0f, MillYaw, 0.0f).RotateVector(FVector(352.0f, 0.0f, 2176.0f));
+			const FTransform Xf(FRotator(8.0f, MillYaw, 0.0f), Hub);
+			AStormProp* P = GetWorld()->SpawnActorDeferred<AStormProp>(AStormProp::StaticClass(), Xf);
+			P->Configure(Sails.Mesh, nullptr, FVector::OneVector, Sails.MassKg, Sails.AnchorKg);
+			P->FinishSpawning(Xf);
+			P->SetSpin(-22.0f);
+		}
 		Scatter(TEXT("sheep"), 8, Inner);
 		Row(TEXT("willow"), FVector(Inner.Min.X, Inner.Min.Y - 120.0f, 0), FVector(900.0f, 0, 0), 10, 0.0f, 80.0f);
 		break;
+	}
 	}
 }
 
@@ -311,7 +332,7 @@ void ABollenstreek::BeginPlay()
 			{
 				Type = EParcel::Greenhouses;
 			}
-			else if (X == 0 && Y == 19)
+			else if ((X == 0 && Y == 19) || (X == 5 && Y == 8))
 			{
 				Type = EParcel::Mill;
 			}

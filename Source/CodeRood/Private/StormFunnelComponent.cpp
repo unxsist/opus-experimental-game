@@ -16,9 +16,9 @@ void UStormFunnelComponent::BeginPlay()
 
 	// A dust devil is a tall, twisting column of dust; a tornado adds the condensation funnel and wall cloud.
 	//        name              material                 rBot   rTop   prof  height base    sway  bulge  condensation
-	AddLayer(TEXT("DustColumn"), TEXT("MI_Funnel_Sheath"),   0.85f, 2.40f, 1.4f, 1.00f, 0.00f,  1.0f, 0.15f, 0.0f);
+	AddLayer(TEXT("DustColumn"), TEXT("MI_Funnel_Sheath"),   0.70f, 2.60f, 1.8f, 1.00f, 0.00f,  1.0f, 0.15f, 0.0f);
 	AddLayer(TEXT("Core"),      TEXT("MI_Funnel_Core"),      0.30f, 1.70f, 2.4f, 1.00f, 0.00f,  1.0f, 0.0f,  1.0f);
-	AddLayer(TEXT("Dust"),      TEXT("MI_Funnel_Dust"),      1.10f, 3.40f, 0.6f, 0.08f, -0.01f, 0.25f, 0.0f, 0.0f);
+	AddLayer(TEXT("Dust"),      TEXT("MI_Funnel_Dust"),      0.90f, 3.20f, 0.45f, 0.14f, -0.01f, 0.25f, 0.6f, 0.0f);
 	AddLayer(TEXT("WallCloud"), TEXT("MI_Funnel_WallCloud"), 2.20f, 7.50f, 0.5f, 0.12f, 0.93f,  0.4f, -0.6f, 1.0f);
 
 	for (FFunnelLayer& Layer : Layers)
@@ -62,10 +62,10 @@ FVector2D UStormFunnelComponent::CenterOffset(float V) const
 	// Ropey sway: two slow waves travelling up the funnel, growing with height,
 	// plus the top lagging behind the storm's motion like a real tornado tilting.
 	const float W = CoreRadius;
-	const float Amp = W * 0.9f * FMath::Pow(V, 1.4f);
+	const float Amp = W * 1.6f * FMath::Pow(V, 1.3f);
 	const float X = FMath::Sin(Time * 0.7f + V * 3.1f) * Amp + FMath::Sin(Time * 1.9f + V * 7.0f) * Amp * 0.25f;
 	const float Y = FMath::Cos(Time * 0.53f + V * 2.6f) * Amp + FMath::Cos(Time * 1.6f + V * 6.0f) * Amp * 0.25f;
-	const FVector2D Lag = -FVector2D(SmoothedVelocity) * 0.35f * FMath::Pow(V, 1.2f);
+	const FVector2D Lag = -FVector2D(SmoothedVelocity) * 0.6f * FMath::Pow(V, 1.2f);
 	return FVector2D(X, Y) + Lag;
 }
 

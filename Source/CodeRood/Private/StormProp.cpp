@@ -4,7 +4,8 @@
 
 AStormProp::AStormProp()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bStartWithTickEnabled = false;
 
 	Mesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Mesh"));
 	SetRootComponent(Mesh);
@@ -41,6 +42,7 @@ void AStormProp::Wake()
 		return;
 	}
 	bAwake = true;
+	SetActorTickEnabled(false);
 	Mesh->SetSimulatePhysics(true);
 	Mesh->SetMassOverrideInKg(NAME_None, MassKg, true);
 	Mesh->WakeAllRigidBodies();
@@ -54,4 +56,16 @@ UStaticMesh* AStormProp::GetStaticMesh() const
 UMaterialInterface* AStormProp::GetMaterial() const
 {
 	return Mesh ? Mesh->GetMaterial(0) : nullptr;
+}
+
+void AStormProp::SetSpin(float DegreesPerSecond)
+{
+	SpinRate = DegreesPerSecond;
+	SetActorTickEnabled(!bAwake && SpinRate != 0.0f);
+}
+
+void AStormProp::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	AddActorLocalRotation(FRotator(0.0f, 0.0f, SpinRate * DeltaSeconds));
 }
