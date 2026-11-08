@@ -25,6 +25,11 @@ public:
 	/** Bodies the vortex pushed this frame (for stats and budgets). */
 	int32 GetActiveBodyCount() const { return ActiveBodies; }
 
+	/** What happened this frame, for frame-time diagnostics. */
+	int32 FrameFodderCaptured = 0;
+	int32 FramePropsCaptured = 0;
+	int32 FrameWoken = 0;
+
 	/** Wind velocity the vortex wants at a world location. */
 	FVector WindVelocityAt(const FVector& Location, bool bLiftable) const;
 

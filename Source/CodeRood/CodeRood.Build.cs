@@ -8,7 +8,7 @@ public class CodeRood : ModuleRules
 
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
-			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "PhysicsCore", "DeveloperSettings", "Json", "ProceduralMeshComponent"
+			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "PhysicsCore", "DeveloperSettings", "Json", "ProceduralMeshComponent", "RHI", "RenderCore"
 		});
 
 		// HUD (Slate, no UMG) and the procedural wind synth.

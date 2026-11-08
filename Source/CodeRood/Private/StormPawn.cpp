@@ -31,6 +31,8 @@
 #include "Materials/MaterialParameterCollection.h"
 #include "StormWindSynth.h"
 #include "UnrealClient.h"
+#include "RHI.h"
+#include "RenderCore.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogStorm, Log, All);
 
@@ -594,6 +596,9 @@ void AStormPawn::TickAutopilot(float DeltaTime)
 {
 	AutopilotTime += DeltaTime;
 	FrameTimes.Add(FApp::GetDeltaTime() * 1000.0f);
+	FrameSamples.Add({ AutopilotTime, float(FApp::GetDeltaTime() * 1000.0), float(FPlatformTime::ToMilliseconds(GGameThreadTime)),
+		float(FPlatformTime::ToMilliseconds(GRenderThreadTime)), float(FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles())),
+		Vortex->FrameFodderCaptured, Vortex->FramePropsCaptured, Vortex->FrameWoken, Vortex->GetActiveBodyCount(), DebrisOrbit->GetParticleCount() });
 
 	if (AutopilotTime >= NextTargetSearchTime)
 	{
@@ -721,6 +726,24 @@ void AStormPawn::FinishAutopilot()
 	Report->SetStringField(TEXT("tier_name"), GetTierName(Tier).ToString());
 	Report->SetNumberField(TEXT("core_radius_m"), DisplayCoreRadius / 100.0f);
 	Report->SetNumberField(TEXT("debris"), DebrisOrbit->GetParticleCount());
+
+	// The worst frames, with what the storm was doing, to find the cause of hitches.
+	TArray<FFrameSample> Worst = FrameSamples;
+	Worst.Sort([](const FFrameSample& A, const FFrameSample& B) { return A.FrameMs > B.FrameMs; });
+	TArray<TSharedPtr<FJsonValue>> WorstJson;
+	for (int32 i = 0; i < FMath::Min(25, Worst.Num()); ++i)
+	{
+		const FFrameSample& F = Worst[i];
+		WorstJson.Add(MakeShared<FJsonValueString>(FString::Printf(TEXT("t=%.1f frame=%.1f game=%.1f render=%.1f gpu=%.1f fodder=%d props=%d woken=%d active=%d debris=%d"),
+			F.Time, F.FrameMs, F.GameMs, F.RenderMs, F.GpuMs, F.Fodder, F.Props, F.Woken, F.Active, F.Debris)));
+	}
+	Report->SetArrayField(TEXT("worst_frames"), WorstJson);
+	float SumGame = 0, SumRender = 0, SumGpu = 0;
+	for (const FFrameSample& F : FrameSamples) { SumGame += F.GameMs; SumRender += F.RenderMs; SumGpu += F.GpuMs; }
+	const float N = FMath::Max(1, FrameSamples.Num());
+	Report->SetNumberField(TEXT("avg_game_ms"), SumGame / N);
+	Report->SetNumberField(TEXT("avg_render_ms"), SumRender / N);
+	Report->SetNumberField(TEXT("avg_gpu_ms"), SumGpu / N);
 
 	FString Json;
 	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Json);

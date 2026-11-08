@@ -84,6 +84,9 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	World->OverlapMultiByObjectType(Overlaps, Center + FVector(0, 0, HalfHeight - Influence * 0.25f), FQuat::Identity, ObjectParams,
 		FCollisionShape::MakeBox(FVector(Influence, Influence, HalfHeight)), QueryParams);
 
+	FrameFodderCaptured = 0;
+	FramePropsCaptured = 0;
+	FrameWoken = 0;
 	CaptureFodder(Center, R * S.CaptureRadiusFraction, Lift);
 
 	ActiveBodies = 0;
@@ -131,6 +134,7 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 				continue;
 			}
 			Prop->Wake();
+			++FrameWoken;
 		}
 
 		// Capture: anything liftable that reaches the core is taken at once; the orbit lifts it into the funnel.
@@ -148,6 +152,7 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 			Storm->Absorb(Mass);
 			Prop->Destroy();
 			++CapturedTotal;
+			++FramePropsCaptured;
 			continue;
 		}
 
@@ -223,7 +228,9 @@ void UStormVortexComponent::CaptureFodder(const FVector& Center, float Radius, f
 		if (Mass > 0.0f)
 		{
 			Storm->Absorb(Mass);
-			FodderTotal += FMath::RoundToInt(Mass / FMath::Max(Field->MassPerInstanceKg, 0.0001f));
+			const int32 Count = FMath::RoundToInt(Mass / FMath::Max(Field->MassPerInstanceKg, 0.0001f));
+			FodderTotal += Count;
+			FrameFodderCaptured += Count;
 		}
 	}
 }

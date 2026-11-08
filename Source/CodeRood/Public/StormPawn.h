@@ -135,6 +135,8 @@ private:
 	bool bCaptureFrames = false;   // -capture: save every frame (run with -benchmark -fps=30)
 	int32 CaptureFrame = 0;
 	TArray<float> FrameTimes;
+	struct FFrameSample { float Time, FrameMs, GameMs, RenderMs, GpuMs; int32 Fodder, Props, Woken, Active, Debris; };
+	TArray<FFrameSample> FrameSamples;
 	FVector AutopilotTarget = FVector::ZeroVector;
 	FVector GrazeTarget = FVector::ZeroVector;
 	bool bHasGrazeTarget = false;
