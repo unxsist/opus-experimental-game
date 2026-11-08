@@ -22,3 +22,4 @@ __pycache__/
 # Downloaded third-party assets (re-fetch with Tools/Assets/fetch_polyhaven.py)
 Art/Downloaded/
 Art/Normalized/
+Showcase/
