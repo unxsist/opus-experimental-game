@@ -70,7 +70,8 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	const UStormSettings& S = UStormSettings::Get();
 	const FVector Center = Storm->GetActorLocation();
 	const float R = Storm->GetCoreRadius();
-	const float Influence = R * S.InfluenceRadiusMultiplier;
+	// Huge storms don't need their pull to reach 200 m: cap how far beyond the core it extends.
+	const float Influence = FMath::Min(R * S.InfluenceRadiusMultiplier, R + 6000.0f);
 	const float FunnelHeight = Storm->GetFunnelHeight();
 	const float Lift = Storm->GetLiftLimitKg();
 	const float Now = World->GetTimeSeconds();
@@ -91,6 +92,18 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 
 	ActiveBodies = 0;
 	const int32 OverlapCount = Overlaps.Num();
+	// Budget: only the nearest bodies get wind forces each frame; the rest keep their momentum.
+	constexpr int32 MaxForcedBodies = 350;
+	if (Overlaps.Num() > MaxForcedBodies)
+	{
+		Overlaps.Sort([&Center](const FOverlapResult& A, const FOverlapResult& B)
+		{
+			const AActor* AA = A.GetActor();
+			const AActor* BA = B.GetActor();
+			return (AA ? FVector::DistSquared2D(AA->GetActorLocation(), Center) : FLT_MAX) < (BA ? FVector::DistSquared2D(BA->GetActorLocation(), Center) : FLT_MAX);
+		});
+		Overlaps.SetNum(MaxForcedBodies, EAllowShrinking::No);
+	}
 	TSet<AStormProp*> Seen;
 	for (const FOverlapResult& Hit : Overlaps)
 	{
