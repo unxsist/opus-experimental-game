@@ -187,11 +187,11 @@ void UDebrisOrbitComponent::ReleaseDebris(float Fraction, TArray<FReleasedDebris
 	const int32 Count = FMath::Clamp(FMath::CeilToInt(TotalParticles * Fraction), TotalParticles > 0 ? 1 : 0, TotalParticles);
 	for (int32 n = 0; n < Count && TotalParticles > 0; ++n)
 	{
-		// Heaviest of a few random picks: throws should hit hard.
+		// Mildly heavy-biased: best of two random picks.
 		int32 BestGroup = INDEX_NONE;
 		int32 BestIndex = INDEX_NONE;
 		float BestMass = -1.0f;
-		for (int32 Sample = 0; Sample < 6; ++Sample)
+		for (int32 Sample = 0; Sample < 2; ++Sample)
 		{
 			const int32 G = Random.RandRange(0, Groups.Num() - 1);
 			if (Groups[G].Particles.Num() == 0)

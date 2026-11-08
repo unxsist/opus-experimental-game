@@ -102,12 +102,19 @@ void AStormPawn::Absorb(float MassKg)
 
 void AStormPawn::Bump(const FVector& Direction, float ObstacleMassKg)
 {
-	// Bounce off things far too big to take; the harder you hit, the more you lose.
+	// Deflect off things far too big to take. Only a hard, fast hit knocks debris loose.
 	const float Speed = Velocity.Size2D();
-	Velocity = Direction.GetSafeNormal2D() * FMath::Max(Speed * 0.6f, 400.0f);
+	const float MaxSpeed = UStormSettings::Get().MaxMoveSpeedBase + UStormSettings::Get().MaxMoveSpeedPerRadius * DisplayCoreRadius;
+	const float Impact = FMath::Clamp(Speed / FMath::Max(MaxSpeed, 1.0f), 0.0f, 1.0f);
+	Velocity = Direction.GetSafeNormal2D() * FMath::Max(Speed * 0.5f, 300.0f);
+	LastBumpTime = GetWorld()->GetTimeSeconds();
+	if (Impact < 0.6f)
+	{
+		return;
+	}
 
 	TArray<FReleasedDebris> Shed;
-	DebrisOrbit->ReleaseDebris(FMath::Clamp(Speed / 20000.0f, 0.01f, 0.05f), Shed);
+	DebrisOrbit->ReleaseDebris(0.02f * Impact, Shed);
 	for (const FReleasedDebris& D : Shed)
 	{
 		AStormProp* Prop = GetWorld()->SpawnActorDeferred<AStormProp>(AStormProp::StaticClass(), D.Transform);
@@ -117,7 +124,7 @@ void AStormPawn::Bump(const FVector& Direction, float ObstacleMassKg)
 		}
 		Prop->Configure(D.Mesh, D.Material, D.Transform.GetScale3D(), D.MassKg, 0.0f);
 		Prop->FinishSpawning(D.Transform);
-		Prop->StormIgnoreUntil = GetWorld()->GetTimeSeconds() + 1.0f;
+		Prop->StormIgnoreUntil = GetWorld()->GetTimeSeconds() + 1.5f;
 		Prop->Wake();
 		Prop->Mesh->SetPhysicsLinearVelocity(D.OrbitVelocity + Direction * 800.0f);
 		AbsorbedKg = FMath::Max(0.0f, AbsorbedKg - D.MassKg);
@@ -464,7 +471,12 @@ void AStormPawn::TickAutopilot(float DeltaTime)
 
 	// Seek the target; with nothing liftable in range, spiral outward to find more.
 	FVector2D WorldDir;
-	if (bHasAutopilotTarget)
+	if (GetWorld()->GetTimeSeconds() - LastBumpTime < 1.5f)
+	{
+		WorldDir = FVector2D(Velocity).GetSafeNormal();
+		NextTargetSearchTime = AutopilotTime + 0.1f;
+	}
+	else if (bHasAutopilotTarget)
 	{
 		WorldDir = FVector2D(AutopilotTarget - GetActorLocation()).GetSafeNormal();
 	}
@@ -494,7 +506,7 @@ void AStormPawn::TickAutopilot(float DeltaTime)
 	if (AutopilotTime >= NextAutoThrowTime)
 	{
 		NextAutoThrowTime += 30.0f;
-		if (AbsorbedKg > 500.0f)
+		if (AbsorbedKg > 500.0f && FParse::Param(FCommandLine::Get(), TEXT("autothrow")))
 		{
 			ThrowDebris();
 		}

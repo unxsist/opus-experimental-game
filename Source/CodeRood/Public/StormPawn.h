@@ -98,6 +98,7 @@ private:
 	FVector2D MoveInput = FVector2D::ZeroVector;
 	bool bBoosting = false;
 	float LastThrowTime = -100.0f;
+	float LastBumpTime = -100.0f;
 	float WanderPhase = 0.0f;
 
 	// Autopilot state
