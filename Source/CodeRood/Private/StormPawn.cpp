@@ -550,9 +550,20 @@ void AStormPawn::TickAutopilot(float DeltaTime)
 		}
 	}
 
-	// Seek the target; with nothing liftable in range, spiral outward to find more.
+	// Steer: back off after a bump, chase a worthwhile prop, else graze the nearest field, else wander outward.
+	const bool bRecovering = GetWorld()->GetTimeSeconds() - LastBumpTime < 1.5f;
+	if (!bRecovering && !bHasAutopilotTarget)
+	{
+		const bool bArrived = FVector::Dist2D(GrazeTarget, GetActorLocation()) < DisplayCoreRadius;
+		if (!bHasGrazeTarget || bArrived || AutopilotTime >= NextGrazePickTime)
+		{
+			bHasGrazeTarget = PickGrazeTarget();
+			NextGrazePickTime = AutopilotTime + 6.0f;
+		}
+	}
+
 	FVector2D WorldDir;
-	if (GetWorld()->GetTimeSeconds() - LastBumpTime < 1.5f)
+	if (bRecovering)
 	{
 		WorldDir = FVector2D(Velocity).GetSafeNormal();
 		NextTargetSearchTime = AutopilotTime + 0.1f;
@@ -561,8 +572,7 @@ void AStormPawn::TickAutopilot(float DeltaTime)
 	{
 		WorldDir = FVector2D(AutopilotTarget - GetActorLocation()).GetSafeNormal();
 	}
-	else if ((bHasGrazeTarget && AutopilotTime < NextGrazePickTime && FVector::Dist2D(GrazeTarget, GetActorLocation()) > DisplayCoreRadius)
-		|| (bHasGrazeTarget = PickGrazeTarget(), NextGrazePickTime = AutopilotTime + 6.0f, bHasGrazeTarget))
+	else if (bHasGrazeTarget)
 	{
 		WorldDir = FVector2D(GrazeTarget - GetActorLocation()).GetSafeNormal();
 	}
