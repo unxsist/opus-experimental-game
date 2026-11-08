@@ -97,6 +97,42 @@
       ],
       "notes": "Langhuisboerderij, dwelling end +X, barn doors -X. Roof: RoofTile_Black, zinc gutters."
     },
+    "fence_farmgate": {
+      "file": "fence_farmgate.glb",
+      "category": "prop",
+      "mass_kg": 70.0,
+      "anchor_kg": 300.0,
+      "size_m": [
+        4.02,
+        0.2,
+        1.74
+      ],
+      "triangles": 344,
+      "material_slots": [
+        "Wood_Weathered",
+        "Wood_Painted_White",
+        "Metal_Painted_Black",
+        "Metal_Galvanized"
+      ],
+      "notes": "White five-bar farm gate (3.6 m opening) closed between two posts, runs along X."
+    },
+    "fence_post_wire": {
+      "file": "fence_post_wire.glb",
+      "category": "prop",
+      "mass_kg": 9.0,
+      "anchor_kg": 100.0,
+      "size_m": [
+        3.11,
+        0.123,
+        1.251
+      ],
+      "triangles": 374,
+      "material_slots": [
+        "Wood_Weathered",
+        "Metal_Galvanized"
+      ],
+      "notes": "3 m wire fence segment along X; owns the post at its -X end (x=-1.5), tile every 3 m."
+    },
     "greenhouse_edge": {
       "file": "greenhouse_edge.glb",
       "category": "building",
@@ -168,6 +204,39 @@
         "Greenhouse_Glass"
       ],
       "notes": "8 m gable end wall for a +-X perimeter (two roof gables), includes columns at -Y and middle."
+    },
+    "haybale_open": {
+      "file": "haybale_open.glb",
+      "category": "prop",
+      "mass_kg": 280.0,
+      "anchor_kg": 0.0,
+      "size_m": [
+        1.378,
+        1.241,
+        1.208
+      ],
+      "triangles": 8022,
+      "material_slots": [
+        "Hay",
+        "Plastic_Wrap_White"
+      ],
+      "notes": "1.2 m round hay bale with net wrap and loose straw, axis along Y."
+    },
+    "haybale_wrapped": {
+      "file": "haybale_wrapped.glb",
+      "category": "prop",
+      "mass_kg": 700.0,
+      "anchor_kg": 0.0,
+      "size_m": [
+        1.302,
+        1.24,
+        1.183
+      ],
+      "triangles": 5184,
+      "material_slots": [
+        "Plastic_Wrap_White"
+      ],
+      "notes": "1.2 m round silage bale in white stretch film, axis along Y."
     },
     "house_gable_bell": {
       "file": "house_gable_bell.glb",
@@ -266,6 +335,29 @@
         "Foliage_Poplar"
       ],
       "notes": "Lombardy poplar, 20 m columnar crown of upright branches and leaf blades. Leaves single-sided (Two Sided). COLOR_0: R leaf tint, G leaf mask, B wind weight."
+    },
+    "shed_garden": {
+      "file": "shed_garden.glb",
+      "category": "building",
+      "mass_kg": 650.0,
+      "anchor_kg": 400.0,
+      "size_m": [
+        2.809,
+        2.349,
+        2.495
+      ],
+      "triangles": 1510,
+      "material_slots": [
+        "Wood_Painted_Black",
+        "Wood_Raw",
+        "Wood_Painted_White",
+        "Wood_Painted_Green",
+        "Metal_Galvanized",
+        "Window_Glass",
+        "Wood_Weathered",
+        "Rubber_Black"
+      ],
+      "notes": "Black weatherboarded garden shed, door +X, felt roof (Rubber_Black stands in for roofing felt)."
     },
     "tulip_a": {
       "file": "tulip_a.glb",
