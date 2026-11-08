@@ -142,6 +142,7 @@ void AStormPawn::Bump(const FVector& Direction, float ObstacleMassKg)
 
 	TArray<FReleasedDebris> Shed;
 	DebrisOrbit->ReleaseDebris(0.02f * Impact, Shed);
+	const float MassBefore = AbsorbedKg;
 	for (const FReleasedDebris& D : Shed)
 	{
 		if (D.MassKg < 0.1f)
@@ -161,6 +162,7 @@ void AStormPawn::Bump(const FVector& Direction, float ObstacleMassKg)
 		Prop->Mesh->SetPhysicsLinearVelocity(D.OrbitVelocity + Direction * 800.0f);
 		AbsorbedKg = FMath::Max(0.0f, AbsorbedKg - D.MassKg);
 	}
+	UE_LOG(LogStorm, Display, TEXT("Bump: obstacle %.0f kg, impact %.2f, shed %d pieces, %.1f kg"), ObstacleMassKg, Impact, Shed.Num(), MassBefore - AbsorbedKg);
 	UpdateTier();
 }
 
@@ -314,6 +316,7 @@ void AStormPawn::ThrowDebris()
 
 	TArray<FReleasedDebris> Released;
 	DebrisOrbit->ReleaseDebris(S.ThrowFraction, Released);
+	UE_LOG(LogStorm, Display, TEXT("Throw: %d pieces"), Released.Num());
 	const FVector Aim = GetAimPoint();
 
 	for (const FReleasedDebris& D : Released)

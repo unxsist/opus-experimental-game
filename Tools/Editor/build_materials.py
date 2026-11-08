@@ -9,7 +9,7 @@ import sys
 
 sys.path.append(os.path.dirname(__file__))
 import unreal  # noqa: E402
-from content_lib import ART_DIR, EAL, GEN, Graph, import_texture, log, make_instance  # noqa: E402
+from content_lib import ART_DIR, EAL, GEN, MEL, Graph, import_texture, log, make_instance  # noqa: E402
 
 TEX = f"{GEN}/Textures"
 MAT = f"{GEN}/Materials"
@@ -85,7 +85,7 @@ def build_mpc():
 # ---------------------------------------------------------------------------------------------
 # Master materials
 
-def build_surface():
+def build_surface(mask_default):
     """Scanned PBR surface. UVScale 1 for unique UVs; 1/meters for world-scale kit UVs."""
     g = Graph(MAT, "M_Surface", used_with_instanced_static_meshes=True, used_with_nanite=True)
     uv = g.node(unreal.MaterialExpressionTextureCoordinate)
@@ -95,7 +95,7 @@ def build_surface():
 
     base = g.tex_param("BaseColor", WHITE, SAMPLER.SAMPLERTYPE_COLOR, uvs)
     normal = g.tex_param("Normal", FLAT_NORMAL, SAMPLER.SAMPLERTYPE_NORMAL, uvs)
-    arm = g.tex_param("ARM", WHITE, SAMPLER.SAMPLERTYPE_MASKS, uvs)
+    arm = g.tex_param("ARM", mask_default, SAMPLER.SAMPLERTYPE_MASKS, uvs)
 
     tint = g.vector("Tint", (1, 1, 1, 1))
     col = g.node(unreal.MaterialExpressionMultiply)
@@ -126,7 +126,7 @@ def build_surface():
     return g.finish()
 
 
-def build_ground(noise):
+def build_ground(noise, mask_default):
     """World-aligned ground with distance blending and macro variation to kill tiling."""
     g = Graph(MAT, "M_Ground", used_with_nanite=True)
     wp = g.node(unreal.MaterialExpressionWorldPosition)
@@ -144,7 +144,7 @@ def build_ground(noise):
     bf = g.tex_param("BaseColor", WHITE, SAMPLER.SAMPLERTYPE_COLOR, uvf)
     nn = g.tex_param("Normal", FLAT_NORMAL, SAMPLER.SAMPLERTYPE_NORMAL, uvn)
     nf = g.tex_param("Normal", FLAT_NORMAL, SAMPLER.SAMPLERTYPE_NORMAL, uvf)
-    arm = g.tex_param("ARM", WHITE, SAMPLER.SAMPLERTYPE_MASKS, uvn)
+    arm = g.tex_param("ARM", mask_default, SAMPLER.SAMPLERTYPE_MASKS, uvn)
 
     uvm = g.custom("return WP.xy / 7000.0;", ["WP"], unreal.CustomMaterialOutputType.CMOT_FLOAT2, "MacroUV")
     g.link(wp, "", uvm, "WP")
@@ -274,9 +274,10 @@ def build_funnel(noise):
     g.link(one, "", soft, "Opacity")
     f = g.custom(FUNNEL_HLSL, ["UV", "Time", "Tex", "Params", "Fade", "ColorBottom", "ColorTop", "Edge", "Soft", "Opacity"],
                  unreal.CustomMaterialOutputType.CMOT_FLOAT4, "Funnel")
-    for a, b in ((uv, "UV"), (t, "Time"), (tex, "Tex"), (params, "Params"), (fade, "Fade"), (cb, "ColorBottom"),
-                 (ct, "ColorTop"), (fres, "Edge"), (soft, "Soft"), (opacity, "Opacity")):
+    for a, b in ((uv, "UV"), (t, "Time"), (tex, "Tex"), (cb, "ColorBottom"), (ct, "ColorTop"), (fres, "Edge"), (soft, "Soft"), (opacity, "Opacity")):
         g.link(a, "", f, b)
+    g.link(params, "RGBA", f, "Params")
+    g.link(fade, "RGBA", f, "Fade")
     rgb = g.node(unreal.MaterialExpressionComponentMask, r=True, g=True, b=True, a=False)
     alpha = g.node(unreal.MaterialExpressionComponentMask, r=False, g=False, b=False, a=True)
     g.link(f, "", rgb, ""); g.link(f, "", alpha, "")
@@ -427,19 +428,33 @@ def build_instances(m, tex):
     log("instances done")
 
 
+def build_clouds():
+    """Our own instance of the engine cloud material, so it gets cooked and can be art-directed."""
+    parent = unreal.load_asset("/Engine/EngineSky/VolumetricClouds/m_SimpleVolumetricCloud_Inst")
+    if parent is None:
+        log("engine cloud material missing")
+        return None
+    names = [str(n) for n in MEL.get_scalar_parameter_names(parent)]
+    vnames = [str(n) for n in MEL.get_vector_parameter_names(parent)]
+    log(f"cloud scalar params: {names}")
+    log(f"cloud vector params: {vnames}")
+    return make_instance(parent, MAT, "MI_Clouds")
+
+
 def main():
     tex = import_polyhaven_textures()
     gen = import_generated_textures()
     mpc = build_mpc()
     m = {
-        "surface": build_surface(),
-        "ground": build_ground(gen["noise"]),
+        "surface": build_surface(tex["leafy_grass"]["arm"]),
+        "ground": build_ground(gen["noise"], tex["leafy_grass"]["arm"]),
         "foliage": build_foliage(mpc),
         "funnel": build_funnel(gen["noise"]),
         "water": build_water(gen["water_n"], mpc),
         "glass": build_glass(),
     }
     build_instances(m, tex)
+    build_clouds()
     log("BUILD_MATERIALS_OK")
 
 

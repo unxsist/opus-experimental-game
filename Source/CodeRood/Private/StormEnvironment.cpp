@@ -58,7 +58,18 @@ void AStormEnvironment::BeginPlay()
 	}
 	Spawned.Add(Sky);
 
-	Spawned.Add(World->SpawnActor<AVolumetricCloud>(AVolumetricCloud::StaticClass(), FTransform::Identity, Params));
+	AVolumetricCloud* Clouds = World->SpawnActor<AVolumetricCloud>(AVolumetricCloud::StaticClass(), FTransform::Identity, Params);
+	if (UVolumetricCloudComponent* CloudComp = Clouds->FindComponentByClass<UVolumetricCloudComponent>())
+	{
+		if (UMaterialInterface* CloudMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Generated/Materials/MI_Clouds.MI_Clouds")))
+		{
+			CloudComp->SetMaterial(CloudMat);
+		}
+		// Low, heavy Dutch cloud deck.
+		CloudComp->SetLayerBottomAltitude(1.2f);
+		CloudComp->SetLayerHeight(6.0f);
+	}
+	Spawned.Add(Clouds);
 
 	AExponentialHeightFog* Fog = World->SpawnActor<AExponentialHeightFog>(AExponentialHeightFog::StaticClass(), FTransform::Identity, Params);
 	if (UExponentialHeightFogComponent* FogComp = Fog->GetComponent())
