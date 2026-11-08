@@ -73,14 +73,14 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	const float Lift = Storm->GetLiftLimitKg();
 	const float Now = World->GetTimeSeconds();
 
-	// A tall capsule around the funnel catches both ground props and airborne ones.
-	const float HalfHeight = FMath::Max(Influence, FunnelHeight * 0.5f + Influence * 0.25f);
+	// A tall box around the funnel catches ground props out to the full influence radius, and airborne ones.
+	const float HalfHeight = (FunnelHeight + Influence) * 0.5f;
 	TArray<FOverlapResult> Overlaps;
 	FCollisionObjectQueryParams ObjectParams;
 	ObjectParams.AddObjectTypesToQuery(ECC_PhysicsBody);
 	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(StormVortex), false, Storm);
 	World->OverlapMultiByObjectType(Overlaps, Center + FVector(0, 0, HalfHeight - Influence * 0.25f), FQuat::Identity, ObjectParams,
-		FCollisionShape::MakeCapsule(Influence, HalfHeight), QueryParams);
+		FCollisionShape::MakeBox(FVector(Influence, Influence, HalfHeight)), QueryParams);
 
 	ActiveBodies = 0;
 	const int32 OverlapCount = Overlaps.Num();
@@ -101,6 +101,10 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 		const float Height = Offset.Z;
 		Offset.Z = 0.0f;
 		const float Dist = Offset.Size();
+		if (Dist > Influence)
+		{
+			continue;
+		}
 
 		// Too heavy to move at all, too close to the core to ignore: the storm stumbles.
 		if (!bLiftable && Dist < R * 0.6f && Height < FunnelHeight * 0.5f && Mass > Lift * 3.0f)
@@ -125,15 +129,8 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 			Prop->Wake();
 		}
 
-		UStaticMeshComponent* Body = Prop->Mesh;
-		if (!Body || !Body->IsSimulatingPhysics())
-		{
-			continue;
-		}
-		++ActiveBodies;
-
-		// Capture: liftable, inside the core, off the ground. Small storms capture lower.
-		if (bLiftable && Dist < R * S.CaptureRadiusFraction && Height > FMath::Min(S.CaptureHeight, R * 0.5f))
+		// Capture: anything liftable that reaches the core is taken at once; the orbit lifts it into the funnel.
+		if (bLiftable && Dist < R * S.CaptureRadiusFraction)
 		{
 			if (UDebrisOrbitComponent* Orbit = Storm->GetDebrisOrbit())
 			{
@@ -145,6 +142,13 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 			continue;
 		}
 
+		UStaticMeshComponent* Body = Prop->Mesh;
+		if (!Body || !Body->IsSimulatingPhysics())
+		{
+			continue;
+		}
+		++ActiveBodies;
+
 		if (!bLiftable)
 		{
 			++ShovedTotal;
@@ -155,6 +159,12 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 		const FVector Wind = WindVelocityAt(Prop->GetActorLocation(), bLiftable);
 		const FVector Velocity = Body->GetPhysicsLinearVelocity();
 		FVector Accel = (Wind - Velocity) * S.VelocityMatchRate * Response;
+		if (bLiftable && Dist > 1.0f)
+		{
+			// Centripetal pull so loose things spiral in instead of being flung straight out.
+			const float Tangential = FVector::DotProduct(Velocity, FVector(-Offset.Y, Offset.X, 0.0f) / Dist);
+			Accel -= (Offset / Dist) * (Tangential * Tangential / FMath::Max(Dist, R * 0.5f)) * 0.9f;
+		}
 		if (!bLiftable)
 		{
 			Accel.Z = FMath::Min(Accel.Z, 0.0f);
