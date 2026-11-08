@@ -231,6 +231,55 @@
         "Leaf_Green"
       ],
       "notes": "Instanced field flower. Petals/leaves single-sided: Two Sided materials. COLOR_0: R petal base->tip, G inner tepal flag, B wind weight (0 ground, 1 top). Petal color is set per instance in Unreal."
+    },
+    "windmill": {
+      "file": "windmill.glb",
+      "category": "building",
+      "mass_kg": 150000.0,
+      "anchor_kg": 2000000.0,
+      "size_m": [
+        14.048,
+        13.673,
+        23.945
+      ],
+      "triangles": 4094,
+      "material_slots": [
+        "Brick_Red",
+        "Plaster_White",
+        "Wood_Painted_White",
+        "Wood_Painted_Green",
+        "Metal_Painted_Black",
+        "Brick_Dark",
+        "Window_Glass",
+        "Wood_Weathered",
+        "Thatch"
+      ],
+      "notes": "Octagonal thatched stage mill. Origin on the tower axis. Attach windmill_sails at attach_point_m, pitched up by attach_pitch_deg.",
+      "attach_point_m": [
+        3.5213,
+        0.0,
+        21.7606
+      ],
+      "attach_pitch_deg": 8.0
+    },
+    "windmill_sails": {
+      "file": "windmill_sails.glb",
+      "category": "prop",
+      "mass_kg": 4500.0,
+      "anchor_kg": 0.0,
+      "size_m": [
+        1.391,
+        28.0,
+        28.0
+      ],
+      "triangles": 3968,
+      "material_slots": [
+        "Metal_Painted_Black",
+        "Wood_Painted_White",
+        "Wood_Painted_Green",
+        "Sail_Canvas"
+      ],
+      "notes": "Sail rotor, 28 m span. Pivot at the hub center, axis +X. Dutch mills turn counterclockwise seen from the front (from +X); the lattice trails accordingly."
     }
   }
 }
