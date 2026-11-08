@@ -255,9 +255,10 @@ void AStormPawn::UpdateMovement(float DeltaTime)
 void AStormPawn::UpdateCamera(float DeltaTime)
 {
 	// Pull back as the storm grows. The jumps between tiers should feel like the world shrinking.
-	const float Arm = 1400.0f + DisplayCoreRadius * 9.0f;
+	// Big storms need distance: the whole funnel up to the wall cloud should fit, horizon low, sky high.
+	const float Arm = 1400.0f + DisplayCoreRadius * FMath::Lerp(9.0f, 15.0f, GetCondensation());
 	CameraArm->TargetArmLength = FMath::FInterpTo(CameraArm->TargetArmLength, Arm, DeltaTime, 1.5f);
-	CameraArm->SetRelativeLocation(FVector(0.0f, 0.0f, FMath::Max(300.0f, GetFunnelHeight() * 0.22f)));
+	CameraArm->SetRelativeLocation(FVector(0.0f, 0.0f, FMath::Max(300.0f, GetFunnelHeight() * FMath::Lerp(0.22f, 0.12f, GetCondensation()))));
 	const float Fov = FMath::GetMappedRangeValueClamped(FVector2D(150.0f, 5000.0f), FVector2D(75.0f, 90.0f), DisplayCoreRadius);
 	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, Fov, DeltaTime, 1.0f));
 }
@@ -592,7 +593,7 @@ void AStormPawn::TickAutopilot(float DeltaTime)
 		{
 			Rot.Yaw = FMath::FixedTurn(Rot.Yaw, HeadingYaw, 40.0f * DeltaTime);
 		}
-		Rot.Pitch = -7.0f;
+		Rot.Pitch = FMath::Lerp(-7.0f, 1.0f, GetCondensation());
 		PC->SetControlRotation(Rot);
 		const FRotator Yaw(0.0f, Rot.Yaw, 0.0f);
 		const FVector Local = Yaw.UnrotateVector(FVector(WorldDir.X, WorldDir.Y, 0.0f));

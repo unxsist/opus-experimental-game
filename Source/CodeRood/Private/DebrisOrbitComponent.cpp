@@ -60,8 +60,9 @@ void UDebrisOrbitComponent::AddDebris(UStaticMesh* Mesh, UMaterialInterface* Mat
 	P.Scale = WorldTransform.GetScale3D();
 	// Heavier debris (relative to what the storm can lift) rides lower and closer to the wall.
 	const float Heaviness = FMath::Clamp(MassKg / FMath::Max(LiftLimitKg, 0.01f), 0.0f, 1.0f);
-	P.HeightFrac = FMath::Clamp(Random.FRandRange(0.05f, 1.0f) * (1.0f - 0.7f * Heaviness), 0.03f, 1.0f);
-	P.RadiusFrac = Random.FRandRange(0.75f, 1.35f);
+	const float U = Random.FRand();
+	P.HeightFrac = FMath::Clamp(U * U * (1.0f - 0.6f * Heaviness) + 0.02f, 0.02f, 1.0f);
+	P.RadiusFrac = Random.FRandRange(0.8f, 1.6f);
 	const FVector Offset = WorldTransform.GetLocation() - Center;
 	P.Angle = FMath::Atan2(Offset.Y, Offset.X);
 	P.SpeedScale = Random.FRandRange(0.75f, 1.2f) * (1.0f - 0.35f * Heaviness);
@@ -141,14 +142,14 @@ FVector UDebrisOrbitComponent::OrbitLocation(const FOrbitParticle& P) const
 	// The funnel widens with height, like a real condensation funnel and debris cloud.
 	const float Bob = FMath::Sin(P.BobPhase) * 0.04f;
 	const float H = FMath::Clamp(P.HeightFrac + Bob, 0.0f, 1.05f);
-	const float FunnelRadius = CoreRadius * (0.55f + 1.1f * H);
+	const float FunnelRadius = CoreRadius * (1.05f + 1.5f * H * H + 0.5f * (1.0f - H) * (1.0f - H));
 	const float R = FunnelRadius * P.RadiusFrac;
 	return Center + FVector(FMath::Cos(P.Angle) * R, FMath::Sin(P.Angle) * R, H * FunnelHeight);
 }
 
 FVector UDebrisOrbitComponent::OrbitVelocity(const FOrbitParticle& P) const
 {
-	const float FunnelRadius = CoreRadius * (0.55f + 1.1f * P.HeightFrac);
+	const float FunnelRadius = CoreRadius * (1.05f + 1.5f * P.HeightFrac * P.HeightFrac);
 	const float R = FMath::Max(FunnelRadius * P.RadiusFrac, 50.0f);
 	const float Speed = MaxTangentialSpeed * P.SpeedScale;
 	// Counter-clockwise seen from above, like a northern-hemisphere tornado.
@@ -170,7 +171,7 @@ void UDebrisOrbitComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 		for (int32 i = 0; i < Num; ++i)
 		{
 			FOrbitParticle& P = Group.Particles[i];
-			const float FunnelRadius = CoreRadius * (0.55f + 1.1f * P.HeightFrac);
+			const float FunnelRadius = CoreRadius * (1.05f + 1.5f * P.HeightFrac * P.HeightFrac);
 			const float R = FMath::Max(FunnelRadius * P.RadiusFrac, 50.0f);
 			// Angular speed from tangential speed, capped so huge storms don't look sped up.
 			const float AngularSpeed = FMath::Min(MaxTangentialSpeed * P.SpeedScale / R, 7.0f);

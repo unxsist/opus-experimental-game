@@ -132,10 +132,10 @@ def build_ground(noise, mask_default):
     wp = g.node(unreal.MaterialExpressionWorldPosition)
     depth = g.node(unreal.MaterialExpressionPixelDepth)
     tile = g.scalar("TileMeters", 2.0)
-    far_dist = g.scalar("FarDistance", 4000.0)
+    far_dist = g.scalar("FarDistance", 6000.0)
     uvn = g.custom("return WP.xy / (Tile * 100.0);", ["WP", "Tile"], unreal.CustomMaterialOutputType.CMOT_FLOAT2, "NearUV")
     g.link(wp, "", uvn, "WP"); g.link(tile, "", uvn, "Tile")
-    uvf = g.custom("return WP.xy / (Tile * 100.0 * 4.3) + 0.37;", ["WP", "Tile"], unreal.CustomMaterialOutputType.CMOT_FLOAT2, "FarUV")
+    uvf = g.custom("return WP.xy / (Tile * 100.0 * 9.7) + 0.37;", ["WP", "Tile"], unreal.CustomMaterialOutputType.CMOT_FLOAT2, "FarUV")
     g.link(wp, "", uvf, "WP"); g.link(tile, "", uvf, "Tile")
     farf = g.custom("return saturate((D - F * 0.5) / F);", ["D", "F"], unreal.CustomMaterialOutputType.CMOT_FLOAT1, "FarBlend")
     g.link(depth, "", farf, "D"); g.link(far_dist, "", farf, "F")
@@ -146,7 +146,7 @@ def build_ground(noise, mask_default):
     nf = g.tex_param("Normal", FLAT_NORMAL, SAMPLER.SAMPLERTYPE_NORMAL, uvf)
     arm = g.tex_param("ARM", mask_default, SAMPLER.SAMPLERTYPE_MASKS, uvn)
 
-    uvm = g.custom("return WP.xy / 7000.0;", ["WP"], unreal.CustomMaterialOutputType.CMOT_FLOAT2, "MacroUV")
+    uvm = g.custom("return WP.xy / 9000.0 + float2(sin(WP.y / 31000.0), cos(WP.x / 27000.0)) * 0.3;", ["WP"], unreal.CustomMaterialOutputType.CMOT_FLOAT2, "MacroUV")
     g.link(wp, "", uvm, "WP")
     macro = g.tex_param("MacroNoise", noise, SAMPLER.SAMPLERTYPE_LINEAR_COLOR, uvm)
 
