@@ -76,6 +76,7 @@ void AStormPawn::BeginPlay()
 		TEXT("Sjaak"), TEXT("Dirkje"), TEXT("Harm"), TEXT("Fenna"), TEXT("Wim"), TEXT("Toos"), TEXT("Ria"), TEXT("Klaas"), TEXT("Annie") };
 	RunStats.StormName = FString::Printf(TEXT("Storm %s"), Names[FMath::RandRange(0, UE_ARRAY_COUNT(Names) - 1)]);
 	bInfiniteEnergy = FParse::Param(FCommandLine::Get(), TEXT("noenergy"));
+	FParse::Value(FCommandLine::Get(), TEXT("startenergy="), Energy);
 	LastStatsLocation = GetActorLocation();
 
 	float StartMass = 0.0f;
