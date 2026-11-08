@@ -192,7 +192,7 @@ void AStormPawn::RecordCapture(FName Kind, float MassKg, int32 Count)
 	RunStats.Taken.FindOrAdd(Kind) += Count;
 	RunStats.DamageEuros += DamageEuros(Kind) * Count;
 	// A storm lives on what it eats: food relative to its size refills it.
-	Energy = FMath::Min(1.0f, Energy + MassKg / (0.6f * AbsorbedKg + 25.0f));
+	Energy = FMath::Min(1.0f, Energy + MassKg / (0.45f * AbsorbedKg + 25.0f));
 }
 
 void AStormPawn::UpdateEnergy(float DeltaTime)
@@ -210,8 +210,8 @@ void AStormPawn::UpdateEnergy(float DeltaTime)
 	}
 	if (!bInfiniteEnergy)
 	{
-		// About 100 s to starve when small, a little faster once it's a full tornado.
-		Energy -= DeltaTime / 100.0f * (0.7f + 0.6f * GetCondensation());
+		// About two minutes to starve when small, a little faster once it's a full tornado.
+		Energy -= DeltaTime / 120.0f * (0.7f + 0.6f * GetCondensation());
 	}
 	if (Energy <= 0.0f)
 	{

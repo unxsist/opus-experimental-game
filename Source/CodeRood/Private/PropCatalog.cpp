@@ -50,9 +50,9 @@ namespace
 		Add(TEXT("fence"), { Kit(TEXT("fence_post_wire")) }, 12.0f, 100.0f, FVector(3.0, 0.1, 1.1), FLinearColor(0.35f, 0.22f, 0.12f));
 		Add(TEXT("farmgate"), { Kit(TEXT("fence_farmgate")) }, 60.0f, 150.0f, FVector(3.6, 0.15, 1.3), FLinearColor(0.85f, 0.85f, 0.8f));
 		Add(TEXT("sheep"), { Kit(TEXT("sheep")) }, 70.0f, 0, FVector(1.1, 0.6, 0.85), FLinearColor(0.85f, 0.83f, 0.75f), true);
-		Add(TEXT("haybale"), { Kit(TEXT("haybale_wrapped")) }, 500.0f, 0, FVector(1.2, 1.2, 1.2), FLinearColor(0.92f, 0.92f, 0.9f), false, true);
-		Add(TEXT("haybale_open"), { Kit(TEXT("haybale_open")) }, 300.0f, 0, FVector(1.2, 1.2, 1.2), FLinearColor(0.6f, 0.5f, 0.25f), false, true);
-		Add(TEXT("shed"), { Kit(TEXT("shed_garden")) }, 500.0f, 0, FVector(2.5, 2.0, 2.3), FLinearColor(0.25f, 0.28f, 0.22f));
+		Add(TEXT("haybale"), { Kit(TEXT("haybale_wrapped")) }, 350.0f, 0, FVector(1.2, 1.2, 1.2), FLinearColor(0.92f, 0.92f, 0.9f), false, true);
+		Add(TEXT("haybale_open"), { Kit(TEXT("haybale_open")) }, 250.0f, 0, FVector(1.2, 1.2, 1.2), FLinearColor(0.6f, 0.5f, 0.25f), false, true);
+		Add(TEXT("shed"), { Kit(TEXT("shed_garden")) }, 400.0f, 0, FVector(2.5, 2.0, 2.3), FLinearColor(0.25f, 0.28f, 0.22f));
 		Add(TEXT("cow"), { Kit(TEXT("cow_holstein")) }, 650.0f, 0, FVector(2.3, 0.8, 1.45), FLinearColor(0.08f, 0.07f, 0.07f));
 		Add(TEXT("car"), { Ph(TEXT("covered_car")) }, 1300.0f, 0, FVector(4.4, 1.8, 1.45), FLinearColor(0.2f, 0.25f, 0.35f));
 		Add(TEXT("street_lamp"), { Ph(TEXT("street_lamp_01")) }, 120.0f, 400.0f, FVector(0.3, 0.3, 5.0), FLinearColor(0.2f, 0.2f, 0.2f), false, true);
