@@ -126,7 +126,9 @@ def import_kit():
                 mi = FALLBACK
             set_slot(sm, i, mi)
         is_fodder = name.startswith("tulip")
-        finish_mesh(sm, nanite=True, collision=not is_fodder)
+        # Nanite can't draw translucent glass; greenhouses stay on the classic path.
+        has_glass = "Greenhouse_Glass" in slot_names(sm)
+        finish_mesh(sm, nanite=not has_glass, collision=not is_fodder)
         count += 1
         log(f"kit {name}: slots {slot_names(sm)}")
     log(f"imported {count} kit meshes (manifest entries: {len(manifest)})")
