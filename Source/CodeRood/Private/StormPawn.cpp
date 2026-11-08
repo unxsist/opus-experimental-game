@@ -112,7 +112,7 @@ void AStormPawn::BeginPlay()
 float AStormPawn::GetLiftLimitKg() const
 {
 	const UStormSettings& S = UStormSettings::Get();
-	return S.BaseLiftKg + S.LiftPerAbsorbedKg * AbsorbedKg;
+	return S.BaseLiftKg + S.LiftScale * FMath::Pow(FMath::Max(AbsorbedKg, 0.0f), S.LiftExponent);
 }
 
 float AStormPawn::TargetCoreRadius() const
@@ -644,7 +644,7 @@ void AStormPawn::UpdateWindSound()
 FVector AStormPawn::FindAutopilotTarget() const
 {
 	// Play like a hungry player: head for the most liftable mass nearby, weighted by distance.
-	const float SearchRadius = 4000.0f + DisplayCoreRadius * 40.0f;
+	const float SearchRadius = FMath::Min(4000.0f + DisplayCoreRadius * 40.0f, 12000.0f);
 	const float Lift = GetLiftLimitKg();
 	const FVector Here = GetActorLocation();
 	TArray<FOverlapResult> Overlaps;

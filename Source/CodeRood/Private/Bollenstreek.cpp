@@ -162,6 +162,11 @@ void ABollenstreek::BuildRoad(float Y)
 	Row(TEXT("poplar"), FVector(A.X - ParcelX * 0.5f, Y - 700.0f, 10.0f), FVector(1100.0f, 0, 0), FMath::FloorToInt(Length / 1100.0f), 0.0f, 60.0f);
 	Row(TEXT("poplar"), FVector(A.X - ParcelX * 0.5f + 550.0f, Y + 700.0f, 10.0f), FVector(1100.0f, 0, 0), FMath::FloorToInt(Length / 1100.0f), 0.0f, 60.0f);
 	Row(TEXT("street_lamp"), FVector(A.X - ParcelX * 0.5f, Y - 420.0f, 10.0f), FVector(3500.0f, 0, 0), FMath::FloorToInt(Length / 3500.0f), 90.0f);
+	// Parked cars on the verge.
+	for (float X = A.X - ParcelX * 0.5f + 800.0f; X < A.X - ParcelX * 0.5f + Length; X += Random.FRandRange(1800.0f, 5200.0f))
+	{
+		Place(TEXT("car"), FVector(X, Y + (Random.FRand() < 0.5f ? 470.0f : -470.0f), 10.0f), Random.FRand() < 0.5f ? 0.0f : 180.0f);
+	}
 }
 
 void ABollenstreek::BuildParcel(int32 X, int32 Y, EParcel Type)
@@ -196,6 +201,8 @@ void ABollenstreek::BuildParcel(int32 X, int32 Y, EParcel Type)
 		{
 			Scatter(TEXT("haybale"), 10, Inner);
 		}
+		// Rows of wrapped bales along the field edge.
+		Row(TEXT("haybale"), FVector(Inner.Min.X + 400.0f, Inner.Max.Y - 250.0f, 0), FVector(160.0f, 0, 0), 6 + Random.RandRange(0, 8), 0.0f, 15.0f);
 		// Fence along the near ditch, pollard willows along the far one.
 		Row(TEXT("fence"), FVector(Inner.Min.X, Inner.Min.Y, 0), FVector(311.0f, 0, 0), FMath::FloorToInt((Inner.Max.X - Inner.Min.X) / 311.0f), 0.0f);
 		Scatter(TEXT("haybale_open"), 3, Inner);
@@ -208,9 +215,9 @@ void ABollenstreek::BuildParcel(int32 X, int32 Y, EParcel Type)
 	{
 		// The storm is born here, in a farm yard full of small things.
 		Slab(FVector(C.X + 2200.0f, C.Y, 2.0f), FVector(3200.0f, 2600.0f, 6.0f), Klinker, false);
-		Place(TEXT("barn"), FVector(C.X + 3400.0f, C.Y + 300.0f, 0), 0.0f);
+		Place(C.IsNearlyZero() || Random.FRand() < 0.5f ? FName("barn") : FName("barn_b"), FVector(C.X + 3400.0f, C.Y + 300.0f, 0), 0.0f);
 		Place(TEXT("shed"), FVector(C.X + 1200.0f, C.Y + 1300.0f, 0), 15.0f);
-		const FBox2D Yard(FVector2D(-1500.0f, -1200.0f), FVector2D(1500.0f, 1200.0f));
+		const FBox2D Yard(FVector2D(C.X - 1500.0f, C.Y - 1200.0f), FVector2D(C.X + 1500.0f, C.Y + 1200.0f));
 		for (FName Kind : { FName("rubber_duck"), FName("football"), FName("cardboard_box"), FName("watering_can"), FName("boots"),
 			FName("plastic_crate"), FName("garden_chair"), FName("gnome"), FName("trashbag"), FName("lifebuoy") })
 		{
@@ -222,12 +229,12 @@ void ABollenstreek::BuildParcel(int32 X, int32 Y, EParcel Type)
 		Scatter(TEXT("tyre"), 4, Yard);
 		Scatter(TEXT("ladder"), 2, Yard);
 		Scatter(TEXT("propane"), 2, Yard);
-		Place(TEXT("garden_set"), FVector(-900.0f, 600.0f, 0), 20.0f);
-		Place(TEXT("picnic_table"), FVector(600.0f, -800.0f, 0), -10.0f);
-		Place(TEXT("bench"), FVector(1300.0f, 900.0f, 0), 180.0f);
-		Place(TEXT("barrels"), FVector(1700.0f, -400.0f, 0), 0.0f);
-		Row(TEXT("bike"), FVector(-2200.0f, -1500.0f, 0), FVector(0, 65.0f, 0), 8, 90.0f);
-		Row(TEXT("bike_b"), FVector(-2200.0f, -900.0f, 0), FVector(0, 65.0f, 0), 5, 90.0f);
+		Place(TEXT("garden_set"), FVector(C.X - 900.0f, C.Y + 600.0f, 0), 20.0f);
+		Place(TEXT("picnic_table"), FVector(C.X + 600.0f, C.Y - 800.0f, 0), -10.0f);
+		Place(TEXT("bench"), FVector(C.X + 1300.0f, C.Y + 900.0f, 0), 180.0f);
+		Place(TEXT("barrels"), FVector(C.X + 1700.0f, C.Y - 400.0f, 0), 0.0f);
+		Row(TEXT("bike"), FVector(C.X - 2200.0f, C.Y - 1500.0f, 0), FVector(0, 65.0f, 0), 8, 90.0f);
+		Row(TEXT("bike_b"), FVector(C.X - 2200.0f, C.Y - 900.0f, 0), FVector(0, 65.0f, 0), 5, 90.0f);
 		Scatter(TEXT("haybale"), 6, FBox2D(FVector2D(C.X - 4500.0f, C.Y - 1400.0f), FVector2D(C.X - 3000.0f, C.Y + 1400.0f)));
 		Place(TEXT("car"), FVector(C.X + 1800.0f, C.Y - 1200.0f, 0), 75.0f);
 		Row(TEXT("willow"), FVector(Inner.Min.X, Inner.Max.Y + 120.0f, 0), FVector(900.0f, 0, 0), 11, 0.0f, 80.0f);
@@ -256,6 +263,20 @@ void ABollenstreek::BuildParcel(int32 X, int32 Y, EParcel Type)
 			if (Random.FRand() < 0.25f)
 			{
 				Place(TEXT("trash_can"), FVector(HX + 200.0f, Edge + Toward * 560.0f, 0), 0.0f);
+			}
+			// Back gardens: sheds, chairs, a bike.
+			const float GardenY = HouseY + Toward * 900.0f;
+			if (Random.FRand() < 0.5f)
+			{
+				Place(TEXT("shed"), FVector(HX, GardenY + Toward * 300.0f, 0), Yaw + 180.0f);
+			}
+			if (Random.FRand() < 0.6f)
+			{
+				Place(TEXT("garden_chair"), FVector(HX + Random.FRandRange(-150.0f, 150.0f), GardenY, 0), Random.FRandRange(0.0f, 360.0f));
+			}
+			if (Random.FRand() < 0.3f)
+			{
+				Place(TEXT("gnome"), FVector(HX + 120.0f, GardenY - Toward * 120.0f, 0), Random.FRandRange(0.0f, 360.0f));
 			}
 		}
 		break;
@@ -341,6 +362,10 @@ void ABollenstreek::BeginPlay()
 			else if (X >= 5 && Random.FRand() < 0.2f)
 			{
 				Type = EParcel::Tulips;
+			}
+			else if (Random.FRand() < 0.12f)
+			{
+				Type = EParcel::Farm;
 			}
 			BuildParcel(X, Y, Type);
 		}

@@ -20,9 +20,13 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Growth")
 	float BaseLiftKg = 2.0f;
 
-	/** Each absorbed kilogram raises the lift limit by this much (the Katamari ratio). */
+	/** Lift limit = BaseLiftKg + LiftScale * AbsorbedKg ^ LiftExponent. An exponent below 1 makes early
+	 *  growth quick and keeps the late game from running away. */
 	UPROPERTY(Config, EditAnywhere, Category = "Growth")
-	float LiftPerAbsorbedKg = 0.1f;
+	float LiftScale = 0.5f;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Growth")
+	float LiftExponent = 0.85f;
 
 	/** Core (eye wall) radius of a fresh dust devil. */
 	UPROPERTY(Config, EditAnywhere, Category = "Growth")
