@@ -23,6 +23,7 @@
 #include "StormProp.h"
 #include "StormSettings.h"
 #include "StormVortexComponent.h"
+#include "StormWindSynth.h"
 #include "UnrealClient.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogStorm, Log, All);
@@ -51,6 +52,9 @@ AStormPawn::AStormPawn()
 
 	Vortex = CreateDefaultSubobject<UStormVortexComponent>(TEXT("Vortex"));
 	DebrisOrbit = CreateDefaultSubobject<UDebrisOrbitComponent>(TEXT("DebrisOrbit"));
+
+	WindSynth = CreateDefaultSubobject<UStormWindSynth>(TEXT("WindSynth"));
+	WindSynth->SetupAttachment(Root);
 
 }
 
@@ -96,6 +100,12 @@ float AStormPawn::GetFunnelHeight() const
 
 void AStormPawn::Absorb(float MassKg)
 {
+	// Something heavy for its size makes the funnel whoosh.
+	const float Lift = GetLiftLimitKg();
+	if (MassKg > 0.15f * Lift)
+	{
+		WindSynth->TriggerCapture(FMath::Clamp(MassKg / Lift, 0.3f, 1.0f));
+	}
 	AbsorbedKg += MassKg;
 	UpdateTier();
 }
@@ -158,7 +168,7 @@ void AStormPawn::UpdateTier()
 	if (NewTier != Tier)
 	{
 		UE_LOG(LogStorm, Display, TEXT("Tier %d -> %d (%s) at %.0f kg"), Tier, NewTier, *GetTierName(NewTier).ToString(), AbsorbedKg);
-		if (NewTier > Tier && GEngine)
+		if (NewTier > Tier && GEngine && bShowDebugText)
 		{
 			GEngine->AddOnScreenDebugMessage(1001, 4.0f, FColor::Orange, FString::Printf(TEXT("%s"), *GetTierName(NewTier).ToString().ToUpper()), true, FVector2D(4.0f, 4.0f));
 		}
@@ -239,7 +249,9 @@ void AStormPawn::Tick(float DeltaTime)
 	DebrisOrbit->FunnelHeight = GetFunnelHeight();
 	DebrisOrbit->MaxTangentialSpeed = S.MaxTangentialSpeed;
 
-	if (GEngine)
+	UpdateWindSound();
+
+	if (GEngine && bShowDebugText)
 	{
 		GEngine->AddOnScreenDebugMessage(1000, 0.0f, FColor::White, FString::Printf(
 			TEXT("%s   mass %.0f kg   lift %.1f kg   core %.1f m   debris %d   active bodies %d   speed %.0f km/h"),
@@ -277,6 +289,10 @@ void AStormPawn::ThrowDebris()
 	TArray<FReleasedDebris> Released;
 	DebrisOrbit->ReleaseDebris(S.ThrowFraction, Released);
 	const FVector Aim = GetAimPoint();
+	if (Released.Num() > 0)
+	{
+		WindSynth->TriggerThrow(FMath::Clamp(Released.Num() / 40.0f, 0.5f, 1.0f));
+	}
 
 	for (const FReleasedDebris& D : Released)
 	{
@@ -319,6 +335,8 @@ void AStormPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 	ThrowAction->ValueType = EInputActionValueType::Boolean;
 	BoostAction = NewObject<UInputAction>(this, TEXT("IA_Boost"));
 	BoostAction->ValueType = EInputActionValueType::Boolean;
+	DebugAction = NewObject<UInputAction>(this, TEXT("IA_Debug"));
+	DebugAction->ValueType = EInputActionValueType::Boolean;
 
 	InputContext = NewObject<UInputMappingContext>(this, TEXT("IMC_Storm"));
 
@@ -356,6 +374,7 @@ void AStormPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 	Map(BoostAction, EKeys::SpaceBar, false, false, false);
 	Map(BoostAction, EKeys::LeftShift, false, false, false);
 	Map(BoostAction, EKeys::Gamepad_LeftTrigger, false, false, false);
+	Map(DebugAction, EKeys::F1, false, false, false);
 
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
@@ -373,6 +392,7 @@ void AStormPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 		Input->BindAction(ThrowAction, ETriggerEvent::Triggered, this, &AStormPawn::OnThrow);
 		Input->BindAction(BoostAction, ETriggerEvent::Triggered, this, &AStormPawn::OnBoost);
 		Input->BindAction(BoostAction, ETriggerEvent::Completed, this, &AStormPawn::OnBoostReleased);
+		Input->BindAction(DebugAction, ETriggerEvent::Started, this, &AStormPawn::OnToggleDebug);
 	}
 }
 
@@ -412,6 +432,30 @@ void AStormPawn::OnBoost(const FInputActionValue& Value)
 void AStormPawn::OnBoostReleased(const FInputActionValue& Value)
 {
 	bBoosting = false;
+}
+
+void AStormPawn::OnToggleDebug(const FInputActionValue& Value)
+{
+	bShowDebugText = !bShowDebugText;
+	if (!bShowDebugText && GEngine)
+	{
+		GEngine->RemoveOnScreenDebugMessage(1000);
+	}
+}
+
+// ---------------------------------------------------------------------------------------------
+// Audio
+
+void AStormPawn::UpdateWindSound()
+{
+	// Bigger is deeper and louder (size runs from a fresh dust devil to about 40x its radius);
+	// each code adds a little violence on top; boosting at full speed is the gustiest it gets.
+	const UStormSettings& S = UStormSettings::Get();
+	const float Size = FMath::Clamp(FMath::Loge(DisplayCoreRadius / FMath::Max(S.BaseCoreRadius, 1.0f)) / FMath::Loge(40.0f), 0.0f, 1.0f);
+	const float MaxSpeed = S.MaxMoveSpeedBase + S.MaxMoveSpeedPerRadius * DisplayCoreRadius;
+	WindSynth->SetSize(Size);
+	WindSynth->SetIntensity(0.22f + 0.6f * Size + 0.045f * Tier);
+	WindSynth->SetSpeed(Velocity.Size2D() / FMath::Max(MaxSpeed * 1.6f, 1.0f));
 }
 
 // ---------------------------------------------------------------------------------------------

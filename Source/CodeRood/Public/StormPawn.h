@@ -11,6 +11,7 @@ class UInputAction;
 class UInputMappingContext;
 class USpringArmComponent;
 class UStormVortexComponent;
+class UStormWindSynth;
 
 /** You. A storm with no body: a point on the ground, a wind field and the debris it carries. */
 UCLASS()
@@ -55,6 +56,10 @@ private:
 	void OnThrow(const FInputActionValue& Value);
 	void OnBoost(const FInputActionValue& Value);
 	void OnBoostReleased(const FInputActionValue& Value);
+	void OnToggleDebug(const FInputActionValue& Value);
+
+	// Audio: maps size, tier and speed onto the wind synth.
+	void UpdateWindSound();
 
 	// Autopilot: scripted flight for automated captures and performance runs.
 	void TickAutopilot(float DeltaTime);
@@ -76,6 +81,9 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UDebrisOrbitComponent> DebrisOrbit;
 
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStormWindSynth> WindSynth;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UInputMappingContext> InputContext;
 
@@ -91,6 +99,9 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UInputAction> BoostAction;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> DebugAction;
+
 	float AbsorbedKg = 0.0f;
 	float DisplayCoreRadius = 150.0f;
 	int32 Tier = 0;
@@ -100,6 +111,7 @@ private:
 	float LastThrowTime = -100.0f;
 	float LastBumpTime = -100.0f;
 	float WanderPhase = 0.0f;
+	bool bShowDebugText = false;   // F1: the developer readout line
 
 	// Autopilot state
 	bool bAutopilot = false;
