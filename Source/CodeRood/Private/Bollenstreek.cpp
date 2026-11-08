@@ -122,7 +122,7 @@ void ABollenstreek::TulipField(const FVector& Center, const FVector2D& Size, int
 	else
 	{
 		Field->PlantRows(Variants, nullptr, FVector::OneVector, 0.0f,
-			Size, 30.0f, 30.0f, Palettes[Palette % Palettes.Num()], 12, 5.0f, 0.85f, 1.15f, Random.RandHelper(1 << 30));
+			Size, 28.0f, 26.0f, Palettes[Palette % Palettes.Num()], 12, 5.0f, 1.1f, 1.4f, Random.RandHelper(1 << 30));
 	}
 }
 

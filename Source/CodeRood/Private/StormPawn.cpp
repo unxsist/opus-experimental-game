@@ -8,6 +8,7 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "GameFramework/PlayerController.h"
+#include "Camera/PlayerCameraManager.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "HAL/FileManager.h"
 #include "InputAction.h"
@@ -85,6 +86,11 @@ void AStormPawn::BeginPlay()
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
 		PC->SetControlRotation(FRotator(-7.0f, 0.0f, 0.0f));
+		if (PC->PlayerCameraManager)
+		{
+			PC->PlayerCameraManager->ViewPitchMin = -40.0f;
+			PC->PlayerCameraManager->ViewPitchMax = 14.0f;
+		}
 	}
 }
 
@@ -258,7 +264,12 @@ void AStormPawn::UpdateCamera(float DeltaTime)
 	// Big storms need distance: the whole funnel up to the wall cloud should fit, horizon low, sky high.
 	const float Arm = 1400.0f + DisplayCoreRadius * FMath::Lerp(9.0f, 18.0f, GetCondensation());
 	CameraArm->TargetArmLength = FMath::FInterpTo(CameraArm->TargetArmLength, Arm, DeltaTime, 1.5f);
-	CameraArm->SetRelativeLocation(FVector(0.0f, 0.0f, FMath::Max(300.0f, GetFunnelHeight() * FMath::Lerp(0.22f, 0.12f, GetCondensation()))));
+	// Keep the camera itself low above the ground whatever the pitch: looking up from a spring arm
+	// would otherwise swing the camera under the ground.
+	const float Pitch = FRotator::NormalizeAxis(GetControlRotation().Pitch);
+	const float CameraHeight = 600.0f + CameraArm->TargetArmLength * 0.025f;
+	const float PivotZ = CameraHeight + CameraArm->TargetArmLength * FMath::Sin(FMath::DegreesToRadians(Pitch));
+	CameraArm->SetRelativeLocation(FVector(0.0f, 0.0f, PivotZ));
 	const float Fov = FMath::GetMappedRangeValueClamped(FVector2D(150.0f, 5000.0f), FVector2D(75.0f, 90.0f), DisplayCoreRadius);
 	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, Fov, DeltaTime, 1.0f));
 }
