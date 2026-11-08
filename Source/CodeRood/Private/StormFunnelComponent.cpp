@@ -18,7 +18,8 @@ void UStormFunnelComponent::BeginPlay()
 	//        name              material                 rBot   rTop   prof  height base    sway  bulge  condensation
 	AddLayer(TEXT("DustColumn"), TEXT("MI_Funnel_Sheath"),   0.70f, 2.60f, 1.8f, 1.00f, 0.00f,  1.0f, 0.15f, 0.0f);
 	AddLayer(TEXT("Core"),      TEXT("MI_Funnel_Core"),      0.30f, 1.70f, 2.4f, 1.00f, 0.00f,  1.0f, 0.0f,  1.0f);
-	AddLayer(TEXT("Dust"),      TEXT("MI_Funnel_Dust"),      0.90f, 3.20f, 0.45f, 0.14f, -0.01f, 0.25f, 0.6f, 0.0f);
+	// Ground debris cloud: a billowing dome, widest at the ground.
+	AddLayer(TEXT("Dust"),      TEXT("MI_Funnel_Dust"),      3.00f, 0.90f, 0.55f, 0.16f, -0.01f, 0.25f, 0.5f, 0.0f);
 	AddLayer(TEXT("WallCloud"), TEXT("MI_Funnel_WallCloud"), 2.20f, 7.50f, 0.5f, 0.12f, 0.93f,  0.4f, -0.6f, 1.0f);
 
 	for (FFunnelLayer& Layer : Layers)

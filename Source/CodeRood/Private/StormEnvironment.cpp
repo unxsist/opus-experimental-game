@@ -44,8 +44,14 @@ void AStormEnvironment::BeginPlay()
 		SunLight->SetCastShadows(true);
 		SunLight->bUseTemperature = true;
 		SunLight->Temperature = 4700.0f;
+		// Ruisdael light: cloud shadows racing over the polder.
+		SunLight->bCastCloudShadows = true;
+		SunLight->CloudShadowStrength = 0.85f;
+		SunLight->CloudShadowOnAtmosphereStrength = 0.6f;
+		SunLight->CloudShadowOnSurfaceStrength = 1.0f;
 	}
 	Spawned.Add(Sun);
+	SunComponent = Cast<UDirectionalLightComponent>(Sun->GetLightComponent());
 
 	// Atmosphere, sky light, clouds, fog
 	ASkyAtmosphere* Atmosphere = World->SpawnActor<ASkyAtmosphere>(ASkyAtmosphere::StaticClass(), FTransform::Identity, Params);
@@ -155,4 +161,9 @@ void AStormEnvironment::Tick(float DeltaTime)
 	const float Target = FMath::Clamp(Storm->GetCondensation() * 0.8f + Storm->GetTier() * 0.05f, 0.0f, 1.0f);
 	StormCloud = FMath::FInterpTo(StormCloud, Target, DeltaTime, 0.3f);
 	CloudMaterial->SetScalarParameterValue(TEXT("StormClouds"), StormCloud);
+	if (SunComponent)
+	{
+		// The land darkens under the storm deck, but never goes flat: shafts still break through.
+		SunComponent->SetIntensity(FMath::Lerp(10.0f, 5.5f, StormCloud));
+	}
 }

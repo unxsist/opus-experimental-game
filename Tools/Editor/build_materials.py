@@ -409,7 +409,7 @@ def build_instances(m, tex):
         return make_instance(ground, MI, f"MI_Ground_{name}", scalars={"TileMeters": meters, "MacroStrength": macro},
                              vectors={"Tint": tint}, textures={"BaseColor": t["base"], "Normal": t["normal"], "ARM": t["arm"]})
 
-    ground_mi("Grass", "leafy_grass", 2.5, (0.40, 0.58, 0.30, 1), 0.3)
+    ground_mi("Grass", "leafy_grass", 2.5, (0.33, 0.52, 0.27, 1), 0.3)
     ground_mi("Soil", "farm_soil", 2.0)
     ground_mi("Gravel", "gravel_road", 3.0, (0.72, 0.7, 0.68, 1), 0.2)
     ground_mi("Klinker", "brick_pavement", 2.0)

@@ -45,6 +45,9 @@ protected:
 
 	float StormCloud = 0.0f;
 
+	UPROPERTY(Transient)
+	TObjectPtr<class UDirectionalLightComponent> SunComponent;
+
 private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<AActor>> Spawned;
