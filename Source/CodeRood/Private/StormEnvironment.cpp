@@ -77,9 +77,9 @@ void AStormEnvironment::BeginPlay()
 	AExponentialHeightFog* Fog = World->SpawnActor<AExponentialHeightFog>(AExponentialHeightFog::StaticClass(), FTransform::Identity, Params);
 	if (UExponentialHeightFogComponent* FogComp = Fog->GetComponent())
 	{
-		FogComp->SetFogDensity(0.004f);
-		FogComp->SetFogHeightFalloff(0.12f);
-		FogComp->SetStartDistance(3000.0f);
+		FogComp->SetFogDensity(0.01f);
+		FogComp->SetFogHeightFalloff(0.09f);
+		FogComp->SetStartDistance(8000.0f);
 		FogComp->SetVolumetricFog(true);
 		FogComp->SetVolumetricFogScatteringDistribution(0.6f);
 	}
@@ -148,5 +148,4 @@ void AStormEnvironment::Tick(float DeltaTime)
 	const float Target = FMath::Clamp(Storm->GetCondensation() * 0.8f + Storm->GetTier() * 0.05f, 0.0f, 1.0f);
 	StormCloud = FMath::FInterpTo(StormCloud, Target, DeltaTime, 0.3f);
 	CloudMaterial->SetScalarParameterValue(TEXT("StormClouds"), StormCloud);
-	CloudMaterial->SetScalarParameterValue(TEXT("Cloud_GlobalCoverage"), FMath::Lerp(0.62f, 0.85f, StormCloud));
 }

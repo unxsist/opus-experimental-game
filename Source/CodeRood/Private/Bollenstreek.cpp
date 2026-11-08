@@ -140,7 +140,7 @@ void ABollenstreek::BuildLand()
 	Slab(FVector(Mid.X, Mid.Y, -135.0f), FVector(Ext.X, Ext.Y, 200.0f), Water);
 
 	// Land out to the horizon around the polder grid.
-	const float Far = 400000.0f;
+	const float Far = 2000000.0f;
 	Slab(FVector(Mid.X, Max.Y + Far * 0.5f, -50.0f), FVector(Ext.X + Far * 2.0f, Far, 100.0f), Grass);
 	Slab(FVector(Mid.X, Min.Y - Far * 0.5f, -50.0f), FVector(Ext.X + Far * 2.0f, Far, 100.0f), Grass);
 	Slab(FVector(Max.X + Far * 0.5f, Mid.Y, -50.0f), FVector(Far, Ext.Y, 100.0f), Grass);

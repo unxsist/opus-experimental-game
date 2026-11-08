@@ -239,19 +239,24 @@ def build_foliage(mpc):
 
 
 FUNNEL_HLSL = """
+// Soft, twisting volume of dust and condensation, faked on nested shells.
 float swirl = Time * Params.x;
 float rise = Time * Params.y;
-float2 uv1 = float2(UV.x * Params.w + swirl, UV.y * 1.3 - rise);
-float2 uv2 = float2(UV.x * Params.w * 2.0 + swirl * 1.7, UV.y * 2.9 - rise * 1.6);
-float2 uv3 = float2(UV.x * Params.w * 0.5 + swirl * 1.25, UV.y * 0.6 - rise * 0.4);
+float twist = UV.y * 0.55;                                  // spiral, not rings
+float2 uv1 = float2((UV.x + twist) * Params.w + swirl, UV.y * 1.4 - rise);
+float2 uv2 = float2((UV.x + twist * 1.4) * Params.w * 2.1 + swirl * 1.6, UV.y * 3.1 - rise * 1.7);
+float2 uv3 = float2((UV.x + twist * 0.7) * Params.w * 0.5 + swirl * 1.2, UV.y * 0.8 - rise * 0.45);
 float4 n1 = Texture2DSample(Tex, TexSampler, uv1);
 float4 n2 = Texture2DSample(Tex, TexSampler, uv2);
-float streak = Texture2DSample(Tex, TexSampler, uv3).a;
-float d = n1.r * 0.5 + n2.b * 0.35 + streak * 0.45;
-d = saturate((d - Params.z) * 3.0);
+float4 n3 = Texture2DSample(Tex, TexSampler, uv3);
+float d = n1.r * 0.5 + n2.b * 0.35 + n3.g * 0.3 + n3.a * 0.15;
+d = saturate((d - Params.z) * 2.4);
+d = d * d * (3.0 - 2.0 * d);
 float vfade = smoothstep(0.0, Fade.x, UV.y) * (1.0 - smoothstep(Fade.y, 1.0, UV.y));
-float a = saturate(d * lerp(Fade.z, 1.0, Edge) * vfade * Soft) * Opacity;
-float3 col = lerp(ColorBottom, ColorTop, saturate(UV.y)) * lerp(0.75, 1.15, n2.g);
+float facing = saturate(1.0 - Edge);                        // 1 facing the camera, 0 at the silhouette
+float soft = smoothstep(0.0, Fade.z, facing);               // wispy, transparent silhouettes
+float a = saturate(d * vfade * soft * Soft) * Opacity;
+float3 col = lerp(ColorBottom, ColorTop, saturate(UV.y)) * lerp(0.6, 1.15, n2.g) * lerp(0.85, 1.05, n1.b);
 return float4(col, a);
 """
 
@@ -259,16 +264,16 @@ return float4(col, a);
 def build_funnel(noise):
     """Translucent, lit, swirling condensation funnel and dust. Driven per layer by instance params."""
     g = Graph(MAT, "M_Funnel", blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True,
-              translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
+              translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
     uv = g.node(unreal.MaterialExpressionTextureCoordinate)
     t = g.node(unreal.MaterialExpressionTime)
     tex = g.node(unreal.MaterialExpressionTextureObjectParameter, parameter_name="Noise", texture=noise)
     params = g.vector("Params", (0.35, 0.25, 0.30, 3.0))      # swirl speed, rise speed, density threshold, tiling
-    fade = g.vector("Fade", (0.06, 0.85, 0.45, 0))            # bottom fade, top fade start, face-on opacity
+    fade = g.vector("Fade", (0.06, 0.85, 0.45, 0))            # bottom fade, top fade start, silhouette softness
     cb = g.vector("ColorBottom", (0.20, 0.17, 0.13, 1))
     ct = g.vector("ColorTop", (0.35, 0.36, 0.38, 1))
     opacity = g.scalar("Opacity", 0.9)
-    fres = g.node(unreal.MaterialExpressionFresnel, exponent=1.2)
+    fres = g.node(unreal.MaterialExpressionFresnel, exponent=1.0)
     soft = g.node(unreal.MaterialExpressionDepthFade, fade_distance_default=400.0)
     one = g.node(unreal.MaterialExpressionConstant, r=1.0)
     g.link(one, "", soft, "Opacity")
@@ -412,19 +417,20 @@ def build_instances(m, tex):
     ground_mi("Sand", "coast_sand_01", 3.0)
 
     make_instance(water, MI, "MI_Water")
-    # Storm layers: condensation funnel, debris sheath, ground dust skirt, wall cloud.
-    make_instance(funnel, MI, "MI_Funnel_Core", vectors={"Params": (0.55, 0.30, 0.28, 3.0), "Fade": (0.03, 0.80, 0.55, 0),
-                                                          "ColorBottom": (0.22, 0.20, 0.17, 1), "ColorTop": (0.34, 0.35, 0.37, 1)},
-                  scalars={"Opacity": 0.95, "Emissive": 0.08})
-    make_instance(funnel, MI, "MI_Funnel_Sheath", vectors={"Params": (0.45, 0.55, 0.22, 2.0), "Fade": (0.02, 0.62, 0.45, 0),
-                                                            "ColorBottom": (0.27, 0.20, 0.13, 1), "ColorTop": (0.36, 0.32, 0.27, 1)},
-                  scalars={"Opacity": 0.85, "Emissive": 0.05})
-    make_instance(funnel, MI, "MI_Funnel_Dust", vectors={"Params": (0.30, 0.55, 0.25, 4.0), "Fade": (0.0, 0.35, 0.5, 0),
+    # Storm layers: condensation funnel, dust column, ground dust skirt, wall cloud.
+    # Params: swirl speed, rise speed, density threshold, tiling. Fade: bottom fade, top fade start, silhouette softness.
+    make_instance(funnel, MI, "MI_Funnel_Core", vectors={"Params": (0.55, 0.30, 0.18, 3.0), "Fade": (0.02, 0.86, 0.35, 0),
+                                                          "ColorBottom": (0.20, 0.19, 0.17, 1), "ColorTop": (0.30, 0.31, 0.33, 1)},
+                  scalars={"Opacity": 0.95, "Emissive": 0.12})
+    make_instance(funnel, MI, "MI_Funnel_Sheath", vectors={"Params": (0.45, 0.60, 0.30, 2.0), "Fade": (0.02, 0.45, 0.55, 0),
+                                                            "ColorBottom": (0.33, 0.26, 0.18, 1), "ColorTop": (0.42, 0.37, 0.31, 1)},
+                  scalars={"Opacity": 0.75, "Emissive": 0.12})
+    make_instance(funnel, MI, "MI_Funnel_Dust", vectors={"Params": (0.30, 0.55, 0.26, 4.0), "Fade": (0.0, 0.30, 0.6, 0),
                                                           "ColorBottom": (0.36, 0.29, 0.20, 1), "ColorTop": (0.40, 0.35, 0.28, 1)},
-                  scalars={"Opacity": 0.7, "Emissive": 0.05})
-    make_instance(funnel, MI, "MI_Funnel_WallCloud", vectors={"Params": (0.06, 0.02, 0.25, 2.0), "Fade": (0.25, 0.75, 0.75, 0),
-                                                               "ColorBottom": (0.12, 0.13, 0.15, 1), "ColorTop": (0.22, 0.23, 0.26, 1)},
-                  scalars={"Opacity": 0.92, "Emissive": 0.02})
+                  scalars={"Opacity": 0.8, "Emissive": 0.1})
+    make_instance(funnel, MI, "MI_Funnel_WallCloud", vectors={"Params": (0.06, 0.02, 0.20, 2.0), "Fade": (0.25, 0.75, 0.6, 0),
+                                                               "ColorBottom": (0.11, 0.12, 0.14, 1), "ColorTop": (0.20, 0.21, 0.24, 1)},
+                  scalars={"Opacity": 0.95, "Emissive": 0.05})
     log("instances done")
 
 
@@ -436,9 +442,9 @@ def build_clouds():
         return None
     names = [str(n) for n in MEL.get_scalar_parameter_names(parent)]
     vnames = [str(n) for n in MEL.get_vector_parameter_names(parent)]
-    log(f"cloud scalar params: {names}")
+    log(f"cloud scalar params: {[(n, MEL.get_material_instance_scalar_parameter_value(parent, n)) for n in names]}")
     log(f"cloud vector params: {vnames}")
-    return make_instance(parent, MAT, "MI_Clouds", scalars={"Cloud_GlobalCoverage": 0.62, "Cloud_GlobalDensity": 1.2})
+    return make_instance(parent, MAT, "MI_Clouds")
 
 
 def main():
