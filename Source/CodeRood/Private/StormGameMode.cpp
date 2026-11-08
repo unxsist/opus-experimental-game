@@ -5,11 +5,13 @@
 #include "GreyboxField.h"
 #include "Misc/CommandLine.h"
 #include "StormEnvironment.h"
+#include "StormHUD.h"
 #include "StormPawn.h"
 
 AStormGameMode::AStormGameMode()
 {
 	DefaultPawnClass = AStormPawn::StaticClass();
+	HUDClass = AStormHUD::StaticClass();
 }
 
 void AStormGameMode::StartPlay()

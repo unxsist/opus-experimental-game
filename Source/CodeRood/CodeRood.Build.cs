@@ -10,5 +10,11 @@ public class CodeRood : ModuleRules
 		{
 			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "PhysicsCore", "DeveloperSettings", "Json", "ProceduralMeshComponent"
 		});
+
+		// HUD (Slate, no UMG) and the procedural wind synth.
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
+			"Slate", "SlateCore", "AudioMixer"
+		});
 	}
 }
