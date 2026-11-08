@@ -53,9 +53,9 @@
       "size_m": [
         25.55,
         12.85,
-        12.032
+        12.028
       ],
-      "triangles": 8670,
+      "triangles": 8650,
       "material_slots": [
         "Brick_Red",
         "Plaster_White",
@@ -79,9 +79,9 @@
       "size_m": [
         25.262,
         12.57,
-        11.782
+        11.778
       ],
-      "triangles": 8478,
+      "triangles": 8458,
       "material_slots": [
         "Brick_Red",
         "Plaster_White",
@@ -137,7 +137,7 @@
       "file": "greenhouse_edge.glb",
       "category": "building",
       "mass_kg": 180.0,
-      "anchor_kg": 150.0,
+      "anchor_kg": 1500.0,
       "size_m": [
         4.15,
         0.32,
@@ -153,7 +153,7 @@
       "file": "greenhouse_module.glb",
       "category": "building",
       "mass_kg": 2600.0,
-      "anchor_kg": 400.0,
+      "anchor_kg": 5000.0,
       "size_m": [
         4.15,
         8.198,
@@ -173,7 +173,7 @@
       "file": "greenhouse_wall.glb",
       "category": "building",
       "mass_kg": 260.0,
-      "anchor_kg": 60.0,
+      "anchor_kg": 1500.0,
       "size_m": [
         4.025,
         0.12,
@@ -191,7 +191,7 @@
       "file": "greenhouse_wall_end.glb",
       "category": "building",
       "mass_kg": 700.0,
-      "anchor_kg": 120.0,
+      "anchor_kg": 2500.0,
       "size_m": [
         0.3,
         8.161,
@@ -248,7 +248,7 @@
         5.6,
         15.396
       ],
-      "triangles": 6760,
+      "triangles": 6216,
       "material_slots": [
         "Brick_Red",
         "Plaster_White",
@@ -273,9 +273,9 @@
       "size_m": [
         10.87,
         5.6,
-        15.736
+        15.766
       ],
-      "triangles": 6602,
+      "triangles": 6226,
       "material_slots": [
         "Brick_Dark",
         "Plaster_White",
@@ -302,7 +302,7 @@
         5.6,
         15.546
       ],
-      "triangles": 6074,
+      "triangles": 5742,
       "material_slots": [
         "Brick_Red",
         "Plaster_White",
@@ -325,11 +325,11 @@
       "mass_kg": 3200.0,
       "anchor_kg": 6000.0,
       "size_m": [
-        4.837,
-        4.783,
-        21.588
+        4.678,
+        4.456,
+        21.29
       ],
-      "triangles": 52326,
+      "triangles": 55960,
       "material_slots": [
         "Bark_Poplar",
         "Foliage_Poplar"
@@ -346,7 +346,7 @@
         2.349,
         2.495
       ],
-      "triangles": 1510,
+      "triangles": 1518,
       "material_slots": [
         "Wood_Painted_Black",
         "Wood_Raw",
@@ -438,9 +438,9 @@
       "size_m": [
         14.048,
         13.673,
-        23.945
+        23.942
       ],
-      "triangles": 4094,
+      "triangles": 4086,
       "material_slots": [
         "Brick_Red",
         "Plaster_White",

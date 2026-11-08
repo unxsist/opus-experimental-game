@@ -7,3 +7,13 @@ local generation only.
 |---|---|---|---|---|
 | HUD typeface (Roboto Light/Regular/Medium/Bold/Black) | Ships with Unreal Engine (`Engine/Content/Slate/Fonts`) | Apache 2.0 | No | Used by the Slate HUD through `FCoreStyle`; no copy in the project |
 | Storm wind and whoosh audio | Synthesized live in code (`StormWindDsp.h`) | Ours | No | No audio files |
+| Tulips `tulip_a/b/c` | Procedural, `Art/Blender/build_tulip.py` (Blender 4.5) | Project-owned (generated) | Yes (script) | Petal color per instance in Unreal |
+| Omafiets `bike_omafiets`, `bike_omafiets_b` | Procedural, `Art/Blender/build_bike.py` | Project-owned (generated) | Yes (script) | New slot `Metal_Painted_Color` |
+| Canal houses `house_gable_step/neck/bell` | Procedural, `Art/Blender/build_house.py` | Project-owned (generated) | Yes (script) | 5.6 m row modules |
+| Farmhouse `farmhouse`, `farmhouse_tiled` | Procedural, `Art/Blender/build_farmhouse.py` | Project-owned (generated) | Yes (script) | |
+| Windmill `windmill`, `windmill_sails` | Procedural, `Art/Blender/build_windmill.py` | Project-owned (generated) | Yes (script) | Separate rotor |
+| Greenhouse kit `greenhouse_*` | Procedural, `Art/Blender/build_greenhouse.py` | Project-owned (generated) | Yes (script) | Panes are separate slabs |
+| Trees `willow_pollard`, `poplar` | Procedural, `Art/Blender/build_trees.py` | Project-owned (generated) | Yes (script) | Geometric leaves |
+| Props `fence_farmgate`, `fence_post_wire`, `haybale_*`, `shed_garden` | Procedural, `Art/Blender/build_props.py` | Project-owned (generated) | Yes (script) | |
+| Poly Haven props and textures (see `Art/polyhaven.json`) | polyhaven.com | CC0 | No | Downloaded by `Tools/Assets/fetch_polyhaven.py`, normalized by `Tools/Blender/normalize_models.py` |
+| Storm noise and water normal textures | `Tools/Assets/make_noise_textures.py` | Project-owned (generated) | No | Procedural numpy |

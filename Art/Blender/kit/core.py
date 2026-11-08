@@ -504,19 +504,20 @@ class Builder:
         along = [0.0]
         for i in range(n - 1):
             along.append(along[-1] + (pts[i + 1] - pts[i]).length)
-        # perimeter of unit profile
-        per = [0.0]
-        for k in range(sides):
-            a, b = profile[k], profile[(k + 1) % sides]
-            per.append(per[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+        # true perimeter (meters) around every ring, so UVs stay world scale with scaled profiles
+        pers = []
+        for ring in rings:
+            per = [0.0]
+            for k in range(sides):
+                per.append(per[-1] + (ring[(k + 1) % sides].co - ring[k].co).length)
+            pers.append(per)
         faces = []
         for i in range(n - 1):
             for k in range(sides):
                 k2 = (k + 1) % sides
                 f = self.face([rings[i][k], rings[i][k2], rings[i + 1][k2], rings[i + 1][k]], mat, smooth)
-                ri, rj = radii[i], radii[i + 1]
-                uvs = [(per[k] * ri, along[i]), (per[k + 1] * ri, along[i]),
-                       (per[k + 1] * rj, along[i + 1]), (per[k] * rj, along[i + 1])]
+                pi, pj = pers[i], pers[i + 1]
+                uvs = [(pi[k], along[i]), (pi[k + 1], along[i]), (pj[k + 1], along[i + 1]), (pj[k], along[i + 1])]
                 for l, uvv in zip(f.loops, uvs):
                     l[self.uv].uv = (uvv[0] * uv_scale, uvv[1] * uv_scale)
                 faces.append(f)

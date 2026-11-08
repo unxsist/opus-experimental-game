@@ -33,6 +33,14 @@ class Facade:
         il = [(inner[0], inner[2]), (inner[1], inner[2]), (inner[1], inner[3]), (inner[0], inner[3])]
         return b.slab(ol, [il], self.p(0, 0, w_front), self.U, self.Vv, depth, mat)
 
+    def uframe(self, b, u0, u1, v0, v1, fw, e, w_front, depth, mat):
+        """Door frame: two jambs and a head as one U-shaped slab (no member across the threshold).
+        Jambs start 1 cm below v0 so their feet sit inside the wall, not on the reveal plane."""
+        vb = v0 - 0.01
+        poly = [(u0 - e, vb), (u0 + fw, vb), (u0 + fw, v1 - fw), (u1 - fw, v1 - fw), (u1 - fw, vb),
+                (u1 + e, vb), (u1 + e, v1 + e), (u0 - e, v1 + e)]
+        return b.slab(poly, [], self.p(0, 0, w_front), self.U, self.Vv, depth, mat)
+
     def wall(self, b, outline, holes, thickness, mat, mat_back=None, mat_reveal=None, rim_skip=None,
              w_front=0.0, rim=True):
         return b.slab(outline, holes, self.p(0, 0, w_front), self.U, self.Vv, thickness, mat,
@@ -45,6 +53,33 @@ class Facade:
         b.sharpen([f])
         b.uv_world([f])
         return [f]
+
+
+def strip(b, fac, pts, below, above, w0, w1, mat):
+    """One continuous band along an open polyline in facade (u, v) coords, extending `below` to the
+    right of the travel direction and `above` to the left, mitred at every joint. Built as a single
+    slab, so consecutive pieces never overlap (no z-fighting at the joints)."""
+    P = [V((p[0], p[1], 0)) for p in pts]
+    n = len(P)
+    left = []
+    for i in range(n):
+        dirs = []
+        if i > 0:
+            dirs.append((P[i] - P[i - 1]).normalized())
+        if i < n - 1:
+            dirs.append((P[i + 1] - P[i]).normalized())
+        nl = [V((-d.y, d.x, 0)) for d in dirs]
+        m = (nl[0] + nl[-1]).normalized()
+        scale = 1.0 / max(0.35, m.dot(nl[0]))
+        left.append(m * scale)
+    outer = [(P[i] - left[i] * below) for i in range(n)]
+    inner = [(P[i] + left[i] * above) for i in range(n)]
+    poly = [(p.x, p.y) for p in outer] + [(p.x, p.y) for p in reversed(inner)]
+    area = sum(poly[i][0] * poly[(i + 1) % len(poly)][1] - poly[(i + 1) % len(poly)][0] * poly[i][1]
+               for i in range(len(poly)))
+    if area < 0:
+        poly.reverse()
+    return b.slab(poly, [], fac.p(0, 0, max(w0, w1)), fac.U, fac.Vv, abs(w1 - w0), mat)
 
 
 def _bars(fac, b, u0, u1, v0, v1, cols, rows, w_front, depth, mat, bw=0.024):
@@ -125,7 +160,7 @@ def door(b, fac, u0, u1, v0, v1, transom=0.55, recess=0.12, leaf_mat="Wood_Paint
     """Front door with a glazed transom (bovenlicht). Hole (u0..u1, v0..v1)."""
     e, fw = 0.014, 0.08
     wf = -recess
-    fac.ring(b, (u0 - e, u1 + e, v0 - e, v1 + e), (u0 + fw, u1 - fw, v0 + 0.0, v1 - fw), wf, 0.12, frame_mat)
+    fac.uframe(b, u0, u1, v0, v1, fw, e, wf, 0.12, frame_mat)
     o = (u0 + fw, u1 - fw, v0, v1 - fw)
     tb = o[3] - transom
     # transom bar (kalf)
@@ -170,5 +205,5 @@ def wall_anchor(b, fac, u, v, size=0.75, mat="Metal_Painted_Black", kind="bar"):
                 a = i / 7 * math.pi * 1.25
                 r = 0.055
                 pts.append(fac.p(u + side * (r - r * math.cos(a)), end + sgn * r * math.sin(a), 0.015))
-            b.tube(pts, 0.012, mat, sides=6)
+            b.tube(pts[1:], 0.012, mat, sides=6, caps=False)
     fac.box(b, u - 0.05, u + 0.05, v - 0.05, v + 0.05, 0.0, 0.035, mat)

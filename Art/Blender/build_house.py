@@ -216,14 +216,14 @@ def build(name, cfg):
                 keystone=False)
     # stoop: two sandstone steps in front of the door
     front.box(b, door_u[0] - 0.12, door_u[1] + 0.12, 0.0, 0.15, -0.02, 0.62, trim)
-    front.box(b, door_u[0] - 0.10, door_u[1] + 0.10, 0.05, 0.29, -0.02, 0.34, trim)
+    front.box(b, door_u[0] - 0.10, door_u[1] + 0.10, 0.05, 0.29, -0.035, 0.34, trim)
     # plinth (dark brick base), split around the door
-    pl_l = (-W / 2, door_u[0] - 0.015) if ds > 0 else (door_u[1] + 0.015, W / 2)
-    pl_r = (door_u[1] + 0.015, W / 2) if ds > 0 else (-W / 2, door_u[0] - 0.015)
+    pl_l = (-W / 2 + 0.003, door_u[0] - 0.015) if ds > 0 else (door_u[1] + 0.015, W / 2 - 0.003)
+    pl_r = (door_u[1] + 0.015, W / 2 - 0.003) if ds > 0 else (-W / 2 + 0.003, door_u[0] - 0.015)
     for (a, c) in (pl_l, pl_r):
         front.box(b, a, c, 0.003, 0.62, -0.05, 0.035, "Brick_Dark" if brick != "Brick_Dark" else "Mortar")
     # string course between ground and first floor and at the eave line
-    front.box(b, -W / 2, W / 2, 3.6, 3.72, -0.05, 0.05, trim)
+    front.box(b, -W / 2 + 0.003, W / 2 - 0.003, 3.6, 3.72, -0.05, 0.05, trim)
     # wall anchors at the floor beams
     for v in (6.78, 9.45):
         for u in (-2.45, 2.45):
@@ -233,7 +233,7 @@ def build(name, cfg):
     if cfg["gable"] is gable_step:
         for (u_in, u_out, z) in info["steps"]:
             for sgn in (1, -1):
-                a, c = sorted((sgn * (u_in - 0.04), sgn * min(u_out + 0.06, W / 2)))
+                a, c = sorted((sgn * (u_in - 0.04), sgn * min(u_out + 0.06, W / 2 - 0.003)))
                 front.box(b, a, c, z - 0.0, z + 0.09, -T - 0.05, 0.06, trim)
         thw, zt = info["top"]
         front.box(b, -thw - 0.06, thw + 0.06, zt, zt + 0.1, -T - 0.05, 0.06, trim)
@@ -243,7 +243,7 @@ def build(name, cfg):
                  (0.11, 0.55), (0.0, 0.6)], trim, segments=16, m=fm)
         # Renaissance sandstone bands (speklagen) between the window rows
         for (v0, v1) in ((6.66, 6.78), (9.42, 9.54)):
-            front.box(b, -W / 2, W / 2, v0, v1, -0.03, 0.018, trim)
+            front.box(b, -W / 2 + 0.003, W / 2 - 0.003, v0, v1, -0.03, 0.018, trim)
         for (u0_, u1_) in ((-1.05 - 0.1, -0.3 + 0.1), (0.3 - 0.1, 1.05 + 0.1)):
             pass
         hb_v = 13.85
@@ -254,12 +254,10 @@ def build(name, cfg):
         # start the coping just inside the party wall so the module stays exactly W wide
         t0 = 0.09 / (pts[0][0] - pts[1][0])
         pts[0] = (pts[0][0] - 0.09, lerp(pts[0][1], pts[1][1], t0))
-        for i in range(len(pts) - 1):
-            if pts[i + 1][0] <= g + 1e-6 and pts[i][0] <= g + 1e-6:
-                break
-            seg_box(b, front, pts[i], pts[i + 1], 0.09, 0.02, -T - 0.04, 0.05, trim)
-            seg_box(b, front, (-pts[i][0], pts[i][1]), (-pts[i + 1][0], pts[i + 1][1]), 0.02, 0.09,
-                    -T - 0.04, 0.05, trim)
+        chain = [p for p in pts if p[0] > g - 1e-6]
+        chain = chain[:next((i + 1 for i, p in enumerate(chain) if p[0] <= g + 1e-6), len(chain))]
+        arch.strip(b, front, chain, 0.09, 0.02, -T - 0.04, 0.045, trim)
+        arch.strip(b, front, [(-p[0], p[1]) for p in reversed(chain)], 0.09, 0.02, -T - 0.04, 0.045, trim)
         # claw pieces (klauwstukken): sandstone scrolls filling the shoulders
         for sgn in (1, -1):
             c = core.bezier_points(V((2.6, EAVE + 0.62, 0)), V((2.0, EAVE + 0.72, 0)),
@@ -281,9 +279,8 @@ def build(name, cfg):
         front.box(b, -g - 0.16, g + 0.16, zt - 0.02, zt + 0.16, -T - 0.05, 0.11, trim)
         ped = [(-g - 0.12, zt + 0.16), (g + 0.12, zt + 0.16), (0.0, zt + 0.95)]
         b.slab(ped, [], front.p(0, 0, 0.03), front.U, front.Vv, T + 0.06, trim)
-        for sgn in (1, -1):
-            seg_box(b, front, (sgn * (g + 0.2), zt + 0.12), (0.0, zt + 1.0), 0.1 if sgn > 0 else 0.0,
-                    0.0 if sgn > 0 else 0.1, -T - 0.05, 0.1, trim)
+        arch.strip(b, front, [(g + 0.2, zt + 0.12), (0.0, zt + 1.0), (-(g + 0.2), zt + 0.12)], 0.1, 0.0,
+                   -T - 0.05, 0.1, trim)
         # neck corner quoins
         for sgn in (1, -1):
             for k in range(6):
@@ -299,13 +296,12 @@ def build(name, cfg):
         # moulded sandstone band following the bell outline
         band = [(p[0], p[1]) for p in curve] + [p for p in arc if p[0] > 0] + [(0.0, 14.35 + 0.42)]
         full = band + [(-u, v) for (u, v) in reversed(band[:-1])]
-        for i in range(len(full) - 1):
-            seg_box(b, front, full[i], full[i + 1], 0.05, 0.12, -T - 0.04, 0.08, trim)
+        arch.strip(b, front, full, 0.05, 0.12, -T - 0.04, 0.08, trim)
         # scroll ornaments at the foot of the bell
         for sgn in (1, -1):
             vm = Matrix.Translation(front.p(sgn * 2.5, EAVE + 0.55, 0.0)) @ front.m.to_3x3().to_4x4()
             b.lathe([(0.0, 0.12), (0.19, 0.12), (0.25, 0.06), (0.25, -0.1)], trim, segments=20, m=vm)
-            front.box(b, sgn * 2.8 if sgn < 0 else 2.25, 2.8 if sgn > 0 else -2.25, EAVE + 0.0, EAVE + 0.34,
+            front.box(b, sgn * 2.797 if sgn < 0 else 2.25, 2.797 if sgn > 0 else -2.25, EAVE + 0.0, EAVE + 0.34,
                       -T - 0.02, 0.06, trim)
         # festoon garlands flanking the loft door (simple sandstone drops)
         for sgn in (1, -1):
@@ -343,7 +339,8 @@ def build(name, cfg):
     for (a, c) in [(-1.85, -0.75), (0.75, 1.85)]:
         arch.window(b, back, a, c, 4.1, 6.0, cols=2, rows_top=1, rows_bot=1, lintel=False)
         arch.window(b, back, a, c, 7.2, 8.9, cols=2, rows_top=1, rows_bot=1, lintel=False)
-    back.box(b, -W / 2, W / 2, 0.003, 0.28, -0.05, 0.03, "Brick_Dark" if brick != "Brick_Dark" else "Mortar")
+    back.box(b, -W / 2 + 0.003, W / 2 - 0.003, 0.003, 0.28, -0.05, 0.03,
+             "Brick_Dark" if brick != "Brick_Dark" else "Mortar")
     back.box(b, bd[0] - 0.08, bd[1] + 0.08, 0.0, 0.29, -0.02, 0.32, trim)
     # plain back gable under the overhanging roof
     tri = [(-W / 2, EAVE), (W / 2, EAVE), (W / 2, EAVE + 0.04)]
@@ -366,11 +363,11 @@ def build(name, cfg):
     mroof = core.frame_matrix((0, 1, 0), (0, 0, 1), (1, 0, 0))
     b.prism(sec, x0, x1, roof, m=mroof)
     # ridge tiles
-    b.tube([V((x0 - 0.02, 0, RIDGE - 0.04)), V((x1, 0, RIDGE - 0.04))], 0.13, roof, sides=10)
+    b.tube([V((x0 - 0.02, 0, RIDGE - 0.04)), V((x1 - 0.012, 0, RIDGE - 0.04))], 0.13, roof, sides=10)
     # box gutters on the party walls (zinc)
     for sgn in (1, -1):
         y0, y1 = sorted((sgn * (W / 2 - 0.003), sgn * (W / 2 - GUT - 0.03)))
-        b.box(V((x0, y0, EAVE - 0.02)), V((D / 2 - T + 0.02, y1, Z_E - 0.03)), "Metal_Galvanized")
+        b.box(V((x0 - 0.02, y0, EAVE - 0.02)), V((D / 2 - T + 0.02, y1, Z_E - 0.03)), "Metal_Galvanized")
     # chimney through the ridge
     cx = -1.6
     b.box(V((cx - 0.38, -0.3, RIDGE - 1.6)), V((cx + 0.38, 0.3, RIDGE + 1.25)), "Brick_Dark")
@@ -380,11 +377,8 @@ def build(name, cfg):
     dormer(b, 0.9, 1, roof)
     roof_window(b, -0.4, -1)
     # white barge boards along the back overhang
-    for sgn in (1, -1):
-        a = (sgn * (Y_E + 0.05), Z_E - 0.25)
-        c = (0.0, RIDGE + 0.02)
-        seg_box(b, back, a, c, 0.0 if sgn > 0 else 0.26, 0.26 if sgn > 0 else 0.0,
-                0.28 - 0.0, 0.32, "Wood_Painted_White")
+    arch.strip(b, back, [(Y_E + 0.05, Z_E - 0.25), (0.0, RIDGE + 0.02), (-(Y_E + 0.05), Z_E - 0.25)], 0.0, 0.26,
+               0.28, 0.32, "Wood_Painted_White")
     # downpipe at the back corner
     b.tube([V((-D / 2 - 0.1, W / 2 - 0.12, EAVE - 0.02)), V((-D / 2 - 0.1, W / 2 - 0.12, 0.05))], 0.045,
            "Metal_Galvanized", sides=10)

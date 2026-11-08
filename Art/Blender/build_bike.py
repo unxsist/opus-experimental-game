@@ -325,7 +325,7 @@ def build(name, frame_mat):
     # steerer above head tube and quill stem
     stem_top = axis_pt(1.075)
     b.tube([axis_pt(0.985), stem_top], 0.0125, chrome, sides=12)
-    b.tube([axis_pt(0.985), axis_pt(1.0)], 0.02, chrome, sides=14)  # headset nut
+    b.tube([axis_pt(0.979), axis_pt(1.0)], 0.02, chrome, sides=14)  # headset nut
     clamp_pt = stem_top + V((0.035, 0, 0.012))
     b.tube([stem_top - AX_DIR * 0.01, stem_top + V((0.01, 0, 0.008)), clamp_pt], 0.0115, chrome, sides=10)
 
