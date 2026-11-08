@@ -134,7 +134,12 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 		}
 
 		// Capture: anything liftable that reaches the core is taken at once; the orbit lifts it into the funnel.
-		if (bLiftable && Dist < R * S.CaptureRadiusFraction)
+		// Things circling just outside the core get taken after a moment too.
+		if (bLiftable && Dist < R * 1.6f)
+		{
+			Prop->NearCoreTime += DeltaTime;
+		}
+		if (bLiftable && (Dist < R * S.CaptureRadiusFraction || Prop->NearCoreTime > 0.7f))
 		{
 			if (UDebrisOrbitComponent* Orbit = Storm->GetDebrisOrbit())
 			{

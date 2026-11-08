@@ -124,6 +124,11 @@ private:
 	int32 CaptureFrame = 0;
 	TArray<float> FrameTimes;
 	FVector AutopilotTarget = FVector::ZeroVector;
+	FVector GrazeTarget = FVector::ZeroVector;
+	bool bHasGrazeTarget = false;
+	float NextGrazePickTime = 0.0f;
+	FRandomStream AutopilotRandom = FRandomStream(1953);
+	bool PickGrazeTarget();
 	bool bHasAutopilotTarget = false;
 	float NextTargetSearchTime = 0.0f;
 };

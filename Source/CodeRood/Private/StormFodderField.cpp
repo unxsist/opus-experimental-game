@@ -187,3 +187,26 @@ float AStormFodderField::CaptureInSphere(const FVector& Center, float Radius, in
 	InstanceCount -= Captured;
 	return Mass;
 }
+
+bool AStormFodderField::GetRandomPlantLocation(FRandomStream& Random, FVector& OutLocation) const
+{
+	if (InstanceCount <= 0 || Chunks.Num() == 0)
+	{
+		return false;
+	}
+	for (int32 Attempt = 0; Attempt < 12; ++Attempt)
+	{
+		const FChunk& Chunk = Chunks[Random.RandRange(0, Chunks.Num() - 1)];
+		for (const TObjectPtr<UInstancedStaticMeshComponent>& ISM : Chunk.Variants)
+		{
+			if (ISM && ISM->GetInstanceCount() > 0)
+			{
+				FTransform Xf;
+				ISM->GetInstanceTransform(Random.RandRange(0, ISM->GetInstanceCount() - 1), Xf, true);
+				OutLocation = Xf.GetLocation();
+				return true;
+			}
+		}
+	}
+	return false;
+}

@@ -42,6 +42,9 @@ public:
 	/** World time before which the storm ignores this prop (freshly thrown debris). */
 	float StormIgnoreUntil = 0.0f;
 
+	/** Seconds this prop has spent close to the core; lingering long enough means it gets taken. */
+	float NearCoreTime = 0.0f;
+
 	UStaticMesh* GetStaticMesh() const;
 	UMaterialInterface* GetMaterial() const;
 

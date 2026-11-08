@@ -21,6 +21,8 @@
 #include "Serialization/JsonWriter.h"
 #include "Dom/JsonObject.h"
 #include "StormProp.h"
+#include "StormFodderField.h"
+#include "EngineUtils.h"
 #include "StormSettings.h"
 #include "StormVortexComponent.h"
 #include "StormFunnelComponent.h"
@@ -502,7 +504,34 @@ FVector AStormPawn::FindAutopilotTarget() const
 			Best = Prop->GetActorLocation();
 		}
 	}
-	return BestScore > 0.0f ? Best : FVector(FLT_MAX);
+	// Only chase a prop when it's close or heavy enough to matter; otherwise graze the fields.
+	if (BestScore <= 0.0f || FVector::Dist2D(Best, Here) > 2500.0f + DisplayCoreRadius * 6.0f)
+	{
+		return FVector(FLT_MAX);
+	}
+	return Best;
+}
+
+bool AStormPawn::PickGrazeTarget()
+{
+	// Nearest field that still has plants, then a random plant in it.
+	AStormFodderField* Nearest = nullptr;
+	float NearestDist = TNumericLimits<float>::Max();
+	for (TActorIterator<AStormFodderField> It(GetWorld()); It; ++It)
+	{
+		if (It->GetInstanceCount() <= 0 || It->MassPerInstanceKg > GetLiftLimitKg())
+		{
+			continue;
+		}
+		const FVector Closest = It->GetFieldBounds().GetClosestPointTo(GetActorLocation());
+		const float D = FVector::Dist2D(Closest, GetActorLocation());
+		if (D < NearestDist)
+		{
+			NearestDist = D;
+			Nearest = *It;
+		}
+	}
+	return Nearest && Nearest->GetRandomPlantLocation(AutopilotRandom, GrazeTarget);
 }
 
 void AStormPawn::TickAutopilot(float DeltaTime)
@@ -531,6 +560,11 @@ void AStormPawn::TickAutopilot(float DeltaTime)
 	else if (bHasAutopilotTarget)
 	{
 		WorldDir = FVector2D(AutopilotTarget - GetActorLocation()).GetSafeNormal();
+	}
+	else if ((bHasGrazeTarget && AutopilotTime < NextGrazePickTime && FVector::Dist2D(GrazeTarget, GetActorLocation()) > DisplayCoreRadius)
+		|| (bHasGrazeTarget = PickGrazeTarget(), NextGrazePickTime = AutopilotTime + 6.0f, bHasGrazeTarget))
+	{
+		WorldDir = FVector2D(GrazeTarget - GetActorLocation()).GetSafeNormal();
 	}
 	else
 	{

@@ -40,6 +40,9 @@ public:
 
 	int32 GetInstanceCount() const { return InstanceCount; }
 
+	/** A random spot that still has plants on it (for the autopilot to graze toward). */
+	bool GetRandomPlantLocation(FRandomStream& Random, FVector& OutLocation) const;
+
 private:
 	struct FChunk
 	{
