@@ -25,12 +25,39 @@ def normalize(gltf_path, out_path):
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     if not meshes:
         return False
-    # Bake parent transforms, then join into one object.
+    # Bake parent transforms.
     for o in bpy.context.scene.objects:
         o.select_set(o.type == "MESH")
     bpy.context.view_layer.objects.active = meshes[0]
     bpy.ops.object.parent_clear(type="CLEAR_KEEP_TRANSFORM")
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+
+    # Poly Haven files often lay out several variants side by side. Keep the group of parts
+    # whose bounds overlap the first part's group; drop the other variants.
+    def bounds(o):
+        cs = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        return (Vector((min(c.x for c in cs), min(c.y for c in cs), min(c.z for c in cs))),
+                Vector((max(c.x for c in cs), max(c.y for c in cs), max(c.z for c in cs))))
+
+    def overlap(a, b, tol=0.02):
+        return all(a[0][i] - tol <= b[1][i] and b[0][i] - tol <= a[1][i] for i in range(3))
+
+    boxes = {o.name: bounds(o) for o in meshes}
+    group = [meshes[0]]
+    changed = True
+    while changed:
+        changed = False
+        for o in meshes:
+            if o not in group and any(overlap(boxes[o.name], boxes[g.name]) for g in group):
+                group.append(o)
+                changed = True
+    for o in meshes:
+        if o not in group:
+            bpy.data.objects.remove(o, do_unlink=True)
+    meshes = group
+    for o in bpy.context.scene.objects:
+        o.select_set(o in meshes)
+    bpy.context.view_layer.objects.active = meshes[0]
     if len(meshes) > 1:
         bpy.ops.object.join()
     obj = bpy.context.view_layer.objects.active
