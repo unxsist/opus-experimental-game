@@ -206,7 +206,7 @@ void ABollenstreek::BuildParcel(int32 X, int32 Y, EParcel Type)
 	case EParcel::Farm:
 	{
 		// The storm is born here, in a farm yard full of small things.
-		Slab(FVector(C.X + 2200.0f, C.Y, 2.0f), FVector(3200.0f, 2600.0f, 6.0f), Gravel, false);
+		Slab(FVector(C.X + 2200.0f, C.Y, 2.0f), FVector(3200.0f, 2600.0f, 6.0f), Klinker, false);
 		Place(TEXT("barn"), FVector(C.X + 3400.0f, C.Y + 300.0f, 0), 0.0f);
 		Place(TEXT("shed"), FVector(C.X + 1200.0f, C.Y + 1300.0f, 0), 15.0f);
 		const FBox2D Yard(FVector2D(-1500.0f, -1200.0f), FVector2D(1500.0f, 1200.0f));
