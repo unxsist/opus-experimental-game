@@ -26,10 +26,10 @@ public:
 
 	/** Sun elevation in degrees. Low = golden hour. */
 	UPROPERTY(EditAnywhere, Category = "Environment")
-	float SunElevation = 14.0f;
+	float SunElevation = 11.0f;
 
 	UPROPERTY(EditAnywhere, Category = "Environment")
-	float SunAzimuth = -35.0f;
+	float SunAzimuth = -55.0f;
 
 	/** Side length of the square ground, in meters. */
 	UPROPERTY(EditAnywhere, Category = "Environment")

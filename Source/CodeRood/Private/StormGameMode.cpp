@@ -1,7 +1,9 @@
 #include "StormGameMode.h"
 
 #include "EngineUtils.h"
+#include "Bollenstreek.h"
 #include "GreyboxField.h"
+#include "Misc/CommandLine.h"
 #include "StormEnvironment.h"
 #include "StormPawn.h"
 
@@ -18,9 +20,14 @@ void AStormGameMode::StartPlay()
 	{
 		World->SpawnActor<AStormEnvironment>(AStormEnvironment::StaticClass(), FTransform::Identity);
 	}
-	if (!TActorIterator<AGreyboxField>(World))
+	const bool bGreybox = FParse::Param(FCommandLine::Get(), TEXT("greybox"));
+	if (bGreybox && !TActorIterator<AGreyboxField>(World))
 	{
 		World->SpawnActor<AGreyboxField>(AGreyboxField::StaticClass(), FTransform::Identity);
+	}
+	else if (!bGreybox && !TActorIterator<ABollenstreek>(World))
+	{
+		World->SpawnActor<ABollenstreek>(ABollenstreek::StaticClass(), FTransform::Identity);
 	}
 
 	Super::StartPlay();

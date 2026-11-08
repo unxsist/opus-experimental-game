@@ -13,6 +13,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "Misc/CommandLine.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 
@@ -40,7 +41,7 @@ void AStormEnvironment::BeginPlay()
 		SunLight->SetDynamicShadowCascades(4);
 		SunLight->SetCastShadows(true);
 		SunLight->bUseTemperature = true;
-		SunLight->Temperature = 5200.0f;
+		SunLight->Temperature = 4700.0f;
 	}
 	Spawned.Add(Sun);
 
@@ -62,8 +63,9 @@ void AStormEnvironment::BeginPlay()
 	AExponentialHeightFog* Fog = World->SpawnActor<AExponentialHeightFog>(AExponentialHeightFog::StaticClass(), FTransform::Identity, Params);
 	if (UExponentialHeightFogComponent* FogComp = Fog->GetComponent())
 	{
-		FogComp->SetFogDensity(0.012f);
-		FogComp->SetFogHeightFalloff(0.15f);
+		FogComp->SetFogDensity(0.004f);
+		FogComp->SetFogHeightFalloff(0.12f);
+		FogComp->SetStartDistance(3000.0f);
 		FogComp->SetVolumetricFog(true);
 		FogComp->SetVolumetricFogScatteringDistribution(0.6f);
 	}
@@ -78,7 +80,23 @@ void AStormEnvironment::BeginPlay()
 	Post->Settings.MotionBlurAmount = 0.0f;
 	Post->Settings.bOverride_VignetteIntensity = true;
 	Post->Settings.VignetteIntensity = 0.15f;
+	// Golden Age light: warm highlights, cool shadows, a little extra contrast.
+	Post->Settings.bOverride_ColorSaturation = true;
+	Post->Settings.ColorSaturation = FVector4(1.05f, 1.05f, 1.05f, 1.0f);
+	Post->Settings.bOverride_ColorContrast = true;
+	Post->Settings.ColorContrast = FVector4(1.08f, 1.08f, 1.08f, 1.0f);
+	Post->Settings.bOverride_ColorGainHighlights = true;
+	Post->Settings.ColorGainHighlights = FVector4(1.04f, 1.0f, 0.94f, 1.0f);
+	Post->Settings.bOverride_ColorGainShadows = true;
+	Post->Settings.ColorGainShadows = FVector4(0.94f, 0.98f, 1.06f, 1.0f);
+	Post->Settings.bOverride_AutoExposureBias = true;
+	Post->Settings.AutoExposureBias = -0.3f;
 	Spawned.Add(Post);
+
+	if (!FParse::Param(FCommandLine::Get(), TEXT("greybox")))
+	{
+		return;
+	}
 
 	// Ground: a big flat polder.
 	UStaticMesh* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));

@@ -29,6 +29,7 @@ int32 UDebrisOrbitComponent::FindOrAddGroup(UStaticMesh* Mesh, UMaterialInterfac
 	Instances->SetMobility(EComponentMobility::Movable);
 	Instances->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Instances->SetCastShadow(true);
+	Instances->NumCustomDataFloats = 3;
 	Instances->SetUsingAbsoluteLocation(true);
 	Instances->SetUsingAbsoluteRotation(true);
 	Instances->SetUsingAbsoluteScale(true);
@@ -43,7 +44,8 @@ int32 UDebrisOrbitComponent::FindOrAddGroup(UStaticMesh* Mesh, UMaterialInterfac
 	return Index;
 }
 
-void UDebrisOrbitComponent::AddDebris(UStaticMesh* Mesh, UMaterialInterface* Material, const FTransform& WorldTransform, float MassKg, float LiftLimitKg)
+void UDebrisOrbitComponent::AddDebris(UStaticMesh* Mesh, UMaterialInterface* Material, const FTransform& WorldTransform, float MassKg, float LiftLimitKg,
+	const FLinearColor& Color)
 {
 	if (!Mesh)
 	{
@@ -70,10 +72,13 @@ void UDebrisOrbitComponent::AddDebris(UStaticMesh* Mesh, UMaterialInterface* Mat
 	P.CaptureLocation = WorldTransform.GetLocation();
 	P.CaptureRotation = WorldTransform.GetRotation();
 	P.Blend = 0.0f;
+	P.Color = Color;
 
 	Group.Particles.Add(P);
 	Group.Transforms.Add(WorldTransform);
-	Group.Instances->AddInstance(WorldTransform, /*bWorldSpace=*/ true);
+	const int32 Index = Group.Instances->AddInstance(WorldTransform, /*bWorldSpace=*/ true);
+	const float Custom[3] = { Color.R, Color.G, Color.B };
+	Group.Instances->SetCustomData(Index, MakeArrayView(Custom, 3), /*bMarkRenderStateDirty=*/ true);
 	++TotalParticles;
 
 	EnforceCap();
@@ -88,6 +93,9 @@ void UDebrisOrbitComponent::RemoveParticle(int32 GroupIndex, int32 ParticleIndex
 		Group.Particles[ParticleIndex] = Group.Particles[Last];
 		Group.Transforms[ParticleIndex] = Group.Transforms[Last];
 		Group.Instances->UpdateInstanceTransform(ParticleIndex, Group.Transforms[ParticleIndex], /*bWorldSpace=*/ true, /*bMarkRenderStateDirty=*/ false, /*bTeleport=*/ true);
+		const FLinearColor& C = Group.Particles[ParticleIndex].Color;
+		const float Custom[3] = { C.R, C.G, C.B };
+		Group.Instances->SetCustomData(ParticleIndex, MakeArrayView(Custom, 3), /*bMarkRenderStateDirty=*/ false);
 	}
 	Group.Particles.RemoveAt(Last, EAllowShrinking::No);
 	Group.Transforms.RemoveAt(Last, EAllowShrinking::No);
@@ -219,6 +227,7 @@ void UDebrisOrbitComponent::ReleaseDebris(float Fraction, TArray<FReleasedDebris
 		Out.Transform = Group.Transforms[BestIndex];
 		Out.MassKg = P.MassKg;
 		Out.OrbitVelocity = OrbitVelocity(P);
+		Out.Color = P.Color;
 		RemoveParticle(BestGroup, BestIndex);
 	}
 }

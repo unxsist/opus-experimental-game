@@ -23,6 +23,9 @@
 #include "StormProp.h"
 #include "StormSettings.h"
 #include "StormVortexComponent.h"
+#include "StormFunnelComponent.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "UnrealClient.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogStorm, Log, All);
@@ -51,6 +54,8 @@ AStormPawn::AStormPawn()
 
 	Vortex = CreateDefaultSubobject<UStormVortexComponent>(TEXT("Vortex"));
 	DebrisOrbit = CreateDefaultSubobject<UDebrisOrbitComponent>(TEXT("DebrisOrbit"));
+	Funnel = CreateDefaultSubobject<UStormFunnelComponent>(TEXT("Funnel"));
+	Funnel->SetupAttachment(Root);
 
 }
 
@@ -59,6 +64,7 @@ void AStormPawn::BeginPlay()
 	Super::BeginPlay();
 
 	DisplayCoreRadius = TargetCoreRadius();
+	StormMPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_Storm.MPC_Storm"));
 
 	if (FParse::Value(FCommandLine::Get(), TEXT("autopilot="), AutopilotDuration) && AutopilotDuration > 0.0f)
 	{
@@ -70,7 +76,7 @@ void AStormPawn::BeginPlay()
 
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
-		PC->SetControlRotation(FRotator(-12.0f, 0.0f, 0.0f));
+		PC->SetControlRotation(FRotator(-7.0f, 0.0f, 0.0f));
 	}
 }
 
@@ -91,7 +97,28 @@ float AStormPawn::TargetCoreRadius() const
 
 float AStormPawn::GetFunnelHeight() const
 {
-	return FMath::Max(900.0f, DisplayCoreRadius * 6.0f);
+	// A dust devil is short; a grown tornado reaches the cloud base.
+	return FMath::Max(900.0f, DisplayCoreRadius * FMath::Lerp(6.0f, 9.0f, GetCondensation()));
+}
+
+float AStormPawn::GetCondensation() const
+{
+	return FMath::SmoothStep(120.0f, 2500.0f, AbsorbedKg);
+}
+
+void AStormPawn::UpdateMaterialParameters()
+{
+	if (!StormMPC)
+	{
+		return;
+	}
+	const UStormSettings& S = UStormSettings::Get();
+	const FVector P = GetActorLocation();
+	const float Strength = FMath::Clamp(0.55f + 0.45f * GetCondensation(), 0.0f, 1.0f);
+	UKismetMaterialLibrary::SetVectorParameterValue(this, StormMPC, TEXT("StormPos"), FLinearColor(P.X, P.Y, P.Z, DisplayCoreRadius));
+	UKismetMaterialLibrary::SetVectorParameterValue(this, StormMPC, TEXT("StormParams"),
+		FLinearColor(Strength, DisplayCoreRadius * S.InfluenceRadiusMultiplier * 1.6f, GetFunnelHeight(), float(Tier)));
+	UKismetMaterialLibrary::SetVectorParameterValue(this, StormMPC, TEXT("StormVel"), FLinearColor(Velocity.X, Velocity.Y, 0.0f, 0.0f));
 }
 
 void AStormPawn::Absorb(float MassKg)
@@ -117,6 +144,11 @@ void AStormPawn::Bump(const FVector& Direction, float ObstacleMassKg)
 	DebrisOrbit->ReleaseDebris(0.02f * Impact, Shed);
 	for (const FReleasedDebris& D : Shed)
 	{
+		if (D.MassKg < 0.1f)
+		{
+			AbsorbedKg = FMath::Max(0.0f, AbsorbedKg - D.MassKg);
+			continue;
+		}
 		AStormProp* Prop = GetWorld()->SpawnActorDeferred<AStormProp>(AStormProp::StaticClass(), D.Transform);
 		if (!Prop)
 		{
@@ -213,9 +245,9 @@ void AStormPawn::UpdateMovement(float DeltaTime)
 void AStormPawn::UpdateCamera(float DeltaTime)
 {
 	// Pull back as the storm grows. The jumps between tiers should feel like the world shrinking.
-	const float Arm = 900.0f + DisplayCoreRadius * 7.5f;
+	const float Arm = 1400.0f + DisplayCoreRadius * 9.0f;
 	CameraArm->TargetArmLength = FMath::FInterpTo(CameraArm->TargetArmLength, Arm, DeltaTime, 1.5f);
-	CameraArm->SetRelativeLocation(FVector(0.0f, 0.0f, FMath::Max(250.0f, GetFunnelHeight() * 0.3f)));
+	CameraArm->SetRelativeLocation(FVector(0.0f, 0.0f, FMath::Max(300.0f, GetFunnelHeight() * 0.22f)));
 	const float Fov = FMath::GetMappedRangeValueClamped(FVector2D(150.0f, 5000.0f), FVector2D(75.0f, 90.0f), DisplayCoreRadius);
 	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, Fov, DeltaTime, 1.0f));
 }
@@ -238,6 +270,12 @@ void AStormPawn::Tick(float DeltaTime)
 	DebrisOrbit->CoreRadius = DisplayCoreRadius;
 	DebrisOrbit->FunnelHeight = GetFunnelHeight();
 	DebrisOrbit->MaxTangentialSpeed = S.MaxTangentialSpeed;
+
+	Funnel->CoreRadius = DisplayCoreRadius;
+	Funnel->FunnelHeight = GetFunnelHeight();
+	Funnel->StormVelocity = Velocity;
+	Funnel->Condensation = GetCondensation();
+	UpdateMaterialParameters();
 
 	if (GEngine)
 	{
@@ -280,6 +318,11 @@ void AStormPawn::ThrowDebris()
 
 	for (const FReleasedDebris& D : Released)
 	{
+		if (D.MassKg < 0.1f)
+		{
+			AbsorbedKg = FMath::Max(0.0f, AbsorbedKg - D.MassKg);
+			continue;
+		}
 		AStormProp* Prop = GetWorld()->SpawnActorDeferred<AStormProp>(AStormProp::StaticClass(), D.Transform);
 		if (!Prop)
 		{
@@ -496,7 +539,7 @@ void AStormPawn::TickAutopilot(float DeltaTime)
 		{
 			Rot.Yaw = FMath::FixedTurn(Rot.Yaw, HeadingYaw, 40.0f * DeltaTime);
 		}
-		Rot.Pitch = -14.0f;
+		Rot.Pitch = -7.0f;
 		PC->SetControlRotation(Rot);
 		const FRotator Yaw(0.0f, Rot.Yaw, 0.0f);
 		const FVector Local = Yaw.UnrotateVector(FVector(WorldDir.X, WorldDir.Y, 0.0f));

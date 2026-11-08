@@ -14,7 +14,8 @@
 	"Plugins": [
 		{ "Name": "PythonScriptPlugin", "Enabled": true },
 		{ "Name": "EditorScriptingUtilities", "Enabled": true },
-		{ "Name": "PCG", "Enabled": true }
+		{ "Name": "PCG", "Enabled": true },
+		{ "Name": "ProceduralMeshComponent", "Enabled": true }
 	],
 	"TargetPlatforms": [ "Windows" ]
 }

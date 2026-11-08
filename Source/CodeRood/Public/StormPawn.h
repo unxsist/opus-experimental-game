@@ -11,6 +11,8 @@ class UInputAction;
 class UInputMappingContext;
 class USpringArmComponent;
 class UStormVortexComponent;
+class UStormFunnelComponent;
+class UMaterialParameterCollection;
 
 /** You. A storm with no body: a point on the ground, a wind field and the debris it carries. */
 UCLASS()
@@ -29,6 +31,8 @@ public:
 	float GetLiftLimitKg() const;
 	float GetCoreRadius() const { return DisplayCoreRadius; }
 	float GetFunnelHeight() const;
+	/** 0..1: how formed the condensation funnel is. */
+	float GetCondensation() const;
 	int32 GetTier() const { return Tier; }
 	static FText GetTierName(int32 InTier);
 
@@ -75,6 +79,14 @@ private:
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UDebrisOrbitComponent> DebrisOrbit;
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UStormFunnelComponent> Funnel;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialParameterCollection> StormMPC;
+
+	void UpdateMaterialParameters();
 
 	UPROPERTY(Transient)
 	TObjectPtr<UInputMappingContext> InputContext;

@@ -25,6 +25,7 @@ struct FOrbitParticle
 	FVector CaptureLocation = FVector::ZeroVector;
 	FQuat CaptureRotation = FQuat::Identity;
 	float Blend = 0.0f;          // 0 = at capture location, 1 = in orbit
+	FLinearColor Color = FLinearColor::White;  // per-instance custom data (tulip color)
 };
 
 /** Debris released from the orbit, ready to become a physics prop again. */
@@ -35,6 +36,7 @@ struct FReleasedDebris
 	FTransform Transform;
 	float MassKg = 0.0f;
 	FVector OrbitVelocity = FVector::ZeroVector;
+	FLinearColor Color = FLinearColor::White;
 };
 
 /**
@@ -51,7 +53,8 @@ public:
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
-	void AddDebris(UStaticMesh* Mesh, UMaterialInterface* Material, const FTransform& WorldTransform, float MassKg, float LiftLimitKg);
+	void AddDebris(UStaticMesh* Mesh, UMaterialInterface* Material, const FTransform& WorldTransform, float MassKg, float LiftLimitKg,
+		const FLinearColor& Color = FLinearColor::White);
 
 	/** Removes about Fraction of the carried pieces, heaviest-biased, and returns them. */
 	void ReleaseDebris(float Fraction, TArray<FReleasedDebris>& OutReleased);

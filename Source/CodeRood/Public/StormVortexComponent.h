@@ -5,6 +5,7 @@
 #include "StormVortexComponent.generated.h"
 
 class AStormPawn;
+class AStormFodderField;
 
 /**
  * The wind field. Wakes props near the storm, drags them along a Rankine vortex
@@ -35,4 +36,9 @@ private:
 	float NextDiagnosticTime = 0.0f;
 	int32 CapturedTotal = 0;
 	int32 ShovedTotal = 0;
+	int32 FodderTotal = 0;
+
+	void CaptureFodder(const FVector& Center, float Radius, float Lift);
+	TArray<TWeakObjectPtr<AStormFodderField>> FodderFields;
+	float NextFodderRefreshTime = 0.0f;
 };

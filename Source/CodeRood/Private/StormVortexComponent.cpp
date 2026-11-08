@@ -4,6 +4,8 @@
 #include "DebrisOrbitComponent.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
+#include "StormFodderField.h"
 #include "StormPawn.h"
 #include "StormProp.h"
 #include "StormSettings.h"
@@ -81,6 +83,8 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(StormVortex), false, Storm);
 	World->OverlapMultiByObjectType(Overlaps, Center + FVector(0, 0, HalfHeight - Influence * 0.25f), FQuat::Identity, ObjectParams,
 		FCollisionShape::MakeBox(FVector(Influence, Influence, HalfHeight)), QueryParams);
+
+	CaptureFodder(Center, R * S.CaptureRadiusFraction, Lift);
 
 	ActiveBodies = 0;
 	const int32 OverlapCount = Overlaps.Num();
@@ -179,7 +183,42 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	if (Now >= NextDiagnosticTime)
 	{
 		NextDiagnosticTime = Now + 5.0f;
-		UE_LOG(LogStormVortex, Display, TEXT("t=%.0fs pos=(%.0f, %.0f) R=%.0f lift=%.1fkg overlaps=%d active=%d captured=%d shoved=%d absorbed=%.0fkg"),
-			Now, Center.X, Center.Y, R, Lift, OverlapCount, ActiveBodies, CapturedTotal, ShovedTotal, Storm->GetAbsorbedKg());
+		UE_LOG(LogStormVortex, Display, TEXT("t=%.0fs pos=(%.0f, %.0f) R=%.0f lift=%.1fkg overlaps=%d active=%d captured=%d fodder=%d shoved=%d absorbed=%.0fkg"),
+			Now, Center.X, Center.Y, R, Lift, OverlapCount, ActiveBodies, CapturedTotal, FodderTotal, ShovedTotal, Storm->GetAbsorbedKg());
+	}
+}
+
+void UStormVortexComponent::CaptureFodder(const FVector& Center, float Radius, float Lift)
+{
+	UWorld* World = GetWorld();
+	AStormPawn* Storm = GetStorm();
+	if (World->GetTimeSeconds() >= NextFodderRefreshTime)
+	{
+		NextFodderRefreshTime = World->GetTimeSeconds() + 2.0f;
+		FodderFields.Reset();
+		for (TActorIterator<AStormFodderField> It(World); It; ++It)
+		{
+			FodderFields.Add(*It);
+		}
+	}
+
+	UDebrisOrbitComponent* Orbit = Storm->GetDebrisOrbit();
+	for (const TWeakObjectPtr<AStormFodderField>& Weak : FodderFields)
+	{
+		AStormFodderField* Field = Weak.Get();
+		if (!Field || Field->MassPerInstanceKg > Lift)
+		{
+			continue;
+		}
+		const float Mass = Field->CaptureInSphere(Center, Radius, 400,
+			[Orbit, Lift, Field](UStaticMesh* Mesh, const FTransform& Xf, const FLinearColor& Color)
+			{
+				Orbit->AddDebris(Mesh, nullptr, Xf, Field->MassPerInstanceKg, Lift, Color);
+			});
+		if (Mass > 0.0f)
+		{
+			Storm->Absorb(Mass);
+			FodderTotal += FMath::RoundToInt(Mass / FMath::Max(Field->MassPerInstanceKg, 0.0001f));
+		}
 	}
 }
