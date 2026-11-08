@@ -159,6 +159,83 @@ void AStormPawn::Absorb(float MassKg)
 	UpdateTier();
 }
 
+namespace
+{
+	/** Rough replacement value per thing, for the damage report. */
+	float DamageEuros(FName Kind)
+	{
+		static const TMap<FName, float> Values = {
+			{ TEXT("tulip"), 0.6f }, { TEXT("rubber_duck"), 4.0f }, { TEXT("football"), 25.0f }, { TEXT("cardboard_box"), 2.0f },
+			{ TEXT("watering_can"), 30.0f }, { TEXT("boots"), 40.0f }, { TEXT("plastic_crate"), 12.0f }, { TEXT("garden_chair"), 15.0f },
+			{ TEXT("lifebuoy"), 60.0f }, { TEXT("gnome"), 25.0f }, { TEXT("trashbag"), 0.0f }, { TEXT("ladder"), 120.0f },
+			{ TEXT("trash_can"), 90.0f }, { TEXT("tyre"), 20.0f }, { TEXT("crate"), 30.0f }, { TEXT("propane"), 80.0f },
+			{ TEXT("garden_set"), 450.0f }, { TEXT("bench"), 350.0f }, { TEXT("picnic_table"), 400.0f }, { TEXT("barrels"), 150.0f },
+			{ TEXT("bike"), 450.0f }, { TEXT("bike_b"), 450.0f }, { TEXT("fence"), 60.0f }, { TEXT("farmgate"), 600.0f },
+			{ TEXT("haybale"), 70.0f }, { TEXT("haybale_open"), 50.0f }, { TEXT("shed"), 2500.0f }, { TEXT("car"), 18000.0f },
+			{ TEXT("street_lamp"), 3000.0f }, { TEXT("willow"), 800.0f }, { TEXT("poplar"), 1200.0f }, { TEXT("greenhouse"), 45000.0f },
+			{ TEXT("barn"), 650000.0f }, { TEXT("barn_b"), 650000.0f }, { TEXT("house"), 420000.0f }, { TEXT("house_b"), 420000.0f },
+			{ TEXT("house_c"), 420000.0f }, { TEXT("windmill"), 2800000.0f }, { TEXT("windmill_sails"), 250000.0f },
+		};
+		const float* V = Values.Find(Kind);
+		return V ? *V : 50.0f;
+	}
+}
+
+void AStormPawn::RecordCapture(FName Kind, float MassKg, int32 Count)
+{
+	if (bDissipating)
+	{
+		return;
+	}
+	Absorb(MassKg);
+	RunStats.Taken.FindOrAdd(Kind) += Count;
+	RunStats.DamageEuros += DamageEuros(Kind) * Count;
+	// A storm lives on what it eats: food relative to its size refills it.
+	Energy = FMath::Min(1.0f, Energy + MassKg / (0.6f * AbsorbedKg + 25.0f));
+}
+
+void AStormPawn::UpdateEnergy(float DeltaTime)
+{
+	RunStats.DurationSeconds += DeltaTime;
+	RunStats.DistanceKm += FVector::Dist2D(GetActorLocation(), LastStatsLocation) / 100000.0f;
+	LastStatsLocation = GetActorLocation();
+	RunStats.PeakMassKg = FMath::Max(RunStats.PeakMassKg, AbsorbedKg);
+	RunStats.PeakTier = FMath::Max(RunStats.PeakTier, Tier);
+
+	if (bDissipating)
+	{
+		DissipateTime += DeltaTime;
+		return;
+	}
+	if (!bInfiniteEnergy)
+	{
+		// About 100 s to starve when small, a little faster once it's a full tornado.
+		Energy -= DeltaTime / 100.0f * (0.7f + 0.6f * GetCondensation());
+	}
+	if (Energy <= 0.0f)
+	{
+		Energy = 0.0f;
+		BeginDissipation();
+	}
+}
+
+void AStormPawn::BeginDissipation()
+{
+	bDissipating = true;
+	DissipateTime = 0.0f;
+	UE_LOG(LogStorm, Display, TEXT("%s dissipates: peak %.0f kg, tier %d, %.1f km, EUR %.0f"),
+		*RunStats.StormName, RunStats.PeakMassKg, RunStats.PeakTier, RunStats.DistanceKm, RunStats.DamageEuros);
+	DebrisOrbit->Collapse();
+}
+
+void AStormPawn::RestartRun()
+{
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		PC->ConsoleCommand(TEXT("RestartLevel"));
+	}
+}
+
 void AStormPawn::Bump(const FVector& Direction, float ObstacleMassKg)
 {
 	// Deflect off things far too big to take. Only a hard, fast hit knocks debris loose.
