@@ -58,11 +58,10 @@ def slot_names(sm):
 
 
 def set_slot(sm, index, material):
-    mats = sm.get_editor_property("static_materials")
-    m = mats[index]
-    m.set_editor_property("material_interface", material)
-    mats[index] = m
-    sm.set_editor_property("static_materials", mats)
+    if material is None:
+        log(f"{sm.get_name()}: no material for slot {index}")
+        return
+    sm.set_material(index, material)
 
 
 def polyhaven_material(name, slot, tex_dir):
