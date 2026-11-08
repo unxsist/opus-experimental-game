@@ -116,8 +116,7 @@ def plank_door(b, fac, u0, u1, v0, v1, leaf="Wood_Painted_Green", trim="Wood_Pai
                brace=True, recess=0.08, split=False):
     """Board door(s) with a white frame, white edge boards and a diagonal brace."""
     e = 0.014
-    fac.ring(b, (u0 - e, u1 + e, v0 - e, v1 + e), (u0 + 0.09, u1 - 0.09, v0 + 0.0, v1 - 0.09), -recess, 0.12,
-             trim)
+    fac.uframe(b, u0, u1, v0, v1, 0.09, e, -recess, 0.12, trim)
     iu0, iu1, iv0, iv1 = u0 + 0.09, u1 - 0.09, v0, v1 - 0.09
     lw = (iu1 - iu0) / leaves
     wl = -recess - 0.02
@@ -133,11 +132,11 @@ def plank_door(b, fac, u0, u1, v0, v1, leaf="Wood_Painted_Green", trim="Wood_Pai
         bw = 0.1
         fac.box(b, a, c, iv1 - bw, iv1, wl - 0.002, wl + 0.016, trim)
         fac.box(b, a, c, iv0 + 0.01, iv0 + 0.01 + bw, wl - 0.002, wl + 0.016, trim)
-        fac.box(b, a, a + bw, iv0 + 0.01 + bw - 0.003, iv1 - bw + 0.003, wl + 0.001, wl + 0.019, trim)
-        fac.box(b, c - bw, c, iv0 + 0.01 + bw - 0.003, iv1 - bw + 0.003, wl + 0.001, wl + 0.019, trim)
+        fac.box(b, a + 0.003, a + bw, iv0 + 0.01 + bw - 0.003, iv1 - bw + 0.003, wl + 0.001, wl + 0.019, trim)
+        fac.box(b, c - bw, c - 0.003, iv0 + 0.01 + bw - 0.003, iv1 - bw + 0.003, wl + 0.001, wl + 0.019, trim)
         if split:
             vm = iv0 + (iv1 - iv0) * 0.52
-            fac.box(b, a, c, vm - 0.05, vm + 0.05, wl + 0.003, wl + 0.022, trim)
+            fac.box(b, a + 0.006, c - 0.006, vm - 0.05, vm + 0.05, wl + 0.003, wl + 0.022, trim)
         if brace:
             # diagonal brace between the frame boards
             pa = (a + bw, iv0 + 0.01 + bw)
@@ -191,11 +190,11 @@ def build(name, thatch):
     for (a, c) in fw:
         arch.window(b, front, a, c, 0.8, 2.45, cols=2, rows_top=2, rows_bot=2, shutters=1.0, leaf_mat=green,
                     lintel=False, sill_mat="Brick_Dark")
-        front.box(b, a - 0.06, c + 0.06, 2.45, 2.6, -0.12, 0.02, "Brick_Dark")  # brick head (rollaag)
+        front.box(b, a - 0.06, c + 0.06, 2.43, 2.6, -0.12, 0.02, "Brick_Dark")  # brick head (rollaag)
     for (a, c) in up:
         arch.window(b, front, a, c, 3.9, 5.25, cols=2, rows_top=2, rows_bot=2, lintel=False,
                     sill_mat="Brick_Dark")
-        front.box(b, a - 0.06, c + 0.06, 5.25, 5.4, -0.12, 0.02, "Brick_Dark")
+        front.box(b, a - 0.06, c + 0.06, 5.23, 5.4, -0.12, 0.02, "Brick_Dark")
 
     bholes = [[(-1.9, 0.0), (1.9, 0.0), (1.9, 4.2), (-1.9, 4.2)],
               [(-0.6, 4.75), (0.6, 4.75), (0.6, 5.75), (-0.6, 5.75)]]
@@ -204,7 +203,7 @@ def build(name, thatch):
     back.wall(b, gable, bholes, T, brick, mat_back="Plaster_White")
     plank_door(b, back, -1.9, 1.9, 0.0, 4.2, leaves=2)
     plank_door(b, back, -0.6, 0.6, 4.75, 5.75, leaves=2, brace=False)
-    back.box(b, -2.1, 2.1, 4.2, 4.42, -0.15, 0.04, "Wood_Painted_White")  # timber lintel
+    back.box(b, -2.1, 2.1, 4.18, 4.42, -0.15, 0.04, "Wood_Painted_White")  # timber lintel
     for uc in (-3.7, 3.7):
         stable_window(b, back, uc, 1.5)
 
@@ -229,14 +228,12 @@ def build(name, thatch):
             u = -sgn * x
             arch.window(b, side, u - 0.55, u + 0.55, 0.8, 2.4, cols=2, rows_top=2, rows_bot=2, shutters=1.0,
                         leaf_mat=green, lintel=False, sill_mat="Brick_Dark")
-            side.box(b, u - 0.61, u + 0.61, 2.4, 2.55, -0.12, 0.02, "Brick_Dark")
+            side.box(b, u - 0.61, u + 0.61, 2.38, 2.55, -0.12, 0.02, "Brick_Dark")
         for x in stable_x:
             stable_window(b, side, -sgn * x, 1.5)
         plank_door(b, side, ud - 0.55, ud + 0.55, 0.0, 2.25, leaves=1, brace=True, split=True)
         # plinth
-        segs = [(-(WX), ud - 0.565), (ud + 0.565, WX)] if True else []
-        for (a, c) in segs:
-            a, c = max(a, -WX + 0.0), min(c, WX)
+        for (a, c) in ((-(WX + 0.02), ud - 0.565), (ud + 0.565, WX + 0.02)):
             side.box(b, a, c, 0.003, 0.45, -0.05, 0.03, "Brick_Dark")
     # end wall plinths
     front.box(b, -WY - 0.02, -0.565, 0.003, 0.45, -0.05, 0.03, "Brick_Dark")
@@ -256,7 +253,8 @@ def build(name, thatch):
         rr = tv * 0.5
         down = V((0, 0, -rr))
         for a, c in (("E1", "E2"), ("E3", "E4")):
-            b.tube([P[a] + down + V((0.0, 0, 0)), P[c] + down], rr, roof_mat, sides=10)
+            ext = V((0.03 if P[c].x > P[a].x else -0.03, 0, 0))
+            b.tube([P[a] + down - ext, P[c] + down + ext], rr, roof_mat, sides=10)
         for a, c in (("E2", "G1"), ("G2", "E3"), ("E4", "G3"), ("G4", "E1"), ("G1", "G2"), ("G3", "G4")):
             b.tube([P[a] + down, P[c] + down], rr, roof_mat, sides=10)
         for a, c in (("G1", "R2"), ("G2", "R2"), ("G3", "R1"), ("G4", "R1")):
@@ -271,7 +269,7 @@ def build(name, thatch):
                 b.tube([a, c], 0.13, ridge_mat, sides=8)
         for sgn in (1, -1):
             y = sgn * (g["ye"] + 0.06)
-            b.tube([V((-g["xv"], y, g["ze"] - 0.12)), V((g["xv"], y, g["ze"] - 0.12))], 0.075,
+            b.tube([V((-g["xv"] - 0.03, y, g["ze"] - 0.12)), V((g["xv"] + 0.03, y, g["ze"] - 0.12))], 0.075,
                    "Metal_Galvanized", sides=10)
             b.tube([V((-g["xv"] + 0.4, y, g["ze"] - 0.12)), V((-g["xv"] + 0.4, y, 0.05))], 0.045,
                    "Metal_Galvanized", sides=8)

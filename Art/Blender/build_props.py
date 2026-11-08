@@ -168,7 +168,12 @@ def build_bale(name, wrapped, seed=5):
         if p.z < 0.07:
             p.z = 0.07 * (p.z / 0.07) ** 2 if p.z > 0 else 0.0
         v.co = p
-    b.uv_cylinder(faces, (0, 0, R), (0, 1, 0), (1, 0, 0), R)
+    for f in faces:
+        f.normal_update()
+    sides = [f for f in faces if abs(f.normal.y) <= 0.7]
+    ends = [f for f in faces if abs(f.normal.y) > 0.7]
+    b.uv_cylinder(sides, (0, 0, R), (0, 1, 0), (1, 0, 0), R)
+    b.uv_planar(ends, (0, 0, 0), (1, 0, 0), (0, 0, 1))
     b.set_color(faces, lambda l: (0.0, 0.0, 0.0, 1.0))
     if not wrapped:
         # net wrap strands around the circumference and loose straw tufts lying on the surface
@@ -218,7 +223,7 @@ def build_shed(name):
     ov = 0.025                 # overlap
     # walls with openings (u along wall, v up), boards tilted out at the bottom edge
     walls = [
-        (arch.Facade((Wx / 2, 0, 0), (0, 1, 0)), Wy, [(-0.55, 0.35, 0.05, 1.9)]),             # door wall +X
+        (arch.Facade((Wx / 2, 0, 0), (0, 1, 0)), Wy, [(-0.55, 0.35, 0.1, 1.9)]),              # door wall +X
         (arch.Facade((-Wx / 2, 0, 0), (0, -1, 0)), Wy, []),
         (arch.Facade((0, Wy / 2, 0), (-1, 0, 0)), Wx, [(-0.35, 0.35, 1.0, 1.6)]),              # window +Y
         (arch.Facade((0, -Wy / 2, 0), (1, 0, 0)), Wx, []),
@@ -234,7 +239,8 @@ def build_shed(name):
             v1 = min(Hw, v0 + bh)
             if v1 - v0 < 0.03:
                 continue
-            segs = [(-wl / 2 - 0.02, wl / 2 + 0.02)]
+            ext = 0.02 + 0.003 * (i % 2)
+            segs = [(-wl / 2 - ext, wl / 2 + ext)]
             for o in openings:
                 if v1 > o[2] and v0 < o[3]:
                     new = []
@@ -250,7 +256,7 @@ def build_shed(name):
                 for (u, v, w) in ((a, v0, 0.028), (c, v0, 0.028), (c, v1, 0.006), (a, v1, 0.006)):
                     corners.append((u, v, w))
                 vs_f = [fac.p(u, v, w) for (u, v, w) in corners]
-                vs_b = [fac.p(u, v, -0.005) for (u, v, w) in corners]
+                vs_b = [fac.p(u, v, -0.004 - 0.003 * (i % 2)) for (u, v, w) in corners]
                 vv = b.verts(vs_f + vs_b)
                 idx = [(0, 1, 2, 3), (5, 4, 7, 6), (4, 5, 1, 0), (3, 2, 6, 7), (4, 0, 3, 7), (1, 5, 6, 2)]
                 fs = [b.face([vv[k] for k in q], board) for q in idx]
@@ -262,11 +268,11 @@ def build_shed(name):
     for sx in (-1, 1):
         for sy in (-1, 1):
             x, y = sx * (Wx / 2 + 0.035), sy * (Wy / 2 + 0.035)
-            b.box(V((x - 0.045, y - 0.045, 0.06)), V((x + 0.045, y + 0.045, Hw)), trim)
+            b.box(V((x - 0.045, y - 0.045, 0.06)), V((x + 0.045, y + 0.045, Hw + 0.03)), trim)
     # door: ledged and braced, white frame
     door_fac = walls[0][0]
     o = walls[0][2][0]
-    door_fac.ring(b, (o[0] - 0.06, o[1] + 0.06, o[2] - 0.0, o[3] + 0.06), (o[0], o[1], o[2], o[3]), 0.04, 0.08, trim)
+    door_fac.uframe(b, o[0], o[1], o[2], o[3], 0.0001, 0.06, 0.04, 0.08, trim)
     ln = 0.11
     nb = int((o[1] - o[0]) / ln)
     for i in range(nb):
@@ -279,7 +285,8 @@ def build_shed(name):
     # window: white frame, four panes
     wf = walls[2][0]
     o = walls[2][2][0]
-    wf.ring(b, (o[0] - 0.06, o[1] + 0.06, o[2] - 0.06, o[3] + 0.06), (o[0], o[1], o[2], o[3]), 0.04, 0.09, trim)
+    wf.ring(b, (o[0] - 0.06, o[1] + 0.06, o[2] - 0.06, o[3] + 0.06), (o[0] + 0.01, o[1] - 0.01, o[2] + 0.01, o[3] - 0.01),
+            0.04, 0.09, trim)
     wf.box(b, -0.015, 0.015, o[2], o[3], -0.03, 0.02, trim)
     wf.box(b, o[0], o[1], (o[2] + o[3]) / 2 - 0.015, (o[2] + o[3]) / 2 + 0.015, -0.028, 0.018, trim)
     wf.quad(b, o[0], o[1], o[2], o[3], -0.012, "Window_Glass")

@@ -174,8 +174,10 @@ def build_poplar(name, seed=11):
         """Crown radius at height z (and azimuth a): a narrow, lumpy, flame-shaped column."""
         h = clamp((z - crown0) / (H - crown0))
         base = 2.1 * (math.sin(math.pi * min(1.0, h ** 0.72)) ** 0.62) * (1 - 0.18 * h) + 0.05
-        lump = 1.0 + 0.22 * noise.noise(V((math.cos(a) * 1.3, math.sin(a) * 1.3, z * 0.42 + seed)))
-        return base * lump
+        # vertical fluting (stretched noise) plus big lumps: the crown is a bundle of upright sprays
+        flute = noise.noise(V((math.cos(a) * 2.6, math.sin(a) * 2.6, z * 0.16 + seed)))
+        lump = noise.noise(V((math.cos(a) * 1.2, math.sin(a) * 1.2, z * 0.45 + seed * 2.0)))
+        return base * (1.0 + 0.24 * flute + 0.16 * lump)
 
     # trunk
     path = core.catmull([V((0, 0, -0.05)), V((0.05, 0.0, 4.0)), V((-0.04, 0.06, 9.0)), V((0.06, 0.02, 14.0)),
@@ -268,6 +270,31 @@ def build_poplar(name, seed=11):
         q = V((r * math.cos(a), r * math.sin(a), z))
         leaf_at(q, V((math.cos(a), math.sin(a), 0.3)).normalized())
         count += 1
+    # stray sprays poking out of the outline and a ragged leader at the top
+    for i in range(46):
+        z0 = lerp(crown0 + 1.0, H - 1.0, rnd.random())
+        a = rnd.uniform(0, 2 * math.pi)
+        R = env(z0, a)
+        base = V((math.cos(a) * R * 0.75, math.sin(a) * R * 0.75, z0))
+        d = (V((math.cos(a), math.sin(a), 0)) * 0.45 + V((0, 0, 1))).normalized()
+        L = rnd.uniform(0.6, 1.3)
+        pts = [base + d * (L * t) + V((0, 0, 0.1 * t * t)) for t in (0.0, 0.5, 1.0)]
+        sp = b.tube(pts, [0.012, 0.008, 0.004], "Bark_Poplar", sides=4, caps=False)
+        b.set_color(sp, lambda l: (0.0, 0.0, clamp(l.vert.co.z / H), 1.0))
+        for k in range(26):
+            q = pts[0].lerp(pts[2], rnd.uniform(0.3, 1.0)) + V((rnd.gauss(0, 0.1), rnd.gauss(0, 0.1), rnd.gauss(0, 0.1)))
+            leaf_at(q, V((math.cos(a), math.sin(a), 0.4)).normalized())
+            count += 1
+    for i in range(5):
+        a = rnd.uniform(0, 2 * math.pi)
+        base = trunk_at(H - 1.4) + V((math.cos(a) * 0.15, math.sin(a) * 0.15, 0))
+        tip = base + V((math.cos(a) * rnd.uniform(0.2, 0.5), math.sin(a) * rnd.uniform(0.2, 0.5), rnd.uniform(1.4, 2.3)))
+        sp = b.tube([base, base.lerp(tip, 0.5), tip], [0.02, 0.012, 0.004], "Bark_Poplar", sides=4, caps=False)
+        b.set_color(sp, lambda l: (0.0, 0.0, clamp(l.vert.co.z / H), 1.0))
+        for k in range(40):
+            q = base.lerp(tip, rnd.uniform(0.15, 1.0)) + V((rnd.gauss(0, 0.12), rnd.gauss(0, 0.12), rnd.gauss(0, 0.08)))
+            leaf_at(q, V((math.cos(a), math.sin(a), 0.6)).normalized())
+            count += 1
     print("[poplar] leaves", count)
     return core.finalize(b, sharp_angle=80.0, recenter=False)
 

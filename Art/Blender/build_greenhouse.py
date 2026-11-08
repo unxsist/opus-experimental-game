@@ -68,7 +68,7 @@ def gutter(b, x0, x1, y):
 
 
 def column(b, x, y, top=HG - 0.21):
-    b.box(V((x - 0.06, y - 0.06, 0.0)), V((x + 0.06, y + 0.06, top)), STEEL)
+    b.box(V((x - 0.06, y - 0.06, 0.006)), V((x + 0.06, y + 0.06, top)), STEEL)
     b.box(V((x - 0.15, y - 0.15, 0.0)), V((x + 0.15, y + 0.15, 0.012)), STEEL)
 
 
@@ -204,7 +204,7 @@ def build_wall_end(name):
     """Gable end along Y at x = 0, facing +X, for the two 4 m roof spans of a module."""
     b = core.Builder(name)
     y0, y1 = -MY / 2, MY / 2
-    b.box(V((-0.06, y0 + 0.001, 0.0)), V((0.06, y1 - 0.001, 0.5)), "Mortar")
+    b.box(V((-0.06, y0 + 0.001, 0.002)), V((0.06, y1 - 0.001, 0.5)), "Mortar")
     zs = [0.5, 2.75, HG - 0.24]
     for yc in (-MY / 4, MY / 4):
         # gable top edge bars
@@ -253,14 +253,14 @@ def main():
     core.reset_scene()
     objs = {}
     specs = [
-        ("greenhouse_module", build_module, 2600.0, 400.0,
+        ("greenhouse_module", build_module, 2600.0, 5000.0,
          "Repeating Venlo bay. Owns -X/-Y column, girder and gutter: tile 4 m along X, 8 m along Y. "
          "Origin at the bay center on the ground. Panes are separate closed slabs."),
-        ("greenhouse_wall", build_wall, 260.0, 60.0,
+        ("greenhouse_wall", build_wall, 260.0, 1500.0,
          "4 m glazed side wall under a gutter for a +-Y perimeter, origin at its base center."),
-        ("greenhouse_wall_end", build_wall_end, 700.0, 120.0,
+        ("greenhouse_wall_end", build_wall_end, 700.0, 2500.0,
          "8 m gable end wall for a +-X perimeter (two roof gables), includes columns at -Y and middle."),
-        ("greenhouse_edge", build_edge, 180.0, 150.0,
+        ("greenhouse_edge", build_edge, 180.0, 1500.0,
          "4 m gutter + column (at -X) closing the +Y perimeter of a block."),
     ]
     for name, fn, mass, anchor, notes in specs:

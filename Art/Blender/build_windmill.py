@@ -70,11 +70,11 @@ def build_body(name):
         if k in (0, 4):
             from build_farmhouse import plank_door
             plank_door(b, fac, -0.75, 0.75, 0.0, 2.5, leaves=2, brace=True)
-            fac.box(b, -0.95, 0.95, 2.5, 2.72, -0.12, 0.03, "Brick_Dark")
+            fac.box(b, -0.95, 0.95, 2.48, 2.72, -0.12, 0.03, "Brick_Dark")
         elif k in (2, 6):
             arch.window(b, fac, -0.45, 0.45, 2.3, 3.5, cols=2, rows_top=2, style="fixed", lintel=False,
                         sill_mat="Brick_Dark")
-            fac.box(b, -0.52, 0.52, 3.5, 3.64, -0.12, 0.03, "Brick_Dark")
+            fac.box(b, -0.52, 0.52, 3.48, 3.64, -0.12, 0.03, "Brick_Dark")
         # plinth band
         if k not in (0, 4):
             fac.box(b, -wb / 2 - 0.02, wb / 2 + 0.02, 0.004, 0.42, -0.06, 0.035, "Brick_Dark")
@@ -125,13 +125,13 @@ def build_body(name):
     for k in (0, 4):
         fac, L, wb = face_frame(k, BODY_R0, BODY_R1, STAGE_Z - 0.05, BODY_TOP)
         fac.box(b, -0.62, 0.62, 0.15, 2.35, -0.3, 0.14, white)
-        fac.box(b, -0.5, 0.5, 0.2, 2.2, -0.3, 0.16, green)
+        fac.box(b, -0.5, 0.5, 0.2, 2.2, -0.28, 0.16, green)
         fac.box(b, -0.75, 0.75, 2.35, 2.55, -0.35, 0.22, white)
     for k, h in ((2, 5.5), (6, 8.0), (1, 9.5), (5, 4.2), (3, 11.0)):
         fac, L, wb = face_frame(k, BODY_R0, BODY_R1, STAGE_Z - 0.05, BODY_TOP)
         fac.box(b, -0.42, 0.42, h, h + 0.95, -0.3, 0.12, white)
-        fac.box(b, -0.32, 0.32, h + 0.1, h + 0.85, -0.3, 0.135, "Window_Glass")
-        fac.box(b, -0.02, 0.02, h + 0.1, h + 0.85, -0.3, 0.15, white)
+        fac.box(b, -0.32, 0.32, h + 0.1, h + 0.85, -0.29, 0.135, "Window_Glass")
+        fac.box(b, -0.02, 0.02, h + 0.09, h + 0.86, -0.28, 0.15, white)
         fac.box(b, -0.5, 0.5, h + 0.95, h + 1.08, -0.35, 0.2, white)
 
     # --- cap: boat-shaped thatched cap with a pointed (gothic) cross-section -------------------

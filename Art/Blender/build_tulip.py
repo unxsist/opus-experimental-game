@@ -77,7 +77,7 @@ def add_tepal(b, mflower, theta_c, inner, openness, length_scale, wind_top):
         rr = max(r, 0.003)
         ang = theta_c + uu * hw / rr
         # outer tepal margins stand off a little, midrib slightly creased, tips flick outward
-        rad = r + sep * smoothstep(0.0, 0.15, vv) + flare * r * uu * uu * smoothstep(0.2, 0.9, vv)
+        rad = r + sep * (0.35 + 0.65 * smoothstep(0.0, 0.15, vv)) + flare * r * uu * uu * smoothstep(0.2, 0.9, vv)
         rad -= 0.0007 * math.exp(-(uu / 0.18) ** 2) * math.sin(math.pi * vv)
         rad += (0.0018 + 0.0022 * openness) * smoothstep(0.78, 1.0, vv) * (0.5 if inner else 1.0)
         p = Vector((rad * math.cos(ang), rad * math.sin(ang), z))
