@@ -26,7 +26,7 @@ namespace StormHud
 
 	constexpr float EnergyLow = 0.25f;            // below this the storm reads as weakened...
 	constexpr float EnergyRecover = 0.29f;        // ...until it climbs back above this, so the edge doesn't flicker
-	constexpr int32 EnergySegments = 20;
+	constexpr int32 EnergySegments = 10;
 
 	constexpr float ReadoutWidth = 340.0f;
 	constexpr float ReadoutHeight = 94.0f;
@@ -311,7 +311,7 @@ namespace StormHud
 		}
 		if (Counts[Tally::Huis] > 0)
 		{
-			return TEXT("Gevonden huizen kunnen worden afgegeven bij de gemeente.");
+			return TEXT("Gevonden huizen kunt u afgeven bij de gemeente.");
 		}
 		if (Counts[Tally::Wiekenkruis] > 0)
 		{
@@ -327,7 +327,7 @@ namespace StormHud
 		}
 		if (Counts[Tally::Kabouter] > 0)
 		{
-			return Pick(Tally::Kabouter, TEXT("De tuinkabouter wordt vermist. De familie is ingelicht."), TEXT("De tuinkabouters worden vermist. De familie is ingelicht."));
+			return Pick(Tally::Kabouter, TEXT("Tuinkabouter vermist. De familie is ingelicht."), TEXT("Tuinkabouters vermist. De familie is ingelicht."));
 		}
 		if (Counts[Tally::Fiets] >= 5)
 		{
@@ -616,6 +616,7 @@ void SStormHud::Advance(float DeltaTime)
 		DisplayWindKmh = Wind;
 		DisplayDebris = Debris;
 		PreviousAccent = Style(Tier).Line;
+		PeakTier = Tier;
 		StormLabel = Pawn->GetRunStats().StormName.ToUpper();
 		Energy = DisplayEnergy = Pawn->GetEnergy();
 		bLowEnergy = Energy < EnergyLow;
@@ -989,7 +990,7 @@ void SStormHud::PaintEnergy(FPainter& P, float X, float Right, float Baseline, f
 	// Label: "ENERGIE" hands over to "VERZWAKT" in the warning color when the storm starves.
 	const FRun Fed = P.Shape(TEXT("ENERGIE"), KickerFont);
 	const FRun Weak = P.Shape(TEXT("VERZWAKT"), KickerFont);
-	P.Text(Fed, X, Baseline - 4.0f * LowBlend, White(0.5f * A * (1.0f - LowBlend)));
+	P.Text(Fed, X, Baseline - 4.0f * LowBlend, White((0.5f + 0.3f * FeedGlow) * A * (1.0f - LowBlend)));
 	P.Text(Weak, X, Baseline + 4.0f * (1.0f - LowBlend), WithAlpha(Warn.Text, A * LowBlend * (0.72f + 0.28f * Heart)));
 
 	// Never reads 0% while the storm is still alive.
@@ -998,9 +999,9 @@ void SStormHud::PaintEnergy(FPainter& P, float X, float Right, float Baseline, f
 	P.Text(Percent, Right - Percent.Width, Baseline, WithAlpha(FMath::Lerp(White(0.7f), Warn.Text, LowBlend), A));
 
 	// Segmented gauge, in fixed columns so it doesn't shift when the label changes.
-	constexpr float Gap = 3.0f;
-	constexpr float Height = 8.0f;
-	constexpr float Radius = 2.0f;
+	constexpr float Gap = 4.0f;
+	constexpr float Height = 6.0f;
+	constexpr float Radius = 1.5f;
 	const float GaugeX = X + FMath::Max(Fed.Width, Weak.Width) + 14.0f;
 	const float GaugeRight = Right - P.Shape(TEXT("100%"), FooterFont).Width - 14.0f;
 	const float Pitch = (GaugeRight - GaugeX + Gap) / EnergySegments;
@@ -1012,14 +1013,8 @@ void SStormHud::PaintEnergy(FPainter& P, float X, float Right, float Baseline, f
 	const float FillAlpha = A * (1.0f - 0.45f * LowBlend * (1.0f - Heart));
 	const FLinearColor Track = FMath::Lerp(White(0.10f), WithAlpha(Warn.Line, 0.16f), LowBlend);
 
-	// Feeding: a soft glow behind the leading segments.
-	constexpr float GlowSpan = 3.0f;
-	if (FeedGlow > 0.01f && Level > 0.0f)
-	{
-		const float From = FMath::Max(0.0f, Level - GlowSpan);
-		P.Box(FVector2f(GaugeX + From * Pitch - 3.0f, Y - 3.0f), FVector2f((Level - From) * Pitch - Gap + 6.0f, Height + 6.0f),
-			WithAlpha(Fill, 0.24f * FeedGlow * FillAlpha), Radius + 3.0f);
-	}
+	// Feeding: the leading segments flare white and swell a little, more for a bigger meal.
+	constexpr float GlowSpan = 1.5f;   // segments
 	for (int32 i = 0; i < EnergySegments; ++i)
 	{
 		const FVector2f SegPos(GaugeX + i * Pitch, Y);
@@ -1033,7 +1028,9 @@ void SStormHud::PaintEnergy(FPainter& P, float X, float Right, float Baseline, f
 		if (Lit > 0.0f)
 		{
 			const float Edge = FeedGlow * FMath::Clamp(1.0f - (Level - (i + 0.5f)) / GlowSpan, 0.0f, 1.0f);
-			P.Box(SegPos, SegSize, WithAlpha(FMath::Lerp(Fill, FLinearColor::White, 0.6f * Edge), FillAlpha * (0.2f + 0.8f * Lit)), Radius);
+			const float Swell = 2.0f * Edge;
+			P.Box(SegPos - FVector2f(0.0f, 0.5f * Swell), SegSize + FVector2f(0.0f, Swell),
+				WithAlpha(FMath::Lerp(Fill, FLinearColor::White, 0.7f * Edge), FillAlpha * (0.2f + 0.8f * Lit)), Radius);
 		}
 	}
 }
@@ -1248,7 +1245,7 @@ void SStormHud::PaintResults(FPainter& P, const FVector2f& Screen) const
 
 	// Layout, top down from the card's top edge: kicker, name, numbers, tally, sign-off.
 	constexpr float TagHeight = 28.0f;
-	constexpr float TagTopY = 36.0f;
+	constexpr float TagTopY = 40.0f;
 	const float TitleY = TagTopY + TagHeight + 24.0f + CapHeight(64.0f);
 	const float Rule1Y = TitleY + 34.0f;
 	const float StatLabelY = Rule1Y + 30.0f + CapHeight(10.0f);
@@ -1260,7 +1257,7 @@ void SStormHud::PaintResults(FPainter& P, const FVector2f& Screen) const
 	const int32 TallyRows = FMath::Max(1, FMath::DivideAndRoundUp(Res.Tally.Num(), TallyColumns));
 	const float Rule3Y = TallyRowY + (TallyRows - 1) * TallyStep + 30.0f;
 	const float ClosingY = Rule3Y + 28.0f + CapHeight(19.0f);
-	const float Height = ClosingY + 32.0f;
+	const float Height = ClosingY + 36.0f;
 
 	// The broadcast takes over: the world dims a little and the card rises into place.
 	const float In = EaseOutCubic(Phase(R, 0.0f, 0.6f));
@@ -1300,8 +1297,8 @@ void SStormHud::PaintResults(FPainter& P, const FVector2f& Screen) const
 		P.Text(Date, Right - Date.Width, InfoBase, White(0.4f * TagIn));
 	}
 
-	// The highest code reached, set against the title on the right: the warning ladder climbing once
-	// more, over the code's own tag.
+	// The highest code reached, a column set against the title on the right: the warning ladder
+	// climbing once more, over a bar in the code's color.
 	constexpr int32 Chips = 4;
 	constexpr float ChipWidth = 58.0f;
 	constexpr float ChipHeight = 6.0f;
@@ -1315,7 +1312,7 @@ void SStormHud::PaintResults(FPainter& P, const FVector2f& Screen) const
 	const float ChipY = FMath::RoundToFloat(0.5f * (CaptionBase + CodeTagTop) - 0.5f * ChipHeight);
 
 	const FRun Caption = P.Shape(TEXT("HOOGSTE CODE"), CaptionFont);
-	P.Text(Caption, Right - Caption.Width, CaptionBase, White(0.45f * EaseOutCubic(Phase(R, 0.5f, 0.4f))));
+	P.Text(Caption, LadderX, CaptionBase, White(0.45f * EaseOutCubic(Phase(R, 0.5f, 0.4f))));
 	for (int32 i = 0; i < Chips; ++i)
 	{
 		const int32 ChipTier = i + 1;
@@ -1342,8 +1339,8 @@ void SStormHud::PaintResults(FPainter& P, const FVector2f& Screen) const
 	}
 	const FString CodeName = *Code.Prefix ? FString::Printf(TEXT("%s %s"), Code.Prefix, Code.Word) : FString(Code.Word);
 	const FRun CodeRun = P.Shape(CodeName, CodeTagFont);
-	const float CodeTagWidth = CodeRun.Width + 25.0f;
-	const float CodeTagX = Right - CodeTagWidth;
+	const float CodeTagWidth = LadderWidth;
+	const float CodeTagX = LadderX;
 	const float CodeIn = EaseOutCubic(Phase(R, CodeLands - 0.15f, 0.4f));
 	if (CodeIn > 0.0f)
 	{
@@ -1439,8 +1436,9 @@ void SStormHud::PaintResults(FPainter& P, const FVector2f& Screen) const
 		{
 			continue;
 		}
-		const float K = EaseOutExpo(Phase(R, 1.35f + 0.07f * i, 1.5f));
 		const FTallyLine& Line = Res.Tally[i];
+		// A handful of windmills doesn't need counting up; forty thousand tulips do.
+		const float K = Line.Count < 20 ? 1.0f : EaseOutExpo(Phase(R, 1.35f + 0.07f * i, 1.5f));
 		const float CellX = X + (i % TallyColumns) * CellWidth;
 		const float CellBase = Pos.Y + TallyRowY + (i / TallyColumns) * TallyStep + 8.0f * (1.0f - CellIn);
 		const FRun Digits = P.Shape(GroupThousands(FMath::RoundToInt64(static_cast<double>(Line.Count) * K)), NumberFont);
