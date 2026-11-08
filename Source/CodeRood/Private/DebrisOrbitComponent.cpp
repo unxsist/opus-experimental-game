@@ -156,9 +156,61 @@ FVector UDebrisOrbitComponent::OrbitVelocity(const FOrbitParticle& P) const
 	return FVector(-FMath::Sin(P.Angle), FMath::Cos(P.Angle), 0.0f) * Speed * FMath::Min(1.0f, R / FMath::Max(CoreRadius, 1.0f));
 }
 
+void UDebrisOrbitComponent::Collapse()
+{
+	if (bCollapsing)
+	{
+		return;
+	}
+	bCollapsing = true;
+	CollapseTime = 0.0f;
+	for (FGroup& Group : Groups)
+	{
+		for (FOrbitParticle& P : Group.Particles)
+		{
+			P.FallVelocity = OrbitVelocity(P) * 0.5f;
+			P.FallDelay = Random.FRandRange(0.0f, 2.5f);
+		}
+	}
+}
+
 void UDebrisOrbitComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+
+	if (bCollapsing)
+	{
+		// Rain down: keep momentum, fall under gravity, vanish on reaching the ground.
+		CollapseTime += DeltaTime;
+		for (FGroup& Group : Groups)
+		{
+			for (int32 i = 0; i < Group.Particles.Num(); ++i)
+			{
+				FOrbitParticle& P = Group.Particles[i];
+				FTransform& Xf = Group.Transforms[i];
+				if (CollapseTime < P.FallDelay)
+				{
+					continue;
+				}
+				P.FallVelocity += FVector(0.0f, 0.0f, -980.0f) * DeltaTime;
+				P.FallVelocity *= 1.0f - FMath::Min(0.6f * DeltaTime, 0.5f);
+				FVector Loc = Xf.GetLocation() + P.FallVelocity * DeltaTime;
+				P.SpinAngle += P.SpinRate * DeltaTime;
+				if (Loc.Z < Center.Z)
+				{
+					Loc.Z = Center.Z;
+					Xf.SetScale3D(FVector::ZeroVector);
+				}
+				Xf.SetLocation(Loc);
+				Xf.SetRotation(FQuat(P.SpinAxis, P.SpinAngle) * P.CaptureRotation);
+			}
+			if (Group.Particles.Num() > 0)
+			{
+				Group.Instances->BatchUpdateInstancesTransforms(0, Group.Transforms, true, true, true);
+			}
+		}
+		return;
+	}
 
 	for (FGroup& Group : Groups)
 	{

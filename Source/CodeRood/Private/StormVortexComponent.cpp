@@ -62,7 +62,7 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 
 	AStormPawn* Storm = GetStorm();
 	UWorld* World = GetWorld();
-	if (!Storm || !World || DeltaTime <= 0.0f)
+	if (!Storm || !World || DeltaTime <= 0.0f || Storm->IsDissipating())
 	{
 		return;
 	}
@@ -162,7 +162,7 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 			{
 				Orbit->AddDebris(Prop->GetStaticMesh(), Prop->GetMaterial(), Prop->GetActorTransform(), Mass, Lift);
 			}
-			Storm->Absorb(Mass);
+			Storm->RecordCapture(Prop->Kind.IsNone() ? FName("debris") : Prop->Kind, Mass);
 			Prop->Destroy();
 			++CapturedTotal;
 			++FramePropsCaptured;
@@ -240,10 +240,10 @@ void UStormVortexComponent::CaptureFodder(const FVector& Center, float Radius, f
 			});
 		if (Mass > 0.0f)
 		{
-			Storm->Absorb(Mass);
 			const int32 Count = FMath::RoundToInt(Mass / FMath::Max(Field->MassPerInstanceKg, 0.0001f));
 			FodderTotal += Count;
 			FrameFodderCaptured += Count;
+			Storm->RecordCapture(TEXT("tulip"), Mass, Count);
 		}
 	}
 }

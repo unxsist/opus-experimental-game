@@ -57,6 +57,7 @@ AStormProp* ABollenstreek::Place(FName Kind, const FVector& Ground, float Yaw)
 		return nullptr;
 	}
 	P->Configure(R.Mesh, R.Material, R.Scale, R.MassKg * Random.FRandRange(0.9f, 1.1f), R.AnchorKg);
+	P->Kind = Kind;
 	P->FinishSpawning(Xf);
 	return P;
 }
@@ -287,6 +288,7 @@ void ABollenstreek::BuildParcel(int32 X, int32 Y, EParcel Type)
 			const FTransform Xf(FRotator(8.0f, MillYaw, 0.0f), Hub);
 			AStormProp* P = GetWorld()->SpawnActorDeferred<AStormProp>(AStormProp::StaticClass(), Xf);
 			P->Configure(Sails.Mesh, nullptr, FVector::OneVector, Sails.MassKg, Sails.AnchorKg);
+			P->Kind = TEXT("windmill_sails");
 			P->FinishSpawning(Xf);
 			P->SetSpin(-22.0f);
 		}

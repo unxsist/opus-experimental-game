@@ -72,6 +72,12 @@ void AStormPawn::BeginPlay()
 {
 	Super::BeginPlay();
 
+	static const TCHAR* Names[] = { TEXT("Truus"), TEXT("Henk"), TEXT("Bep"), TEXT("Kees"), TEXT("Joke"), TEXT("Gerrit"), TEXT("Mien"),
+		TEXT("Sjaak"), TEXT("Dirkje"), TEXT("Harm"), TEXT("Fenna"), TEXT("Wim"), TEXT("Toos"), TEXT("Ria"), TEXT("Klaas"), TEXT("Annie") };
+	RunStats.StormName = FString::Printf(TEXT("Storm %s"), Names[FMath::RandRange(0, UE_ARRAY_COUNT(Names) - 1)]);
+	bInfiniteEnergy = FParse::Param(FCommandLine::Get(), TEXT("noenergy"));
+	LastStatsLocation = GetActorLocation();
+
 	float StartMass = 0.0f;
 	if (FParse::Value(FCommandLine::Get(), TEXT("startmass="), StartMass) && StartMass > 0.0f)
 	{
@@ -295,7 +301,14 @@ void AStormPawn::Tick(float DeltaTime)
 		TickAutopilot(DeltaTime);
 	}
 
+	UpdateEnergy(DeltaTime);
 	DisplayCoreRadius = FMath::FInterpTo(DisplayCoreRadius, TargetCoreRadius(), DeltaTime, 2.0f);
+	if (bDissipating)
+	{
+		// The storm loses its grip: slows down and stops steering.
+		MoveInput = FVector2D::ZeroVector;
+		Velocity *= FMath::Max(0.0f, 1.0f - DeltaTime * 0.6f);
+	}
 	UpdateMovement(DeltaTime);
 	UpdateCamera(DeltaTime);
 
@@ -308,7 +321,8 @@ void AStormPawn::Tick(float DeltaTime)
 	Funnel->CoreRadius = DisplayCoreRadius;
 	Funnel->FunnelHeight = GetFunnelHeight();
 	Funnel->StormVelocity = Velocity;
-	Funnel->Condensation = GetCondensation();
+	Funnel->Condensation = GetCondensation() * (1.0f - GetDissipationProgress());
+	Funnel->Fade = 1.0f - FMath::SmoothStep(0.0f, 1.0f, GetDissipationProgress());
 	UpdateMaterialParameters();
 
 	UpdateWindSound();
@@ -489,7 +503,15 @@ void AStormPawn::OnLook(const FInputActionValue& Value)
 
 void AStormPawn::OnThrow(const FInputActionValue& Value)
 {
-	ThrowDebris();
+	if (IsRunOver())
+	{
+		RestartRun();
+		return;
+	}
+	if (!bDissipating)
+	{
+		ThrowDebris();
+	}
 }
 
 void AStormPawn::OnBoost(const FInputActionValue& Value)
@@ -682,7 +704,7 @@ void AStormPawn::TickAutopilot(float DeltaTime)
 		FScreenshotRequest::RequestScreenshot(Path, /*bShowUI=*/ true, /*bAddFilenameSuffix=*/ false);
 	}
 
-	if (AutopilotTime >= AutopilotDuration)
+	if (AutopilotTime >= AutopilotDuration || (IsRunOver() && DissipateTime > DissipateDuration + 8.0f))
 	{
 		FinishAutopilot();
 	}
@@ -727,6 +749,17 @@ void AStormPawn::FinishAutopilot()
 	Report->SetStringField(TEXT("tier_name"), GetTierName(Tier).ToString());
 	Report->SetNumberField(TEXT("core_radius_m"), DisplayCoreRadius / 100.0f);
 	Report->SetNumberField(TEXT("debris"), DebrisOrbit->GetParticleCount());
+	Report->SetStringField(TEXT("storm"), RunStats.StormName);
+	Report->SetNumberField(TEXT("energy"), Energy);
+	Report->SetBoolField(TEXT("dissipated"), bDissipating);
+	Report->SetNumberField(TEXT("damage_eur"), RunStats.DamageEuros);
+	Report->SetNumberField(TEXT("distance_km"), RunStats.DistanceKm);
+	TSharedRef<FJsonObject> Taken = MakeShared<FJsonObject>();
+	for (const TPair<FName, int32>& Pair : RunStats.Taken)
+	{
+		Taken->SetNumberField(Pair.Key.ToString(), Pair.Value);
+	}
+	Report->SetObjectField(TEXT("taken"), Taken);
 
 	// The worst frames, with what the storm was doing, to find the cause of hitches.
 	TArray<FFrameSample> Worst = FrameSamples;

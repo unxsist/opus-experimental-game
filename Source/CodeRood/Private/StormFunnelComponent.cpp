@@ -142,7 +142,7 @@ void UStormFunnelComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	{
 		FFunnelLayer& Layer = Layers[i];
 		// The condensation funnel and wall cloud only form once the storm is a real tornado.
-		const float Visibility = FMath::Lerp(1.0f, FMath::SmoothStep(0.0f, 1.0f, Condensation), Layer.CondensationWeight);
+		const float Visibility = FMath::Lerp(1.0f, FMath::SmoothStep(0.0f, 1.0f, Condensation), Layer.CondensationWeight) * Fade;
 		const bool bLayerVisible = Visibility > 0.01f;
 		Layer.Mesh->SetVisibility(bLayerVisible);
 		if (bLayerVisible)

@@ -26,6 +26,8 @@ struct FOrbitParticle
 	FQuat CaptureRotation = FQuat::Identity;
 	float Blend = 0.0f;          // 0 = at capture location, 1 = in orbit
 	FLinearColor Color = FLinearColor::White;  // per-instance custom data (tulip color)
+	FVector FallVelocity = FVector::ZeroVector;
+	float FallDelay = 0.0f;
 };
 
 /** Debris released from the orbit, ready to become a physics prop again. */
@@ -61,6 +63,9 @@ public:
 
 	int32 GetParticleCount() const { return TotalParticles; }
 
+	/** The storm died: debris stops orbiting and rains down, then disappears. */
+	void Collapse();
+
 	/** Funnel shape, updated by the storm each tick. */
 	FVector Center = FVector::ZeroVector;
 	float CoreRadius = 150.0f;
@@ -90,4 +95,6 @@ private:
 
 	int32 TotalParticles = 0;
 	FRandomStream Random;
+	bool bCollapsing = false;
+	float CollapseTime = 0.0f;
 };

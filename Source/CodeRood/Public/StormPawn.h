@@ -15,6 +15,19 @@ class UStormFunnelComponent;
 class UMaterialParameterCollection;
 class UStormWindSynth;
 
+/** What one storm did, for the results broadcast. */
+struct FStormRunStats
+{
+	FString StormName;
+	float PeakMassKg = 0.0f;
+	int32 PeakTier = 0;
+	float DurationSeconds = 0.0f;
+	float DistanceKm = 0.0f;
+	float DamageEuros = 0.0f;
+	/** Things taken, by kind ("tulip", "bike", "house", "greenhouse", "windmill", ...). */
+	TMap<FName, int32> Taken;
+};
+
 /** You. A storm with no body: a point on the ground, a wind field and the debris it carries. */
 UCLASS()
 class CODEROOD_API AStormPawn : public APawn
@@ -38,7 +51,19 @@ public:
 	static FText GetTierName(int32 InTier);
 
 	void Absorb(float MassKg);
+	/** Absorb plus bookkeeping: run stats, damage and energy. Kind is the prop kind or "tulip". */
+	void RecordCapture(FName Kind, float MassKg, int32 Count = 1);
 	void Bump(const FVector& Direction, float ObstacleMassKg);
+
+	// The run: a storm lives on what it eats. Energy 0 = it dissipates and the run is over.
+	float GetEnergy() const { return Energy; }
+	bool IsDissipating() const { return bDissipating; }
+	/** 0..1 through the collapse; 1 = run over, results showing. */
+	float GetDissipationProgress() const { return FMath::Clamp(DissipateTime / DissipateDuration, 0.0f, 1.0f); }
+	bool IsRunOver() const { return bDissipating && DissipateTime >= DissipateDuration; }
+	const FStormRunStats& GetRunStats() const { return RunStats; }
+	/** Starts a fresh storm (reloads the world). */
+	void RestartRun();
 
 	FVector GetStormVelocity() const { return Velocity; }
 	UDebrisOrbitComponent* GetDebrisOrbit() const { return DebrisOrbit; }
@@ -115,6 +140,15 @@ private:
 	TObjectPtr<UInputAction> DebugAction;
 
 	float AbsorbedKg = 0.0f;
+	float Energy = 1.0f;
+	bool bInfiniteEnergy = false;
+	bool bDissipating = false;
+	float DissipateTime = 0.0f;
+	static constexpr float DissipateDuration = 7.0f;
+	FStormRunStats RunStats;
+	FVector LastStatsLocation = FVector::ZeroVector;
+	void UpdateEnergy(float DeltaTime);
+	void BeginDissipation();
 	float DisplayCoreRadius = 150.0f;
 	int32 Tier = 0;
 	FVector Velocity = FVector::ZeroVector;

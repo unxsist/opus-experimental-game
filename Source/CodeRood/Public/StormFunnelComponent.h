@@ -59,6 +59,8 @@ public:
 	FVector StormVelocity = FVector::ZeroVector;
 	/** 0..1: how formed the condensation funnel is (a dust devil has almost none). */
 	float Condensation = 0.0f;
+	/** Overall visibility 0..1 (the storm dissipating). */
+	float Fade = 1.0f;
 
 private:
 	void AddLayer(const TCHAR* Name, const TCHAR* MaterialPath, float RBottom, float RTop, float Profile, float Height, float Base, float Sway, float Bulge, float CondensationWeight);
