@@ -87,6 +87,7 @@ void AStormPawn::BeginPlay()
 		UpdateTier();
 	}
 	DisplayCoreRadius = TargetCoreRadius();
+	CameraArm->TargetArmLength = 14000.0f;
 	StormMPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_Storm.MPC_Storm"));
 
 	if (FParse::Value(FCommandLine::Get(), TEXT("autopilot="), AutopilotDuration) && AutopilotDuration > 0.0f)
@@ -363,7 +364,26 @@ void AStormPawn::UpdateCamera(float DeltaTime)
 	// Pull back as the storm grows. The jumps between tiers should feel like the world shrinking.
 	// Big storms need distance: the whole funnel up to the wall cloud should fit, horizon low, sky high.
 	const float Arm = 1400.0f + DisplayCoreRadius * FMath::Lerp(9.0f, 18.0f, GetCondensation());
-	CameraArm->TargetArmLength = FMath::FInterpTo(CameraArm->TargetArmLength, Arm, DeltaTime, 1.5f);
+	IntroTime += DeltaTime;
+	const float Intro = 1.0f - FMath::SmoothStep(0.0f, 1.0f, IntroTime / IntroDuration);
+	if (Intro > 0.0f)
+	{
+		// Opening shot: from 140 m out and high, gliding down onto the dust devil.
+		CameraArm->TargetArmLength = FMath::Lerp(Arm, 14000.0f, Intro);
+		if (!bLookedAround && !bAutopilot)
+		{
+			if (APlayerController* PC = Cast<APlayerController>(GetController()))
+			{
+				FRotator Rot = PC->GetControlRotation();
+				Rot.Pitch = FMath::Lerp(-7.0f, -32.0f, Intro);
+				PC->SetControlRotation(Rot);
+			}
+		}
+	}
+	else
+	{
+		CameraArm->TargetArmLength = FMath::FInterpTo(CameraArm->TargetArmLength, Arm, DeltaTime, 1.5f);
+	}
 	// Keep the camera itself low above the ground whatever the pitch: looking up from a spring arm
 	// would otherwise swing the camera under the ground.
 	const float Pitch = FRotator::NormalizeAxis(GetControlRotation().Pitch);
@@ -611,6 +631,7 @@ void AStormPawn::OnMoveReleased(const FInputActionValue& Value)
 
 void AStormPawn::OnLook(const FInputActionValue& Value)
 {
+	bLookedAround = true;
 	const FVector2D Look = Value.Get<FVector2D>();
 	AddControllerYawInput(Look.X);
 	AddControllerPitchInput(Look.Y);
@@ -809,6 +830,8 @@ void AStormPawn::TickAutopilot(float DeltaTime)
 			Rot.Yaw = FMath::FixedTurn(Rot.Yaw, HeadingYaw, 40.0f * DeltaTime);
 		}
 		Rot.Pitch = FMath::Lerp(-7.0f, 6.0f, GetCondensation());
+		const float Intro = 1.0f - FMath::SmoothStep(0.0f, 1.0f, IntroTime / IntroDuration);
+		Rot.Pitch = FMath::Lerp(Rot.Pitch, -32.0f, Intro);
 		PC->SetControlRotation(Rot);
 		const FRotator Yaw(0.0f, Rot.Yaw, 0.0f);
 		const FVector Local = Yaw.UnrotateVector(FVector(WorldDir.X, WorldDir.Y, 0.0f));

@@ -163,6 +163,11 @@ private:
 	float LastThrowTime = -100.0f;
 	float LastBumpTime = -100.0f;
 	float WanderPhase = 0.0f;
+	/** Opening shot: a slow descent from high over the tulip fields down to the dust devil. */
+	float IntroTime = 0.0f;
+	static constexpr float IntroDuration = 7.0f;
+	bool bLookedAround = false;
+
 	/** Extra camera height to see over buildings and trees between the camera and the storm. */
 	float CameraLift = 0.0f;
 	float ObstructionHeight(const FVector& From, const FVector& To) const;
