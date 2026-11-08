@@ -14,7 +14,9 @@ sys.path.append(os.path.dirname(__file__))
 import unreal  # noqa: E402
 from content_lib import ART_DIR, EAL, GEN, MEL, import_file, import_texture, log, make_instance  # noqa: E402
 
-SMES = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
+# The editor subsystem doesn't exist in commandlets; the older library does the same job.
+SMES = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem) or getattr(unreal, "EditorStaticMeshLibrary", None)
+BOX = getattr(unreal, "ScriptCollisionShapeType", None) or getattr(unreal, "ScriptingCollisionShapeType")
 SURFACE = unreal.load_asset(f"{GEN}/Materials/M_Surface")
 MI_DIR = f"{GEN}/Materials/Instances"
 FALLBACK = unreal.load_asset(f"{MI_DIR}/MI_Plastic_White")
@@ -26,9 +28,11 @@ def finish_mesh(sm, nanite=True, collision=True):
         settings = sm.get_editor_property("nanite_settings")
         settings.set_editor_property("enabled", True)
         sm.set_editor_property("nanite_settings", settings)
-    if collision:
+    if collision and SMES is not None:
         SMES.remove_collisions(sm)
-        SMES.add_simple_collisions(sm, unreal.ScriptCollisionShapeType.BOX)
+        SMES.add_simple_collisions(sm, BOX.BOX)
+    elif collision:
+        log(f"no collision tool available for {sm.get_name()}")
     EAL.save_loaded_asset(sm)
 
 
