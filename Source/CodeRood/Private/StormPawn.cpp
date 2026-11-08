@@ -658,6 +658,7 @@ void AStormPawn::OnToggleDebug(const FInputActionValue& Value)
 	{
 		// Engine on-screen messages are off by default; the debug line brings them back.
 		GEngine->bEnableOnScreenDebugMessages = bShowDebugText;
+		GAreScreenMessagesEnabled = bShowDebugText;
 		if (!bShowDebugText)
 		{
 			GEngine->RemoveOnScreenDebugMessage(1000);

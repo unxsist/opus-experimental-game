@@ -20,7 +20,9 @@ void AStormGameMode::StartPlay()
 	UWorld* World = GetWorld();
 	if (GEngine && !FParse::Param(FCommandLine::Get(), TEXT("screenmessages")))
 	{
+		// No engine warnings over the picture (F1 brings the developer line back).
 		GEngine->bEnableOnScreenDebugMessages = false;
+		GAreScreenMessagesEnabled = false;
 	}
 
 	if (!TActorIterator<AStormEnvironment>(World))

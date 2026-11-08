@@ -39,6 +39,8 @@ void ABollenstreek::Slab(const FVector& Center, const FVector& SizeCm, UMaterial
 	M->SetStaticMesh(Cube);
 	M->SetMaterial(0, Material);
 	M->SetCollisionProfileName(bCollide ? UCollisionProfile::BlockAll_ProfileName : UCollisionProfile::NoCollision_ProfileName);
+	// Flat land doesn't need to cast shadows, and huge non-Nanite casters flood the virtual shadow map.
+	M->SetCastShadow(false);
 	A->FinishSpawning(Xf);
 	M->SetCollisionObjectType(ECC_WorldStatic);
 }
