@@ -47,14 +47,9 @@ def import_mesh(glb, dest_dir, final_name):
         log(f"no static mesh in {glb}")
         return None
     if EAL.does_asset_exist(final_path):
-        # Replace in place so references stay valid.
-        existing = unreal.load_asset(final_path)
-        EAL.consolidate_assets(existing, [mesh])
-        EAL.delete_asset(mesh.get_path_name())
-        mesh = existing
-    else:
-        EAL.rename_asset(mesh.get_path_name(), final_path)
-        mesh = unreal.load_asset(final_path)
+        EAL.delete_asset(final_path)
+    EAL.rename_asset(mesh.get_path_name(), final_path)
+    mesh = unreal.load_asset(final_path)
     return mesh
 
 
