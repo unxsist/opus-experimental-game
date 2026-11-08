@@ -18,3 +18,6 @@ Plugins/*/Intermediate/
 __pycache__/
 *.pyc
 .DS_Store
+
+# Downloaded third-party assets (re-fetch with Tools/Assets/fetch_polyhaven.py)
+Art/Downloaded/
