@@ -1,0 +1,483 @@
+{
+  "units": "meters",
+  "up": "+Z",
+  "forward": "+X",
+  "origin": "bottom center",
+  "assets": {
+    "bike_omafiets": {
+      "file": "bike_omafiets.glb",
+      "category": "prop",
+      "mass_kg": 18.0,
+      "anchor_kg": 0.0,
+      "size_m": [
+        1.932,
+        0.621,
+        1.076
+      ],
+      "triangles": 25924,
+      "material_slots": [
+        "Rubber_Black",
+        "Metal_Chrome",
+        "Metal_Painted_Black",
+        "Leather_Brown",
+        "Window_Glass"
+      ],
+      "notes": "Dutch omafiets, stands on its rear double stand. All-black classic."
+    },
+    "bike_omafiets_b": {
+      "file": "bike_omafiets_b.glb",
+      "category": "prop",
+      "mass_kg": 18.0,
+      "anchor_kg": 0.0,
+      "size_m": [
+        1.932,
+        0.621,
+        1.076
+      ],
+      "triangles": 25924,
+      "material_slots": [
+        "Rubber_Black",
+        "Metal_Chrome",
+        "Metal_Painted_Color",
+        "Metal_Painted_Black",
+        "Leather_Brown",
+        "Window_Glass"
+      ],
+      "notes": "Dutch omafiets, stands on its rear double stand. Frame, fenders, chain case and rack use Metal_Painted_Color (tint per instance)."
+    },
+    "farmhouse": {
+      "file": "farmhouse.glb",
+      "category": "building",
+      "mass_kg": 220000.0,
+      "anchor_kg": 600000.0,
+      "size_m": [
+        25.55,
+        12.85,
+        12.032
+      ],
+      "triangles": 8670,
+      "material_slots": [
+        "Brick_Red",
+        "Plaster_White",
+        "Wood_Painted_White",
+        "Window_Glass",
+        "Wood_Painted_Green",
+        "Metal_Chrome",
+        "Brick_Dark",
+        "Metal_Painted_Black",
+        "Thatch",
+        "RoofTile_Black",
+        "Mortar"
+      ],
+      "notes": "Langhuisboerderij, dwelling end +X, barn doors -X. Roof: Thatch with black ridge tiles."
+    },
+    "farmhouse_tiled": {
+      "file": "farmhouse_tiled.glb",
+      "category": "building",
+      "mass_kg": 220000.0,
+      "anchor_kg": 600000.0,
+      "size_m": [
+        25.262,
+        12.57,
+        11.782
+      ],
+      "triangles": 8478,
+      "material_slots": [
+        "Brick_Red",
+        "Plaster_White",
+        "Wood_Painted_White",
+        "Window_Glass",
+        "Wood_Painted_Green",
+        "Metal_Chrome",
+        "Brick_Dark",
+        "Metal_Painted_Black",
+        "RoofTile_Black",
+        "Metal_Galvanized",
+        "Mortar"
+      ],
+      "notes": "Langhuisboerderij, dwelling end +X, barn doors -X. Roof: RoofTile_Black, zinc gutters."
+    },
+    "fence_farmgate": {
+      "file": "fence_farmgate.glb",
+      "category": "prop",
+      "mass_kg": 70.0,
+      "anchor_kg": 300.0,
+      "size_m": [
+        4.02,
+        0.2,
+        1.74
+      ],
+      "triangles": 344,
+      "material_slots": [
+        "Wood_Weathered",
+        "Wood_Painted_White",
+        "Metal_Painted_Black",
+        "Metal_Galvanized"
+      ],
+      "notes": "White five-bar farm gate (3.6 m opening) closed between two posts, runs along X."
+    },
+    "fence_post_wire": {
+      "file": "fence_post_wire.glb",
+      "category": "prop",
+      "mass_kg": 9.0,
+      "anchor_kg": 100.0,
+      "size_m": [
+        3.11,
+        0.123,
+        1.251
+      ],
+      "triangles": 374,
+      "material_slots": [
+        "Wood_Weathered",
+        "Metal_Galvanized"
+      ],
+      "notes": "3 m wire fence segment along X; owns the post at its -X end (x=-1.5), tile every 3 m."
+    },
+    "greenhouse_edge": {
+      "file": "greenhouse_edge.glb",
+      "category": "building",
+      "mass_kg": 180.0,
+      "anchor_kg": 150.0,
+      "size_m": [
+        4.15,
+        0.32,
+        5.0
+      ],
+      "triangles": 40,
+      "material_slots": [
+        "Metal_Galvanized"
+      ],
+      "notes": "4 m gutter + column (at -X) closing the +Y perimeter of a block."
+    },
+    "greenhouse_module": {
+      "file": "greenhouse_module.glb",
+      "category": "building",
+      "mass_kg": 2600.0,
+      "anchor_kg": 400.0,
+      "size_m": [
+        4.15,
+        8.198,
+        5.845
+      ],
+      "triangles": 1704,
+      "material_slots": [
+        "Metal_Galvanized",
+        "Greenhouse_Glass",
+        "Metal_Painted_Black",
+        "Plastic_White",
+        "Window_Glass"
+      ],
+      "notes": "Repeating Venlo bay. Owns -X/-Y column, girder and gutter: tile 4 m along X, 8 m along Y. Origin at the bay center on the ground. Panes are separate closed slabs."
+    },
+    "greenhouse_wall": {
+      "file": "greenhouse_wall.glb",
+      "category": "building",
+      "mass_kg": 260.0,
+      "anchor_kg": 60.0,
+      "size_m": [
+        4.025,
+        0.12,
+        4.785
+      ],
+      "triangles": 180,
+      "material_slots": [
+        "Mortar",
+        "Metal_Galvanized",
+        "Greenhouse_Glass"
+      ],
+      "notes": "4 m glazed side wall under a gutter for a +-Y perimeter, origin at its base center."
+    },
+    "greenhouse_wall_end": {
+      "file": "greenhouse_wall_end.glb",
+      "category": "building",
+      "mass_kg": 700.0,
+      "anchor_kg": 120.0,
+      "size_m": [
+        0.3,
+        8.161,
+        5.79
+      ],
+      "triangles": 516,
+      "material_slots": [
+        "Mortar",
+        "Metal_Galvanized",
+        "Greenhouse_Glass"
+      ],
+      "notes": "8 m gable end wall for a +-X perimeter (two roof gables), includes columns at -Y and middle."
+    },
+    "haybale_open": {
+      "file": "haybale_open.glb",
+      "category": "prop",
+      "mass_kg": 280.0,
+      "anchor_kg": 0.0,
+      "size_m": [
+        1.378,
+        1.241,
+        1.208
+      ],
+      "triangles": 8022,
+      "material_slots": [
+        "Hay",
+        "Plastic_Wrap_White"
+      ],
+      "notes": "1.2 m round hay bale with net wrap and loose straw, axis along Y."
+    },
+    "haybale_wrapped": {
+      "file": "haybale_wrapped.glb",
+      "category": "prop",
+      "mass_kg": 700.0,
+      "anchor_kg": 0.0,
+      "size_m": [
+        1.302,
+        1.24,
+        1.183
+      ],
+      "triangles": 5184,
+      "material_slots": [
+        "Plastic_Wrap_White"
+      ],
+      "notes": "1.2 m round silage bale in white stretch film, axis along Y."
+    },
+    "house_gable_bell": {
+      "file": "house_gable_bell.glb",
+      "category": "building",
+      "mass_kg": 60000.0,
+      "anchor_kg": 250000.0,
+      "size_m": [
+        10.87,
+        5.6,
+        15.396
+      ],
+      "triangles": 6760,
+      "material_slots": [
+        "Brick_Red",
+        "Plaster_White",
+        "Wood_Painted_White",
+        "Window_Glass",
+        "Wood_Painted_Green",
+        "Metal_Chrome",
+        "Metal_Painted_Black",
+        "Brick_Dark",
+        "Wood_Painted_Black",
+        "RoofTile_Orange",
+        "Metal_Galvanized",
+        "Wood_Raw"
+      ],
+      "notes": "Terraced canal house module, street facade +X. Party walls exactly at y=+-2.8: place copies 5.6 m apart along Y to build a row. Glass is single-sided facing out; interior has floors and plaster walls."
+    },
+    "house_gable_neck": {
+      "file": "house_gable_neck.glb",
+      "category": "building",
+      "mass_kg": 60000.0,
+      "anchor_kg": 250000.0,
+      "size_m": [
+        10.87,
+        5.6,
+        15.736
+      ],
+      "triangles": 6602,
+      "material_slots": [
+        "Brick_Dark",
+        "Plaster_White",
+        "Wood_Painted_White",
+        "Window_Glass",
+        "Wood_Painted_Black",
+        "Metal_Chrome",
+        "Metal_Painted_Black",
+        "Mortar",
+        "Wood_Painted_Green",
+        "RoofTile_Black",
+        "Metal_Galvanized",
+        "Wood_Raw"
+      ],
+      "notes": "Terraced canal house module, street facade +X. Party walls exactly at y=+-2.8: place copies 5.6 m apart along Y to build a row. Glass is single-sided facing out; interior has floors and plaster walls."
+    },
+    "house_gable_step": {
+      "file": "house_gable_step.glb",
+      "category": "building",
+      "mass_kg": 60000.0,
+      "anchor_kg": 250000.0,
+      "size_m": [
+        10.87,
+        5.6,
+        15.546
+      ],
+      "triangles": 6074,
+      "material_slots": [
+        "Brick_Red",
+        "Plaster_White",
+        "Wood_Painted_White",
+        "Window_Glass",
+        "Wood_Painted_Green",
+        "Metal_Chrome",
+        "Metal_Painted_Black",
+        "Brick_Dark",
+        "Wood_Painted_Black",
+        "RoofTile_Orange",
+        "Metal_Galvanized",
+        "Wood_Raw"
+      ],
+      "notes": "Terraced canal house module, street facade +X. Party walls exactly at y=+-2.8: place copies 5.6 m apart along Y to build a row. Glass is single-sided facing out; interior has floors and plaster walls."
+    },
+    "poplar": {
+      "file": "poplar.glb",
+      "category": "flora",
+      "mass_kg": 3200.0,
+      "anchor_kg": 6000.0,
+      "size_m": [
+        4.837,
+        4.783,
+        21.588
+      ],
+      "triangles": 52326,
+      "material_slots": [
+        "Bark_Poplar",
+        "Foliage_Poplar"
+      ],
+      "notes": "Lombardy poplar, 20 m columnar crown of upright branches and leaf blades. Leaves single-sided (Two Sided). COLOR_0: R leaf tint, G leaf mask, B wind weight."
+    },
+    "shed_garden": {
+      "file": "shed_garden.glb",
+      "category": "building",
+      "mass_kg": 650.0,
+      "anchor_kg": 400.0,
+      "size_m": [
+        2.809,
+        2.349,
+        2.495
+      ],
+      "triangles": 1510,
+      "material_slots": [
+        "Wood_Painted_Black",
+        "Wood_Raw",
+        "Wood_Painted_White",
+        "Wood_Painted_Green",
+        "Metal_Galvanized",
+        "Window_Glass",
+        "Wood_Weathered",
+        "Rubber_Black"
+      ],
+      "notes": "Black weatherboarded garden shed, door +X, felt roof (Rubber_Black stands in for roofing felt)."
+    },
+    "tulip_a": {
+      "file": "tulip_a.glb",
+      "category": "flora",
+      "mass_kg": 0.05,
+      "anchor_kg": 0.4,
+      "size_m": [
+        0.325,
+        0.113,
+        0.46
+      ],
+      "triangles": 1707,
+      "material_slots": [
+        "Tulip_Stem",
+        "Tulip_Petal",
+        "Leaf_Green"
+      ],
+      "notes": "Instanced field flower. Petals/leaves single-sided: Two Sided materials. COLOR_0: R petal base->tip, G inner tepal flag, B wind weight (0 ground, 1 top). Petal color is set per instance in Unreal."
+    },
+    "tulip_b": {
+      "file": "tulip_b.glb",
+      "category": "flora",
+      "mass_kg": 0.05,
+      "anchor_kg": 0.4,
+      "size_m": [
+        0.264,
+        0.196,
+        0.388
+      ],
+      "triangles": 1851,
+      "material_slots": [
+        "Tulip_Stem",
+        "Tulip_Petal",
+        "Leaf_Green"
+      ],
+      "notes": "Instanced field flower. Petals/leaves single-sided: Two Sided materials. COLOR_0: R petal base->tip, G inner tepal flag, B wind weight (0 ground, 1 top). Petal color is set per instance in Unreal."
+    },
+    "tulip_c": {
+      "file": "tulip_c.glb",
+      "category": "flora",
+      "mass_kg": 0.05,
+      "anchor_kg": 0.4,
+      "size_m": [
+        0.104,
+        0.354,
+        0.49
+      ],
+      "triangles": 1851,
+      "material_slots": [
+        "Tulip_Stem",
+        "Tulip_Petal",
+        "Leaf_Green"
+      ],
+      "notes": "Instanced field flower. Petals/leaves single-sided: Two Sided materials. COLOR_0: R petal base->tip, G inner tepal flag, B wind weight (0 ground, 1 top). Petal color is set per instance in Unreal."
+    },
+    "willow_pollard": {
+      "file": "willow_pollard.glb",
+      "category": "flora",
+      "mass_kg": 900.0,
+      "anchor_kg": 3000.0,
+      "size_m": [
+        4.538,
+        4.353,
+        4.968
+      ],
+      "triangles": 35282,
+      "material_slots": [
+        "Bark_Willow",
+        "Foliage_Willow"
+      ],
+      "notes": "Knotwilg: gnarled 2.4 m trunk, knobby head, crown of rods with leaf blades. Leaves single-sided (Two Sided). COLOR_0: R leaf tint, G leaf mask, B wind weight."
+    },
+    "windmill": {
+      "file": "windmill.glb",
+      "category": "building",
+      "mass_kg": 150000.0,
+      "anchor_kg": 2000000.0,
+      "size_m": [
+        14.048,
+        13.673,
+        23.945
+      ],
+      "triangles": 4094,
+      "material_slots": [
+        "Brick_Red",
+        "Plaster_White",
+        "Wood_Painted_White",
+        "Wood_Painted_Green",
+        "Metal_Painted_Black",
+        "Brick_Dark",
+        "Window_Glass",
+        "Wood_Weathered",
+        "Thatch"
+      ],
+      "notes": "Octagonal thatched stage mill. Origin on the tower axis. Attach windmill_sails at attach_point_m, pitched up by attach_pitch_deg.",
+      "attach_point_m": [
+        3.5213,
+        0.0,
+        21.7606
+      ],
+      "attach_pitch_deg": 8.0
+    },
+    "windmill_sails": {
+      "file": "windmill_sails.glb",
+      "category": "prop",
+      "mass_kg": 4500.0,
+      "anchor_kg": 0.0,
+      "size_m": [
+        1.391,
+        28.0,
+        28.0
+      ],
+      "triangles": 3968,
+      "material_slots": [
+        "Metal_Painted_Black",
+        "Wood_Painted_White",
+        "Wood_Painted_Green",
+        "Sail_Canvas"
+      ],
+      "notes": "Sail rotor, 28 m span. Pivot at the hub center, axis +X. Dutch mills turn counterclockwise seen from the front (from +X); the lattice trails accordingly."
+    }
+  }
+}
