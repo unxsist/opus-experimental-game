@@ -48,7 +48,14 @@ void AStormEnvironment::BeginPlay()
 	Spawned.Add(Sun);
 
 	// Atmosphere, sky light, clouds, fog
-	Spawned.Add(World->SpawnActor<ASkyAtmosphere>(ASkyAtmosphere::StaticClass(), FTransform::Identity, Params));
+	ASkyAtmosphere* Atmosphere = World->SpawnActor<ASkyAtmosphere>(ASkyAtmosphere::StaticClass(), FTransform::Identity, Params);
+	if (USkyAtmosphereComponent* Atmo = Atmosphere->FindComponentByClass<USkyAtmosphereComponent>())
+	{
+		// The planet beyond the land reads as distant polder, not a dark band.
+		Atmo->SetGroundAlbedo(FColor(46, 58, 34));
+		Atmo->SetMieScatteringScale(0.012f);
+	}
+	Spawned.Add(Atmosphere);
 
 	ASkyLight* Sky = World->SpawnActor<ASkyLight>(ASkyLight::StaticClass(), FTransform::Identity, Params);
 	if (USkyLightComponent* SkyLight = Sky->GetLightComponent())

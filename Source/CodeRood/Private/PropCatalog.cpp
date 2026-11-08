@@ -43,7 +43,7 @@ namespace
 		Add(TEXT("garden_set"), { Ph(TEXT("outdoor_table_chair_set_01")) }, 25.0f, 0, FVector(1.5, 1.5, 0.8), FLinearColor(0.6f, 0.6f, 0.6f));
 		Add(TEXT("bench"), { Ph(TEXT("painted_wooden_bench")) }, 30.0f, 0, FVector(1.6, 0.5, 0.8), FLinearColor(0.2f, 0.35f, 0.2f));
 		Add(TEXT("picnic_table"), { Ph(TEXT("wooden_picnic_table")) }, 45.0f, 0, FVector(1.8, 1.6, 0.8), FLinearColor(0.5f, 0.35f, 0.2f));
-		Add(TEXT("barrels"), { Ph(TEXT("wooden_barrels_01")) }, 60.0f, 0, FVector(1.2, 0.8, 0.9), FLinearColor(0.4f, 0.25f, 0.15f));
+		Add(TEXT("barrels"), { Ph(TEXT("wooden_barrels_01")) }, 60.0f, 0, FVector(0.74, 0.74, 0.92), FLinearColor(0.4f, 0.25f, 0.15f));
 		// Dutch kit (Blender scripts)
 		Add(TEXT("bike"), { Kit(TEXT("bike_omafiets")), Kit(TEXT("bike_omafiets_b")) }, 18.0f, 0, FVector(1.85, 0.12, 1.05), FLinearColor(0.03f, 0.03f, 0.035f));
 		Add(TEXT("bike_b"), { Kit(TEXT("bike_omafiets_b")), Kit(TEXT("bike_omafiets")) }, 18.0f, 0, FVector(1.85, 0.12, 1.05), FLinearColor(0.35f, 0.05f, 0.05f));
@@ -55,8 +55,8 @@ namespace
 		Add(TEXT("cow"), { Kit(TEXT("cow_holstein")) }, 650.0f, 0, FVector(2.3, 0.8, 1.45), FLinearColor(0.08f, 0.07f, 0.07f));
 		Add(TEXT("car"), { Ph(TEXT("covered_car")) }, 1300.0f, 0, FVector(4.4, 1.8, 1.45), FLinearColor(0.2f, 0.25f, 0.35f));
 		Add(TEXT("street_lamp"), { Ph(TEXT("street_lamp_01")) }, 120.0f, 400.0f, FVector(0.3, 0.3, 5.0), FLinearColor(0.2f, 0.2f, 0.2f), false, true);
-		Add(TEXT("willow"), { Kit(TEXT("willow_pollard")), Ph(TEXT("tree_small_02")) }, 800.0f, 2500.0f, FVector(0.6, 0.6, 4.0), FLinearColor(0.2f, 0.25f, 0.12f), false, true);
-		Add(TEXT("poplar"), { Kit(TEXT("poplar")), Ph(TEXT("tree_small_02")) }, 2000.0f, 3500.0f, FVector(1.2, 1.2, 18.0), FLinearColor(0.12f, 0.2f, 0.07f), false, true);
+		Add(TEXT("willow"), { Kit(TEXT("willow_pollard")) }, 800.0f, 2500.0f, FVector(0.6, 0.6, 4.0), FLinearColor(0.2f, 0.25f, 0.12f), false, true);
+		Add(TEXT("poplar"), { Kit(TEXT("poplar")) }, 2000.0f, 3500.0f, FVector(1.2, 1.2, 18.0), FLinearColor(0.12f, 0.2f, 0.07f), false, true);
 		Add(TEXT("boat"), { Ph(TEXT("dutch_ship_medium")) }, 8000.0f, 0, FVector(10.0, 3.0, 4.0), FLinearColor(0.3f, 0.2f, 0.12f));
 		Add(TEXT("greenhouse"), { Kit(TEXT("greenhouse_module")) }, 9000.0f, 4000.0f, FVector(8.0, 4.0, 5.5), FLinearColor(0.7f, 0.8f, 0.8f));
 		Add(TEXT("barn"), { Kit(TEXT("farmhouse")) }, 28000.0f, 0, FVector(25.0, 12.0, 9.0), FLinearColor(0.32f, 0.12f, 0.08f));
@@ -118,6 +118,7 @@ FResolvedProp PropCatalog::Resolve(FName Kind, UObject* MaterialOuter)
 	{
 		if (UStaticMesh* Mesh = LoadMesh(Path))
 		{
+			Mesh->AddToRoot();
 			R.Mesh = Mesh;
 			Cache.Add(Kind, R);
 			return R;
