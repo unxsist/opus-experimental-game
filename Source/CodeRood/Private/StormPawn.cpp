@@ -119,7 +119,7 @@ float AStormPawn::GetLiftLimitKg() const
 float AStormPawn::TargetCoreRadius() const
 {
 	const UStormSettings& S = UStormSettings::Get();
-	return S.BaseCoreRadius * FMath::Pow(1.0f + AbsorbedKg / FMath::Max(S.CoreRadiusMassScaleKg, 0.01f), 1.0f / 3.0f);
+	return S.BaseCoreRadius * FMath::Pow(1.0f + AbsorbedKg / FMath::Max(S.CoreRadiusMassScaleKg, 0.01f), S.CoreRadiusExponent);
 }
 
 float AStormPawn::GetFunnelHeight() const

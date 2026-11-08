@@ -32,9 +32,13 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Growth")
 	float BaseCoreRadius = 150.0f;
 
-	/** Core radius grows with cube root of (1 + absorbed / scale). */
+	/** Core radius = BaseCoreRadius * (1 + absorbed / scale) ^ CoreRadiusExponent. */
 	UPROPERTY(Config, EditAnywhere, Category = "Growth")
 	float CoreRadiusMassScaleKg = 20.0f;
+
+	/** Below 1/3 the swept area grows slower than the mass, so big storms must roam for food. */
+	UPROPERTY(Config, EditAnywhere, Category = "Growth")
+	float CoreRadiusExponent = 0.28f;
 
 	/** Absorbed mass at which each warning tier starts: Geel, Oranje, Rood, Windkracht 12. */
 	UPROPERTY(Config, EditAnywhere, Category = "Growth")
