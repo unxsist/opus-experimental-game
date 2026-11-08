@@ -17,6 +17,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Kismet/GameplayStatics.h"
 #include "StormPawn.h"
+#include "StormLightning.h"
 #include "Materials/MaterialInterface.h"
 
 AStormEnvironment::AStormEnvironment()
@@ -86,6 +87,11 @@ void AStormEnvironment::BeginPlay()
 		CloudComp->SetLayerHeight(6.0f);
 	}
 	Spawned.Add(Clouds);
+
+	AStormLightning* Lightning = World->SpawnActorDeferred<AStormLightning>(AStormLightning::StaticClass(), FTransform::Identity, this);
+	Lightning->CloudMaterial = CloudMaterial;
+	Lightning->FinishSpawning(FTransform::Identity);
+	Spawned.Add(Lightning);
 
 	AExponentialHeightFog* Fog = World->SpawnActor<AExponentialHeightFog>(AExponentialHeightFog::StaticClass(), FTransform::Identity, Params);
 	if (UExponentialHeightFogComponent* FogComp = Fog->GetComponent())

@@ -332,6 +332,21 @@ def build_water(water_n, mpc):
     return g.finish()
 
 
+def build_bolt():
+    """Lightning bolt: unlit, additive, very bright. Brightness driven per strike."""
+    g = Graph(MAT, "M_Bolt", blend_mode=unreal.BlendMode.BLEND_ADDITIVE, shading_model=unreal.MaterialShadingModel.MSM_UNLIT, two_sided=True)
+    col = g.vector("Color", (0.75, 0.82, 1.0, 1))
+    glow = g.scalar("Brightness", 0.0)
+    uv = g.node(unreal.MaterialExpressionTextureCoordinate)
+    core = g.custom("float v = abs(UV.y * 2.0 - 1.0); return pow(saturate(1.0 - v), 2.5) * B;", ["UV", "B"],
+                    unreal.CustomMaterialOutputType.CMOT_FLOAT1, "BoltCore")
+    g.link(uv, "", core, "UV"); g.link(glow, "", core, "B")
+    em = g.node(unreal.MaterialExpressionMultiply)
+    g.link(col, "", em, "A"); g.link(core, "", em, "B")
+    g.out(em, "", MP.MP_EMISSIVE_COLOR)
+    return g.finish()
+
+
 def build_glass():
     g = Graph(MAT, "M_Glass", blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, two_sided=True,
               translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING,
@@ -458,6 +473,7 @@ def main():
         "funnel": build_funnel(gen["noise"]),
         "water": build_water(gen["water_n"], mpc),
         "glass": build_glass(),
+        "bolt": build_bolt(),
     }
     build_instances(m, tex)
     build_clouds()
