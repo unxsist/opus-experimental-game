@@ -35,8 +35,15 @@ public:
 	UPROPERTY(EditAnywhere, Category = "Environment")
 	float GroundSizeMeters = 4000.0f;
 
+	virtual void Tick(float DeltaTime) override;
+
 protected:
 	virtual void BeginPlay() override;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UMaterialInstanceDynamic> CloudMaterial;
+
+	float StormCloud = 0.0f;
 
 private:
 	UPROPERTY(Transient)

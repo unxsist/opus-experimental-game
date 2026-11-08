@@ -14,10 +14,11 @@ void UStormFunnelComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
+	// A dust devil is a tall, twisting column of dust; a tornado adds the condensation funnel and wall cloud.
 	//        name              material                 rBot   rTop   prof  height base    sway  bulge  condensation
+	AddLayer(TEXT("DustColumn"), TEXT("MI_Funnel_Sheath"),   0.85f, 2.40f, 1.4f, 1.00f, 0.00f,  1.0f, 0.15f, 0.0f);
 	AddLayer(TEXT("Core"),      TEXT("MI_Funnel_Core"),      0.30f, 1.70f, 2.4f, 1.00f, 0.00f,  1.0f, 0.0f,  1.0f);
-	AddLayer(TEXT("Sheath"),    TEXT("MI_Funnel_Sheath"),    1.10f, 1.60f, 1.0f, 0.45f, 0.00f,  0.6f, 0.5f,  0.4f);
-	AddLayer(TEXT("Dust"),      TEXT("MI_Funnel_Dust"),      1.30f, 3.20f, 0.6f, 0.10f, -0.01f, 0.2f, 0.0f,  0.0f);
+	AddLayer(TEXT("Dust"),      TEXT("MI_Funnel_Dust"),      1.10f, 3.40f, 0.6f, 0.08f, -0.01f, 0.25f, 0.0f, 0.0f);
 	AddLayer(TEXT("WallCloud"), TEXT("MI_Funnel_WallCloud"), 2.20f, 7.50f, 0.5f, 0.12f, 0.93f,  0.4f, -0.6f, 1.0f);
 
 	for (FFunnelLayer& Layer : Layers)

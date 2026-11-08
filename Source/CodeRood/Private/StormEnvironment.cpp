@@ -15,11 +15,13 @@
 #include "Engine/World.h"
 #include "Misc/CommandLine.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Kismet/GameplayStatics.h"
+#include "StormPawn.h"
 #include "Materials/MaterialInterface.h"
 
 AStormEnvironment::AStormEnvironment()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
 	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
 }
 
@@ -63,7 +65,8 @@ void AStormEnvironment::BeginPlay()
 	{
 		if (UMaterialInterface* CloudMat = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Generated/Materials/MI_Clouds.MI_Clouds")))
 		{
-			CloudComp->SetMaterial(CloudMat);
+			CloudMaterial = UMaterialInstanceDynamic::Create(CloudMat, this);
+			CloudComp->SetMaterial(CloudMaterial);
 		}
 		// Low, heavy Dutch cloud deck.
 		CloudComp->SetLayerBottomAltitude(1.2f);
@@ -131,4 +134,19 @@ void AStormEnvironment::BeginPlay()
 		Ground->GetStaticMeshComponent()->SetCollisionObjectType(ECC_WorldStatic);
 		Spawned.Add(Ground);
 	}
+}
+
+void AStormEnvironment::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	// The sky follows the storm: fair cumulus for a dust devil, a heavy storm deck at Code Rood.
+	const AStormPawn* Storm = Cast<AStormPawn>(UGameplayStatics::GetPlayerPawn(this, 0));
+	if (!Storm || !CloudMaterial)
+	{
+		return;
+	}
+	const float Target = FMath::Clamp(Storm->GetCondensation() * 0.8f + Storm->GetTier() * 0.05f, 0.0f, 1.0f);
+	StormCloud = FMath::FInterpTo(StormCloud, Target, DeltaTime, 0.3f);
+	CloudMaterial->SetScalarParameterValue(TEXT("StormClouds"), StormCloud);
+	CloudMaterial->SetScalarParameterValue(TEXT("Cloud_GlobalCoverage"), FMath::Lerp(0.62f, 0.85f, StormCloud));
 }

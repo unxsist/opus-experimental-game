@@ -63,6 +63,12 @@ void AStormPawn::BeginPlay()
 {
 	Super::BeginPlay();
 
+	float StartMass = 0.0f;
+	if (FParse::Value(FCommandLine::Get(), TEXT("startmass="), StartMass) && StartMass > 0.0f)
+	{
+		AbsorbedKg = StartMass;
+		UpdateTier();
+	}
 	DisplayCoreRadius = TargetCoreRadius();
 	StormMPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_Storm.MPC_Storm"));
 
@@ -98,7 +104,7 @@ float AStormPawn::TargetCoreRadius() const
 float AStormPawn::GetFunnelHeight() const
 {
 	// A dust devil is short; a grown tornado reaches the cloud base.
-	return FMath::Max(900.0f, DisplayCoreRadius * FMath::Lerp(6.0f, 9.0f, GetCondensation()));
+	return FMath::Max(2400.0f, DisplayCoreRadius * FMath::Lerp(9.0f, 10.0f, GetCondensation()));
 }
 
 float AStormPawn::GetCondensation() const

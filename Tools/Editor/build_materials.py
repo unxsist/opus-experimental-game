@@ -404,7 +404,7 @@ def build_instances(m, tex):
         return make_instance(ground, MI, f"MI_Ground_{name}", scalars={"TileMeters": meters, "MacroStrength": macro},
                              vectors={"Tint": tint}, textures={"BaseColor": t["base"], "Normal": t["normal"], "ARM": t["arm"]})
 
-    ground_mi("Grass", "leafy_grass", 2.5, (0.85, 0.95, 0.7, 1))
+    ground_mi("Grass", "leafy_grass", 2.5, (0.55, 0.78, 0.42, 1), 0.3)
     ground_mi("Soil", "farm_soil", 2.0)
     ground_mi("Gravel", "gravel_road", 3.0)
     ground_mi("Klinker", "brick_pavement", 2.0)
@@ -416,10 +416,10 @@ def build_instances(m, tex):
     make_instance(funnel, MI, "MI_Funnel_Core", vectors={"Params": (0.55, 0.30, 0.28, 3.0), "Fade": (0.03, 0.80, 0.55, 0),
                                                           "ColorBottom": (0.22, 0.20, 0.17, 1), "ColorTop": (0.34, 0.35, 0.37, 1)},
                   scalars={"Opacity": 0.95, "Emissive": 0.08})
-    make_instance(funnel, MI, "MI_Funnel_Sheath", vectors={"Params": (0.40, 0.45, 0.42, 2.0), "Fade": (0.02, 0.70, 0.25, 0),
-                                                            "ColorBottom": (0.30, 0.24, 0.17, 1), "ColorTop": (0.30, 0.29, 0.28, 1)},
-                  scalars={"Opacity": 0.55, "Emissive": 0.06})
-    make_instance(funnel, MI, "MI_Funnel_Dust", vectors={"Params": (0.30, 0.55, 0.38, 4.0), "Fade": (0.0, 0.35, 0.35, 0),
+    make_instance(funnel, MI, "MI_Funnel_Sheath", vectors={"Params": (0.45, 0.55, 0.22, 2.0), "Fade": (0.02, 0.62, 0.45, 0),
+                                                            "ColorBottom": (0.27, 0.20, 0.13, 1), "ColorTop": (0.36, 0.32, 0.27, 1)},
+                  scalars={"Opacity": 0.85, "Emissive": 0.05})
+    make_instance(funnel, MI, "MI_Funnel_Dust", vectors={"Params": (0.30, 0.55, 0.25, 4.0), "Fade": (0.0, 0.35, 0.5, 0),
                                                           "ColorBottom": (0.36, 0.29, 0.20, 1), "ColorTop": (0.40, 0.35, 0.28, 1)},
                   scalars={"Opacity": 0.7, "Emissive": 0.05})
     make_instance(funnel, MI, "MI_Funnel_WallCloud", vectors={"Params": (0.06, 0.02, 0.25, 2.0), "Fade": (0.25, 0.75, 0.75, 0),
@@ -438,7 +438,7 @@ def build_clouds():
     vnames = [str(n) for n in MEL.get_vector_parameter_names(parent)]
     log(f"cloud scalar params: {names}")
     log(f"cloud vector params: {vnames}")
-    return make_instance(parent, MAT, "MI_Clouds")
+    return make_instance(parent, MAT, "MI_Clouds", scalars={"Cloud_GlobalCoverage": 0.62, "Cloud_GlobalDensity": 1.2})
 
 
 def main():
