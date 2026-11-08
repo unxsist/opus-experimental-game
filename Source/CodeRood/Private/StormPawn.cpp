@@ -674,8 +674,9 @@ void AStormPawn::TickAutopilot(float DeltaTime)
 		const FString Path = FPaths::ProjectSavedDir() / TEXT("Autopilot") / TEXT("frames") / FString::Printf(TEXT("f_%05d.png"), CaptureFrame++);
 		FScreenshotRequest::RequestScreenshot(Path, /*bShowUI=*/ true, /*bAddFilenameSuffix=*/ false);
 	}
-	else if (AutopilotTime >= NextScreenshotTime)
+	else if (AutopilotTime >= NextScreenshotTime && FParse::Param(FCommandLine::Get(), TEXT("shots")))
 	{
+		// Screenshots stall a frame for ~80 ms, so perf runs only take them on request.
 		NextScreenshotTime += 10.0f;
 		const FString Path = FPaths::ProjectSavedDir() / TEXT("Autopilot") / FString::Printf(TEXT("shot_%02d.png"), ScreenshotIndex++);
 		FScreenshotRequest::RequestScreenshot(Path, /*bShowUI=*/ true, /*bAddFilenameSuffix=*/ false);
