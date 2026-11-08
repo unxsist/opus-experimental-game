@@ -554,6 +554,7 @@ void AStormPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 		Input->BindAction(MoveAction, ETriggerEvent::Completed, this, &AStormPawn::OnMoveReleased);
 		Input->BindAction(LookAction, ETriggerEvent::Triggered, this, &AStormPawn::OnLook);
 		Input->BindAction(ThrowAction, ETriggerEvent::Triggered, this, &AStormPawn::OnThrow);
+		Input->BindAction(ThrowAction, ETriggerEvent::Started, this, &AStormPawn::OnThrowStarted);
 		Input->BindAction(BoostAction, ETriggerEvent::Triggered, this, &AStormPawn::OnBoost);
 		Input->BindAction(BoostAction, ETriggerEvent::Completed, this, &AStormPawn::OnBoostReleased);
 		Input->BindAction(QuitAction, ETriggerEvent::Started, this, &AStormPawn::OnQuit);
@@ -586,14 +587,18 @@ void AStormPawn::OnLook(const FInputActionValue& Value)
 
 void AStormPawn::OnThrow(const FInputActionValue& Value)
 {
-	if (IsRunOver())
-	{
-		RestartRun();
-		return;
-	}
 	if (!bDissipating)
 	{
 		ThrowDebris();
+	}
+}
+
+void AStormPawn::OnThrowStarted(const FInputActionValue& Value)
+{
+	// A fresh click, a moment after the results appear, starts a new storm (a held button doesn't skip them).
+	if (IsRunOver() && DissipateTime > DissipateDuration + 1.5f)
+	{
+		RestartRun();
 	}
 }
 

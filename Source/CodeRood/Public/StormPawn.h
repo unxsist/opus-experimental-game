@@ -83,6 +83,7 @@ private:
 	void OnMoveReleased(const FInputActionValue& Value);
 	void OnLook(const FInputActionValue& Value);
 	void OnThrow(const FInputActionValue& Value);
+	void OnThrowStarted(const FInputActionValue& Value);
 	void OnBoost(const FInputActionValue& Value);
 	void OnBoostReleased(const FInputActionValue& Value);
 	void OnToggleDebug(const FInputActionValue& Value);
