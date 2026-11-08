@@ -18,8 +18,8 @@ namespace StormHud
 	constexpr float PanelRadius = 14.0f;
 	constexpr float PanelBlur = 10.0f;            // backdrop blur behind panels; 0 turns it off
 
-	constexpr float CardWidth = 420.0f;
-	constexpr float CardHeight = 178.0f;
+	constexpr float CardWidth = 440.0f;
+	constexpr float CardHeight = 200.0f;
 	constexpr float CardStrip = 6.0f;
 	constexpr float CardPadLeft = 30.0f;
 	constexpr float CardPadRight = 26.0f;
@@ -52,7 +52,7 @@ namespace StormHud
 		return Color;
 	}
 
-	FLinearColor PanelFill() { return Srgb(0x0A0E14, 0.64f); }
+	FLinearColor PanelFill() { return Srgb(0x0A0E14, 0.78f); }
 
 	struct FTierStyle
 	{
@@ -178,6 +178,7 @@ namespace StormHud
 			{
 				return;
 			}
+			Radius = FMath::Min(Radius, 0.5f * FMath::Min(Size.X, Size.Y));
 			Brush.OutlineSettings.CornerRadii = FVector4(Radius, Radius, Radius, Radius);
 			Brush.OutlineSettings.RoundingType = ESlateBrushRoundingType::FixedRadius;
 			Brush.OutlineSettings.Color = bOutline ? Outline : FLinearColor::Transparent;
@@ -293,18 +294,20 @@ void SStormHud::Construct(const FArguments& InArgs)
 {
 	SetVisibility(EVisibility::HitTestInvisible);
 
-	KickerFont = Font("Bold", 10, 260);
-	PrefixFont = Font("Light", 28, 20);
-	WordFont = Font("Black", 28, 20);
+	// Tracking is in 1/1000 of the point size and Slate truncates it to whole pixels, so these values
+	// are picked to land on whole pixels at both 1080p and 1440p.
+	KickerFont = Font("Bold", 10, 300);
+	PrefixFont = Font("Light", 32, 32);
+	WordFont = Font("Black", 32, 32);
 	NumberFont = Font("Light", 30, 0);
-	UnitFont = Font("Medium", 15, 20);
-	FooterFont = Font("Bold", 10, 160);
-	FooterStrongFont = Font("Black", 10, 160);
-	TagFont = Font("Black", 11, 220);
+	UnitFont = Font("Medium", 15, 0);
+	FooterFont = Font("Bold", 10, 150);
+	FooterStrongFont = Font("Black", 10, 150);
+	TagFont = Font("Black", 11, 280);
 	BannerPrefixFont = Font("Light", 64, 24);
 	BannerWordFont = Font("Black", 64, 24);
-	BannerSubFont = Font("Regular", 19, 10);
-	CaptionFont = Font("Bold", 9, 260);
+	BannerSubFont = Font("Regular", 19, 0);
+	CaptionFont = Font("Bold", 9, 340);
 
 	PreviousAccent = Style(0).Line;
 	FlashColor = Style(0).Accent;
@@ -338,6 +341,7 @@ void SStormHud::Tick(const FGeometry& AllottedGeometry, const double InCurrentTi
 void SStormHud::Advance(float DeltaTime)
 {
 	HudTime += DeltaTime;
+	StormTime += DeltaTime;
 	SinceTierChange += DeltaTime;
 	SinceTierUp += DeltaTime;
 	FlashTime += DeltaTime;
@@ -391,6 +395,7 @@ void SStormHud::Advance(float DeltaTime)
 	{
 		// First sight of this storm: show it as it is, no catch-up animation.
 		bHasStorm = true;
+		StormTime = 0.0f;
 		Tier = NewTier;
 		DisplayMassKg = MassKg;
 		DisplayProgress = Progress;
@@ -402,7 +407,7 @@ void SStormHud::Advance(float DeltaTime)
 	{
 		OnTierChanged(NewTier);
 	}
-	if (AnnouncedTier < 0 && HudTime >= IntroBannerDelay)
+	if (AnnouncedTier < 0 && StormTime >= IntroBannerDelay)
 	{
 		AnnouncedTier = Tier;
 		StartBanner(Tier);
@@ -538,7 +543,7 @@ void SStormHud::PaintPanel(FPainter& P, const FVector2f& Pos, const FVector2f& S
 
 void SStormHud::PaintCard(FPainter& P, const FVector2f& Screen) const
 {
-	const float A = EaseOutCubic(Phase(HudTime, 0.35f, 0.7f));
+	const float A = EaseOutCubic(Phase(StormTime, 0.35f, 0.7f));
 	if (A <= 0.0f)
 	{
 		return;
@@ -560,7 +565,7 @@ void SStormHud::PaintCard(FPainter& P, const FVector2f& Screen) const
 	const float Right = Pos.X + CardWidth - CardPadRight;
 
 	// Kicker row, with a live dot.
-	const float KickerBase = Pos.Y + 22.0f + CapHeight(10.0f);
+	const float KickerBase = Pos.Y + 24.0f + CapHeight(10.0f);
 	constexpr float Dot = 7.0f;
 	const float DotY = KickerBase - CapHeight(10.0f) * 0.5f - Dot * 0.5f;
 	const float Beat = FMath::Fmod(HudTime, 1.6f) / 1.6f;
@@ -573,20 +578,20 @@ void SStormHud::PaintCard(FPainter& P, const FVector2f& Screen) const
 
 	// Code name: light prefix, heavy word in the code's color. A new name rises into place.
 	const float NameIn = EaseOutCubic(Phase(SinceTierChange, 0.0f, 0.45f));
-	const float NameBase = KickerBase + 14.0f + CapHeight(28.0f);
+	const float NameBase = KickerBase + 16.0f + CapHeight(32.0f);
 	float NameX = X;
 	if (*Now.Prefix)
 	{
 		const FRun Prefix = P.Shape(Now.Prefix, PrefixFont);
 		P.Text(Prefix, NameX, NameBase + 8.0f * (1.0f - NameIn), White(0.92f * A * NameIn));
-		NameX += Prefix.Width + 28.0f * (96.0f / 72.0f) * 0.28f;
+		NameX += Prefix.Width + 32.0f * (96.0f / 72.0f) * 0.26f;
 	}
 	P.Text(P.Shape(Now.Word, WordFont), NameX, NameBase + 8.0f * (1.0f - NameIn), WithAlpha(Now.Text, A * NameIn));
 
 	// Carried mass.
 	FString Number, Unit;
 	FormatMass(DisplayMassKg, Number, Unit);
-	const float MassBase = NameBase + 18.0f + CapHeight(30.0f);
+	const float MassBase = NameBase + 22.0f + CapHeight(30.0f);
 	const FRun Digits = P.Shape(Number, NumberFont);
 	P.Text(Digits, X - 1.0f, MassBase, White(0.97f * A));
 	P.Text(P.Shape(Unit, UnitFont), X - 1.0f + Digits.Width + 7.0f, MassBase, White(0.6f * A));
@@ -595,7 +600,7 @@ void SStormHud::PaintCard(FPainter& P, const FVector2f& Screen) const
 
 	// Progress to the next code, in the next code's color.
 	constexpr float BarHeight = 5.0f;
-	const float BarY = MassBase + 15.0f;
+	const float BarY = MassBase + 18.0f;
 	const float BarWidth = Right - X;
 	const FLinearColor BarColor = Tier < 3 ? Style(Tier + 1).Line : Now.Line;
 	P.Box(FVector2f(X, BarY), FVector2f(BarWidth, BarHeight), White(0.10f * A), 0.5f * BarHeight);
@@ -616,7 +621,7 @@ void SStormHud::PaintCard(FPainter& P, const FVector2f& Screen) const
 	}
 
 	// Footer: how far it is to the next code. Code Rood keeps quiet about what lies beyond it.
-	const float FootBase = BarY + BarHeight + 12.0f + CapHeight(10.0f);
+	const float FootBase = BarY + BarHeight + 15.0f + CapHeight(10.0f);
 	if (Tier < 3)
 	{
 		FString RemainNumber, RemainUnit;
@@ -636,7 +641,7 @@ void SStormHud::PaintCard(FPainter& P, const FVector2f& Screen) const
 
 void SStormHud::PaintReadout(FPainter& P, const FVector2f& Screen) const
 {
-	const float A = EaseOutCubic(Phase(HudTime, 0.5f, 0.7f));
+	const float A = EaseOutCubic(Phase(StormTime, 0.5f, 0.7f));
 	if (A <= 0.0f)
 	{
 		return;

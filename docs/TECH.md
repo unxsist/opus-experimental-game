@@ -65,3 +65,12 @@ Past projects shipped stutter and ugliness that stills hid. Every milestone:
   profiler output. Reviewed critically against reference footage.
 - Automation tests (C++ specs) for the storm model and tier transitions.
 - A packaged Development build that can be played.
+
+## HUD and storm audio
+
+- **HUD**: `AStormHUD` adds `SStormHud`, a custom-painted Slate widget, to the game viewport (no
+  UMG, no assets). Layout is in Slate units on a 1920x1080 reference and scales through the
+  engine's DPI curve. `showhud` hides it; F1 toggles the developer debug line.
+- **Wind**: `UStormWindSynth` (a `USynthComponent` on the pawn) renders the storm's roar live from
+  `StormWindDsp.h`, plain C++ with no engine dependencies, so it can be rendered and measured
+  offline. The pawn sets intensity, speed and size each tick; captures and throws trigger whooshes.

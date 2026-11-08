@@ -61,6 +61,7 @@ private:
 
 	// Animation clocks (seconds).
 	float HudTime = 0.0f;
+	float StormTime = 0.0f;        // since this storm was first seen; drives the intro
 	float SinceTierChange = 100.0f;
 	float SinceTierUp = 100.0f;
 	FLinearColor PreviousAccent;
