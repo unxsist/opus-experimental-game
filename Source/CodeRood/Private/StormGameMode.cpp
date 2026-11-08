@@ -1,6 +1,7 @@
 #include "StormGameMode.h"
 
 #include "EngineUtils.h"
+#include "Engine/Engine.h"
 #include "Bollenstreek.h"
 #include "GreyboxField.h"
 #include "Misc/CommandLine.h"
@@ -17,6 +18,10 @@ AStormGameMode::AStormGameMode()
 void AStormGameMode::StartPlay()
 {
 	UWorld* World = GetWorld();
+	if (GEngine && !FParse::Param(FCommandLine::Get(), TEXT("screenmessages")))
+	{
+		GEngine->bEnableOnScreenDebugMessages = false;
+	}
 
 	if (!TActorIterator<AStormEnvironment>(World))
 	{

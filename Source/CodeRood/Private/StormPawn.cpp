@@ -76,6 +76,7 @@ void AStormPawn::BeginPlay()
 		TEXT("Sjaak"), TEXT("Dirkje"), TEXT("Harm"), TEXT("Fenna"), TEXT("Wim"), TEXT("Toos"), TEXT("Ria"), TEXT("Klaas"), TEXT("Annie") };
 	RunStats.StormName = FString::Printf(TEXT("Storm %s"), Names[FMath::RandRange(0, UE_ARRAY_COUNT(Names) - 1)]);
 	bInfiniteEnergy = FParse::Param(FCommandLine::Get(), TEXT("noenergy"));
+	bNoFeed = FParse::Param(FCommandLine::Get(), TEXT("nofeed"));
 	FParse::Value(FCommandLine::Get(), TEXT("startenergy="), Energy);
 	LastStatsLocation = GetActorLocation();
 
@@ -192,7 +193,10 @@ void AStormPawn::RecordCapture(FName Kind, float MassKg, int32 Count)
 	RunStats.Taken.FindOrAdd(Kind) += Count;
 	RunStats.DamageEuros += DamageEuros(Kind) * Count;
 	// A storm lives on what it eats: food relative to its size refills it.
-	Energy = FMath::Min(1.0f, Energy + MassKg / (0.45f * AbsorbedKg + 25.0f));
+	if (!bNoFeed)
+	{
+		Energy = FMath::Min(1.0f, Energy + MassKg / (0.45f * AbsorbedKg + 25.0f));
+	}
 }
 
 void AStormPawn::UpdateEnergy(float DeltaTime)
@@ -363,11 +367,38 @@ void AStormPawn::UpdateCamera(float DeltaTime)
 	// Keep the camera itself low above the ground whatever the pitch: looking up from a spring arm
 	// would otherwise swing the camera under the ground.
 	const float Pitch = FRotator::NormalizeAxis(GetControlRotation().Pitch);
-	const float CameraHeight = 600.0f + CameraArm->TargetArmLength * 0.025f;
+	// Rise over buildings and trees that would block the view (never pull in through them).
+	const FVector Target = GetActorLocation() + FVector(0.0f, 0.0f, GetFunnelHeight() * 0.3f);
+	const FVector Back = -FRotator(0.0f, GetControlRotation().Yaw, 0.0f).Vector();
+	const FVector CamGuess = GetActorLocation() + Back * CameraArm->TargetArmLength + FVector(0.0f, 0.0f, 600.0f + CameraArm->TargetArmLength * 0.025f + CameraLift);
+	const float Obstacle = ObstructionHeight(Target, CamGuess);
+	const float WantLift = FMath::Max(0.0f, Obstacle + 500.0f - (600.0f + CameraArm->TargetArmLength * 0.025f));
+	CameraLift = FMath::FInterpTo(CameraLift, WantLift, DeltaTime, WantLift > CameraLift ? 3.0f : 0.6f);
+	const float CameraHeight = 600.0f + CameraArm->TargetArmLength * 0.025f + CameraLift;
 	const float PivotZ = CameraHeight + CameraArm->TargetArmLength * FMath::Sin(FMath::DegreesToRadians(Pitch));
 	CameraArm->SetRelativeLocation(FVector(0.0f, 0.0f, PivotZ));
 	const float Fov = FMath::GetMappedRangeValueClamped(FVector2D(150.0f, 5000.0f), FVector2D(75.0f, 90.0f), DisplayCoreRadius);
 	Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, Fov, DeltaTime, 1.0f));
+}
+
+float AStormPawn::ObstructionHeight(const FVector& From, const FVector& To) const
+{
+	// Tallest standing thing (not flying debris) along the camera's line of sight, as an absolute Z.
+	TArray<FHitResult> Hits;
+	FCollisionObjectQueryParams Objects;
+	Objects.AddObjectTypesToQuery(ECC_PhysicsBody);
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(StormCamera), false, this);
+	GetWorld()->SweepMultiByObjectType(Hits, To, From, FQuat::Identity, Objects, FCollisionShape::MakeSphere(150.0f), Params);
+	float Top = -TNumericLimits<float>::Max();
+	for (const FHitResult& Hit : Hits)
+	{
+		const AStormProp* Prop = Cast<AStormProp>(Hit.GetActor());
+		if (Prop && !Prop->IsAwake() && Prop->MassKg > 200.0f)
+		{
+			Top = FMath::Max(Top, Prop->GetComponentsBoundingBox().Max.Z);
+		}
+	}
+	return Top == -TNumericLimits<float>::Max() ? 0.0f : Top - GetActorLocation().Z;
 }
 
 void AStormPawn::Tick(float DeltaTime)
@@ -623,9 +654,14 @@ void AStormPawn::OnBoostReleased(const FInputActionValue& Value)
 void AStormPawn::OnToggleDebug(const FInputActionValue& Value)
 {
 	bShowDebugText = !bShowDebugText;
-	if (!bShowDebugText && GEngine)
+	if (GEngine)
 	{
-		GEngine->RemoveOnScreenDebugMessage(1000);
+		// Engine on-screen messages are off by default; the debug line brings them back.
+		GEngine->bEnableOnScreenDebugMessages = bShowDebugText;
+		if (!bShowDebugText)
+		{
+			GEngine->RemoveOnScreenDebugMessage(1000);
+		}
 	}
 }
 

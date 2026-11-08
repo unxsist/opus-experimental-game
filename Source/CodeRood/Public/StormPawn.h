@@ -163,6 +163,10 @@ private:
 	float LastThrowTime = -100.0f;
 	float LastBumpTime = -100.0f;
 	float WanderPhase = 0.0f;
+	/** Extra camera height to see over buildings and trees between the camera and the storm. */
+	float CameraLift = 0.0f;
+	float ObstructionHeight(const FVector& From, const FVector& To) const;
+	bool bNoFeed = false;
 	bool bShowDebugText = false;   // F1: the developer readout line
 
 	// Autopilot state

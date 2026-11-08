@@ -43,7 +43,7 @@ void AStormEnvironment::BeginPlay()
 		SunLight->SetDynamicShadowCascades(4);
 		SunLight->SetCastShadows(true);
 		SunLight->bUseTemperature = true;
-		SunLight->Temperature = 4700.0f;
+		SunLight->Temperature = 5100.0f;
 		// Ruisdael light: cloud shadows racing over the polder.
 		SunLight->bCastCloudShadows = true;
 		SunLight->CloudShadowStrength = 0.85f;
