@@ -62,6 +62,7 @@ void AStormPawn::BeginPlay()
 	if (FParse::Value(FCommandLine::Get(), TEXT("autopilot="), AutopilotDuration) && AutopilotDuration > 0.0f)
 	{
 		bAutopilot = true;
+		bCaptureFrames = FParse::Param(FCommandLine::Get(), TEXT("capture"));
 		FrameTimes.Reserve(FMath::CeilToInt(AutopilotDuration * 120.0f));
 		UE_LOG(LogStorm, Display, TEXT("Autopilot engaged for %.0f seconds"), AutopilotDuration);
 	}
@@ -444,7 +445,12 @@ void AStormPawn::TickAutopilot(float DeltaTime)
 		ThrowDebris();
 	}
 
-	if (AutopilotTime >= NextScreenshotTime)
+	if (bCaptureFrames)
+	{
+		const FString Path = FPaths::ProjectSavedDir() / TEXT("Autopilot") / TEXT("frames") / FString::Printf(TEXT("f_%05d.png"), CaptureFrame++);
+		FScreenshotRequest::RequestScreenshot(Path, /*bShowUI=*/ true, /*bAddFilenameSuffix=*/ false);
+	}
+	else if (AutopilotTime >= NextScreenshotTime)
 	{
 		NextScreenshotTime += 10.0f;
 		const FString Path = FPaths::ProjectSavedDir() / TEXT("Autopilot") / FString::Printf(TEXT("shot_%02d.png"), ScreenshotIndex++);

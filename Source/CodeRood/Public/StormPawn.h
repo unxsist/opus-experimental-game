@@ -106,5 +106,7 @@ private:
 	float NextScreenshotTime = 0.0f;
 	float NextAutoThrowTime = 8.0f;
 	int32 ScreenshotIndex = 0;
+	bool bCaptureFrames = false;   // -capture: save every frame (run with -benchmark -fps=30)
+	int32 CaptureFrame = 0;
 	TArray<float> FrameTimes;
 };
