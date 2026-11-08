@@ -59,18 +59,24 @@ def import_generated_textures():
 def build_mpc():
     path = f"{MAT}/MPC_Storm"
     if EAL.does_asset_exist(path):
-        return unreal.load_asset(path)
-    mpc = unreal.AssetToolsHelpers.get_asset_tools().create_asset("MPC_Storm", MAT, unreal.MaterialParameterCollection,
-                                                                  unreal.MaterialParameterCollectionFactoryNew())
-    vec = lambda n, c: unreal.CollectionVectorParameter(parameter_name=n, default_value=unreal.LinearColor(*c))  # noqa: E731
+        mpc = unreal.load_asset(path)
+    else:
+        mpc = unreal.AssetToolsHelpers.get_asset_tools().create_asset("MPC_Storm", MAT, unreal.MaterialParameterCollection,
+                                                                      unreal.MaterialParameterCollectionFactoryNew())
+    existing = {str(p.get_editor_property("parameter_name")) for p in mpc.get_editor_property("vector_parameters")}
+
+    def vec(name, c):
+        p = unreal.CollectionVectorParameter()
+        p.set_editor_property("parameter_name", name)
+        p.set_editor_property("default_value", unreal.LinearColor(*c))
+        return p
+
     # StormPos: xyz = storm ground position (cm), w = core radius (cm)
     # StormParams: x = strength 0..1, y = influence radius (cm), z = funnel height (cm), w = tier
     # StormVel: xyz = storm velocity (cm/s)
-    mpc.set_editor_property("vector_parameters", [
-        vec("StormPos", (0, 0, -100000, 150)),
-        vec("StormParams", (0, 600, 900, 0)),
-        vec("StormVel", (0, 0, 0, 0)),
-    ])
+    wanted = [vec("StormPos", (0, 0, -100000, 150)), vec("StormParams", (0, 600, 900, 0)), vec("StormVel", (0, 0, 0, 0))]
+    if existing != {"StormPos", "StormParams", "StormVel"}:
+        mpc.set_editor_property("vector_parameters", wanted)
     EAL.save_loaded_asset(mpc)
     log("MPC_Storm")
     return mpc
