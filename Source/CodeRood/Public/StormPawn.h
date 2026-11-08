@@ -137,6 +137,11 @@ private:
 	TObjectPtr<UInputAction> BoostAction;
 
 	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> QuitAction;
+
+	void OnQuit(const FInputActionValue& Value);
+
+	UPROPERTY(Transient)
 	TObjectPtr<UInputAction> DebugAction;
 
 	float AbsorbedKg = 0.0f;

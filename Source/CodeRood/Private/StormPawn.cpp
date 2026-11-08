@@ -494,6 +494,8 @@ void AStormPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 	ThrowAction->ValueType = EInputActionValueType::Boolean;
 	BoostAction = NewObject<UInputAction>(this, TEXT("IA_Boost"));
 	BoostAction->ValueType = EInputActionValueType::Boolean;
+	QuitAction = NewObject<UInputAction>(this, TEXT("IA_Quit"));
+	QuitAction->ValueType = EInputActionValueType::Boolean;
 	DebugAction = NewObject<UInputAction>(this, TEXT("IA_Debug"));
 	DebugAction->ValueType = EInputActionValueType::Boolean;
 
@@ -533,6 +535,8 @@ void AStormPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 	Map(BoostAction, EKeys::SpaceBar, false, false, false);
 	Map(BoostAction, EKeys::LeftShift, false, false, false);
 	Map(BoostAction, EKeys::Gamepad_LeftTrigger, false, false, false);
+	Map(QuitAction, EKeys::Escape, false, false, false);
+	Map(QuitAction, EKeys::Gamepad_Special_Right, false, false, false);
 	Map(DebugAction, EKeys::F1, false, false, false);
 
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
@@ -551,6 +555,7 @@ void AStormPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent
 		Input->BindAction(ThrowAction, ETriggerEvent::Triggered, this, &AStormPawn::OnThrow);
 		Input->BindAction(BoostAction, ETriggerEvent::Triggered, this, &AStormPawn::OnBoost);
 		Input->BindAction(BoostAction, ETriggerEvent::Completed, this, &AStormPawn::OnBoostReleased);
+		Input->BindAction(QuitAction, ETriggerEvent::Started, this, &AStormPawn::OnQuit);
 		Input->BindAction(DebugAction, ETriggerEvent::Started, this, &AStormPawn::OnToggleDebug);
 	}
 }
@@ -588,6 +593,14 @@ void AStormPawn::OnThrow(const FInputActionValue& Value)
 	if (!bDissipating)
 	{
 		ThrowDebris();
+	}
+}
+
+void AStormPawn::OnQuit(const FInputActionValue& Value)
+{
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		PC->ConsoleCommand(TEXT("quit"));
 	}
 }
 
