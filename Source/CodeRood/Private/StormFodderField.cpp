@@ -74,8 +74,9 @@ void AStormFodderField::PlantRows(const TArray<UStaticMesh*>& Variants, UMateria
 			FPending& P = PerVariant[Variant];
 			P.Transforms.Add(FTransform(Rot, World, BaseScale * S));
 			// Slight per-plant variation in hue and value keeps a field alive.
-			const float V = Random.FRandRange(0.85f, 1.1f);
-			P.Custom.Append({ StripeColor.R * V, StripeColor.G * V * Random.FRandRange(0.9f, 1.05f), StripeColor.B * V });
+			const float V = float(Random.FRandRange(0.85f, 1.1f));
+			const float G = float(Random.FRandRange(0.9f, 1.05f));
+			P.Custom.Append({ StripeColor.R * V, StripeColor.G * V * G, StripeColor.B * V });
 		}
 	}
 
