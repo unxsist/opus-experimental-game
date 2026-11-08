@@ -313,7 +313,7 @@ class Builder:
         Bricks stay level on every wall, roof tiles run along the eaves."""
         cs, sn = math.cos(rot), math.sin(rot)
         for f in faces:
-            n = f.normal if f.normal.length > 0 else f.calc_normal()
+            n = f.normal
             if n.length < 1e-9:
                 n = Vector((0, 0, 1))
             if abs(n.z) < 0.999:
@@ -676,6 +676,7 @@ class Builder:
         fv = self.verts(flat)
         faces = []
         front = []
+        tris = [t for t in tris if (flat[t[1]] - flat[t[0]]).cross(flat[t[2]] - flat[t[0]]).length > 1e-9]
         for t in tris:
             a, b, c = flat[t[0]], flat[t[1]], flat[t[2]]
             if (b - a).cross(c - a).dot(nrm) < 0:

@@ -45,6 +45,139 @@
       ],
       "notes": "Dutch omafiets, stands on its rear double stand. Frame, fenders, chain case and rack use Metal_Painted_Color (tint per instance)."
     },
+    "farmhouse": {
+      "file": "farmhouse.glb",
+      "category": "building",
+      "mass_kg": 220000.0,
+      "anchor_kg": 600000.0,
+      "size_m": [
+        25.55,
+        12.85,
+        12.032
+      ],
+      "triangles": 8670,
+      "material_slots": [
+        "Brick_Red",
+        "Plaster_White",
+        "Wood_Painted_White",
+        "Window_Glass",
+        "Wood_Painted_Green",
+        "Metal_Chrome",
+        "Brick_Dark",
+        "Metal_Painted_Black",
+        "Thatch",
+        "RoofTile_Black",
+        "Mortar"
+      ],
+      "notes": "Langhuisboerderij, dwelling end +X, barn doors -X. Roof: Thatch with black ridge tiles."
+    },
+    "farmhouse_tiled": {
+      "file": "farmhouse_tiled.glb",
+      "category": "building",
+      "mass_kg": 220000.0,
+      "anchor_kg": 600000.0,
+      "size_m": [
+        25.262,
+        12.57,
+        11.782
+      ],
+      "triangles": 8478,
+      "material_slots": [
+        "Brick_Red",
+        "Plaster_White",
+        "Wood_Painted_White",
+        "Window_Glass",
+        "Wood_Painted_Green",
+        "Metal_Chrome",
+        "Brick_Dark",
+        "Metal_Painted_Black",
+        "RoofTile_Black",
+        "Metal_Galvanized",
+        "Mortar"
+      ],
+      "notes": "Langhuisboerderij, dwelling end +X, barn doors -X. Roof: RoofTile_Black, zinc gutters."
+    },
+    "house_gable_bell": {
+      "file": "house_gable_bell.glb",
+      "category": "building",
+      "mass_kg": 60000.0,
+      "anchor_kg": 250000.0,
+      "size_m": [
+        10.87,
+        5.6,
+        15.396
+      ],
+      "triangles": 6760,
+      "material_slots": [
+        "Brick_Red",
+        "Plaster_White",
+        "Wood_Painted_White",
+        "Window_Glass",
+        "Wood_Painted_Green",
+        "Metal_Chrome",
+        "Metal_Painted_Black",
+        "Brick_Dark",
+        "Wood_Painted_Black",
+        "RoofTile_Orange",
+        "Metal_Galvanized",
+        "Wood_Raw"
+      ],
+      "notes": "Terraced canal house module, street facade +X. Party walls exactly at y=+-2.8: place copies 5.6 m apart along Y to build a row. Glass is single-sided facing out; interior has floors and plaster walls."
+    },
+    "house_gable_neck": {
+      "file": "house_gable_neck.glb",
+      "category": "building",
+      "mass_kg": 60000.0,
+      "anchor_kg": 250000.0,
+      "size_m": [
+        10.87,
+        5.6,
+        15.736
+      ],
+      "triangles": 6602,
+      "material_slots": [
+        "Brick_Dark",
+        "Plaster_White",
+        "Wood_Painted_White",
+        "Window_Glass",
+        "Wood_Painted_Black",
+        "Metal_Chrome",
+        "Metal_Painted_Black",
+        "Mortar",
+        "Wood_Painted_Green",
+        "RoofTile_Black",
+        "Metal_Galvanized",
+        "Wood_Raw"
+      ],
+      "notes": "Terraced canal house module, street facade +X. Party walls exactly at y=+-2.8: place copies 5.6 m apart along Y to build a row. Glass is single-sided facing out; interior has floors and plaster walls."
+    },
+    "house_gable_step": {
+      "file": "house_gable_step.glb",
+      "category": "building",
+      "mass_kg": 60000.0,
+      "anchor_kg": 250000.0,
+      "size_m": [
+        10.87,
+        5.6,
+        15.546
+      ],
+      "triangles": 6074,
+      "material_slots": [
+        "Brick_Red",
+        "Plaster_White",
+        "Wood_Painted_White",
+        "Window_Glass",
+        "Wood_Painted_Green",
+        "Metal_Chrome",
+        "Metal_Painted_Black",
+        "Brick_Dark",
+        "Wood_Painted_Black",
+        "RoofTile_Orange",
+        "Metal_Galvanized",
+        "Wood_Raw"
+      ],
+      "notes": "Terraced canal house module, street facade +X. Party walls exactly at y=+-2.8: place copies 5.6 m apart along Y to build a row. Glass is single-sided facing out; interior has floors and plaster walls."
+    },
     "tulip_a": {
       "file": "tulip_a.glb",
       "category": "flora",
