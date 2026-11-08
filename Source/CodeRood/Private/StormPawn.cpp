@@ -3,6 +3,7 @@
 #include "Camera/CameraComponent.h"
 #include "DebrisOrbitComponent.h"
 #include "Engine/Engine.h"
+#include "Engine/OverlapResult.h"
 #include "Engine/World.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -409,19 +410,70 @@ void AStormPawn::OnBoostReleased(const FInputActionValue& Value)
 // ---------------------------------------------------------------------------------------------
 // Autopilot
 
+FVector AStormPawn::FindAutopilotTarget() const
+{
+	// Play like a hungry player: head for the most liftable mass nearby, weighted by distance.
+	const float SearchRadius = 4000.0f + DisplayCoreRadius * 40.0f;
+	const float Lift = GetLiftLimitKg();
+	const FVector Here = GetActorLocation();
+	TArray<FOverlapResult> Overlaps;
+	FCollisionObjectQueryParams ObjectParams;
+	ObjectParams.AddObjectTypesToQuery(ECC_PhysicsBody);
+	GetWorld()->OverlapMultiByObjectType(Overlaps, Here, FQuat::Identity, ObjectParams, FCollisionShape::MakeSphere(SearchRadius));
+
+	FVector Best = FVector::ZeroVector;
+	float BestScore = 0.0f;
+	for (const FOverlapResult& Hit : Overlaps)
+	{
+		const AStormProp* Prop = Cast<AStormProp>(Hit.GetActor());
+		if (!Prop || Prop->MassKg + Prop->AnchorKg > Lift)
+		{
+			continue;
+		}
+		const float Dist = FVector::Dist2D(Prop->GetActorLocation(), Here);
+		if (Dist < DisplayCoreRadius * 0.5f)
+		{
+			continue;
+		}
+		// Prefer heavy things, but don't cross the map for them.
+		const float Score = FMath::Pow(Prop->MassKg, 0.6f) / FMath::Pow(Dist + 300.0f, 1.3f);
+		if (Score > BestScore)
+		{
+			BestScore = Score;
+			Best = Prop->GetActorLocation();
+		}
+	}
+	return BestScore > 0.0f ? Best : FVector(FLT_MAX);
+}
+
 void AStormPawn::TickAutopilot(float DeltaTime)
 {
 	AutopilotTime += DeltaTime;
 	FrameTimes.Add(FApp::GetDeltaTime() * 1000.0f);
 
-	// A widening spiral through the field, so the storm meets every kind of prop.
-	const float T = AutopilotTime;
-	const FVector2D Desired(FMath::Cos(T * 0.12f), FMath::Sin(T * 0.12f));
-	const FVector2D Outward = FVector2D(GetActorLocation().X, GetActorLocation().Y).GetSafeNormal();
-	const float Radius = FVector2D(GetActorLocation().X, GetActorLocation().Y).Size();
-	const float TargetRadius = 2000.0f + T * 220.0f;
-	FVector2D WorldDir = Desired + Outward * FMath::Clamp((TargetRadius - Radius) / 3000.0f, -0.8f, 0.8f);
-	WorldDir.Normalize();
+	if (AutopilotTime >= NextTargetSearchTime)
+	{
+		NextTargetSearchTime = AutopilotTime + 0.5f;
+		const FVector Found = FindAutopilotTarget();
+		bHasAutopilotTarget = Found.X != FLT_MAX;
+		if (bHasAutopilotTarget)
+		{
+			AutopilotTarget = Found;
+		}
+	}
+
+	// Seek the target; with nothing liftable in range, spiral outward to find more.
+	FVector2D WorldDir;
+	if (bHasAutopilotTarget)
+	{
+		WorldDir = FVector2D(AutopilotTarget - GetActorLocation()).GetSafeNormal();
+	}
+	else
+	{
+		const FVector2D Pos(GetActorLocation());
+		const FVector2D Outward = Pos.GetSafeNormal();
+		WorldDir = (FVector2D(-Outward.Y, Outward.X) + Outward * 0.5f).GetSafeNormal();
+	}
 
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
@@ -436,13 +488,16 @@ void AStormPawn::TickAutopilot(float DeltaTime)
 		PC->SetControlRotation(Rot);
 		const FRotator Yaw(0.0f, Rot.Yaw, 0.0f);
 		const FVector Local = Yaw.UnrotateVector(FVector(WorldDir.X, WorldDir.Y, 0.0f));
-		MoveInput = FVector2D(Local.Y, Local.X) * 0.6f;
+		MoveInput = FVector2D(Local.Y, Local.X) * 0.7f;
 	}
 
 	if (AutopilotTime >= NextAutoThrowTime)
 	{
-		NextAutoThrowTime += 8.0f;
-		ThrowDebris();
+		NextAutoThrowTime += 30.0f;
+		if (AbsorbedKg > 500.0f)
+		{
+			ThrowDebris();
+		}
 	}
 
 	if (bCaptureFrames)

@@ -58,6 +58,7 @@ private:
 
 	// Autopilot: scripted flight for automated captures and performance runs.
 	void TickAutopilot(float DeltaTime);
+	FVector FindAutopilotTarget() const;
 	void FinishAutopilot();
 
 	UPROPERTY(VisibleAnywhere)
@@ -109,4 +110,7 @@ private:
 	bool bCaptureFrames = false;   // -capture: save every frame (run with -benchmark -fps=30)
 	int32 CaptureFrame = 0;
 	TArray<float> FrameTimes;
+	FVector AutopilotTarget = FVector::ZeroVector;
+	bool bHasAutopilotTarget = false;
+	float NextTargetSearchTime = 0.0f;
 };
