@@ -71,6 +71,13 @@ Past projects shipped stutter and ugliness that stills hid. Every milestone:
 - **HUD**: `AStormHUD` adds `SStormHud`, a custom-painted Slate widget, to the game viewport (no
   UMG, no assets). Layout is in Slate units on a 1920x1080 reference and scales through the
   engine's DPI curve. `showhud` hides it; F1 toggles the developer debug line.
+- **Run loop on the HUD**: the warning card carries the storm's name and a 10-segment energy
+  gauge (flares on every bite; below 25% it turns "VERZWAKT" with a red heartbeat). When the
+  storm dissipates the card slides out, the readout counts the wind down, and a "STORM X IS
+  UITGERAASD" banner lifts the warning ladder. At `IsRunOver()` the HUD freezes the run stats and
+  plays the results broadcast: name, highest code, duration, distance, peak mass, damage, the top
+  six things taken (`TallyGroup` in `SStormHud.cpp` maps prop kinds to Dutch nouns) and a sign-off
+  picked by the biggest loss.
 - **Wind**: `UStormWindSynth` (a `USynthComponent` on the pawn) renders the storm's roar live from
   `StormWindDsp.h`, plain C++ with no engine dependencies, so it can be rendered and measured
   offline. The pawn sets intensity, speed and size each tick; captures and throws trigger whooshes.
