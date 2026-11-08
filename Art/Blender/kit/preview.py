@@ -138,11 +138,32 @@ def preview_materials(extra_fn=None):
         mix.inputs[7].default_value = (0.012, 0.012, 0.013, 1)
         nt.links.new(sep.outputs[0], mix.inputs[0])
         nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    for name in ("Foliage_Poplar", "Foliage_Willow"):
+        m = bpy.data.materials.get(name)
+        if m and not m.get("_preview"):
+            m["_preview"] = 1
+            nt = m.node_tree
+            bsdf = nt.nodes["Principled BSDF"]
+            base = tuple(bsdf.inputs["Base Color"].default_value)
+            attr = nt.nodes.new("ShaderNodeVertexColor")
+            attr.layer_name = "Color"
+            sep = nt.nodes.new("ShaderNodeSeparateColor")
+            nt.links.new(attr.outputs["Color"], sep.inputs[0])
+            ramp = nt.nodes.new("ShaderNodeValToRGB")
+            ramp.color_ramp.elements[0].color = (base[0] * 0.65, base[1] * 0.7, base[2] * 0.6, 1)
+            ramp.color_ramp.elements[1].color = (base[0] * 1.25, base[1] * 1.2, base[2] * 1.0, 1)
+            nt.links.new(sep.outputs[0], ramp.inputs[0])
+            nt.links.new(ramp.outputs[0], bsdf.inputs["Base Color"])
+            try:
+                bsdf.inputs["Subsurface Weight"].default_value = 0.0
+            except Exception:
+                pass
     if extra_fn:
         extra_fn()
 
 
 def _corners(objs):
+    bpy.context.view_layer.update()
     pts = []
     for o in objs:
         mw = o.matrix_world

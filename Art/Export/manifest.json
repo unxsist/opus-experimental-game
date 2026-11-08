@@ -97,6 +97,78 @@
       ],
       "notes": "Langhuisboerderij, dwelling end +X, barn doors -X. Roof: RoofTile_Black, zinc gutters."
     },
+    "greenhouse_edge": {
+      "file": "greenhouse_edge.glb",
+      "category": "building",
+      "mass_kg": 180.0,
+      "anchor_kg": 150.0,
+      "size_m": [
+        4.15,
+        0.32,
+        5.0
+      ],
+      "triangles": 40,
+      "material_slots": [
+        "Metal_Galvanized"
+      ],
+      "notes": "4 m gutter + column (at -X) closing the +Y perimeter of a block."
+    },
+    "greenhouse_module": {
+      "file": "greenhouse_module.glb",
+      "category": "building",
+      "mass_kg": 2600.0,
+      "anchor_kg": 400.0,
+      "size_m": [
+        4.15,
+        8.198,
+        5.845
+      ],
+      "triangles": 1704,
+      "material_slots": [
+        "Metal_Galvanized",
+        "Greenhouse_Glass",
+        "Metal_Painted_Black",
+        "Plastic_White",
+        "Window_Glass"
+      ],
+      "notes": "Repeating Venlo bay. Owns -X/-Y column, girder and gutter: tile 4 m along X, 8 m along Y. Origin at the bay center on the ground. Panes are separate closed slabs."
+    },
+    "greenhouse_wall": {
+      "file": "greenhouse_wall.glb",
+      "category": "building",
+      "mass_kg": 260.0,
+      "anchor_kg": 60.0,
+      "size_m": [
+        4.025,
+        0.12,
+        4.785
+      ],
+      "triangles": 180,
+      "material_slots": [
+        "Mortar",
+        "Metal_Galvanized",
+        "Greenhouse_Glass"
+      ],
+      "notes": "4 m glazed side wall under a gutter for a +-Y perimeter, origin at its base center."
+    },
+    "greenhouse_wall_end": {
+      "file": "greenhouse_wall_end.glb",
+      "category": "building",
+      "mass_kg": 700.0,
+      "anchor_kg": 120.0,
+      "size_m": [
+        0.3,
+        8.161,
+        5.79
+      ],
+      "triangles": 516,
+      "material_slots": [
+        "Mortar",
+        "Metal_Galvanized",
+        "Greenhouse_Glass"
+      ],
+      "notes": "8 m gable end wall for a +-X perimeter (two roof gables), includes columns at -Y and middle."
+    },
     "house_gable_bell": {
       "file": "house_gable_bell.glb",
       "category": "building",
@@ -178,6 +250,23 @@
       ],
       "notes": "Terraced canal house module, street facade +X. Party walls exactly at y=+-2.8: place copies 5.6 m apart along Y to build a row. Glass is single-sided facing out; interior has floors and plaster walls."
     },
+    "poplar": {
+      "file": "poplar.glb",
+      "category": "flora",
+      "mass_kg": 3200.0,
+      "anchor_kg": 6000.0,
+      "size_m": [
+        4.837,
+        4.783,
+        21.588
+      ],
+      "triangles": 52326,
+      "material_slots": [
+        "Bark_Poplar",
+        "Foliage_Poplar"
+      ],
+      "notes": "Lombardy poplar, 20 m columnar crown of upright branches and leaf blades. Leaves single-sided (Two Sided). COLOR_0: R leaf tint, G leaf mask, B wind weight."
+    },
     "tulip_a": {
       "file": "tulip_a.glb",
       "category": "flora",
@@ -231,6 +320,23 @@
         "Leaf_Green"
       ],
       "notes": "Instanced field flower. Petals/leaves single-sided: Two Sided materials. COLOR_0: R petal base->tip, G inner tepal flag, B wind weight (0 ground, 1 top). Petal color is set per instance in Unreal."
+    },
+    "willow_pollard": {
+      "file": "willow_pollard.glb",
+      "category": "flora",
+      "mass_kg": 900.0,
+      "anchor_kg": 3000.0,
+      "size_m": [
+        4.538,
+        4.353,
+        4.968
+      ],
+      "triangles": 35282,
+      "material_slots": [
+        "Bark_Willow",
+        "Foliage_Willow"
+      ],
+      "notes": "Knotwilg: gnarled 2.4 m trunk, knobby head, crown of rods with leaf blades. Leaves single-sided (Two Sided). COLOR_0: R leaf tint, G leaf mask, B wind weight."
     },
     "windmill": {
       "file": "windmill.glb",
