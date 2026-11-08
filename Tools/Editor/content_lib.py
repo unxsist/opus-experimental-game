@@ -15,6 +15,14 @@ def log(msg):
     unreal.log(f"=== {msg}")
 
 
+def struct(cls, **props):
+    """Unreal Python structs don't take keyword arguments; set fields one by one."""
+    s = cls()
+    for k, v in props.items():
+        s.set_editor_property(k, v)
+    return s
+
+
 def ensure_deleted(path):
     if EAL.does_asset_exist(path):
         EAL.delete_asset(path)
@@ -92,7 +100,7 @@ class Graph:
 
     def custom(self, code, inputs, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT3, description="Custom", **kw):
         e = self.node(unreal.MaterialExpressionCustom, code=code, output_type=output_type, description=description, **kw)
-        e.set_editor_property("inputs", [unreal.CustomInput(input_name=n) for n in inputs])
+        e.set_editor_property("inputs", [struct(unreal.CustomInput, input_name=n) for n in inputs])
         return e
 
     def mpc(self, collection, name, **kw):
