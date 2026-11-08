@@ -8,6 +8,8 @@
 #include "StormProp.h"
 #include "StormSettings.h"
 
+DEFINE_LOG_CATEGORY_STATIC(LogStormVortex, Log, All);
+
 UStormVortexComponent::UStormVortexComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -81,6 +83,7 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 		FCollisionShape::MakeCapsule(Influence, HalfHeight), QueryParams);
 
 	ActiveBodies = 0;
+	const int32 OverlapCount = Overlaps.Num();
 	TSet<AStormProp*> Seen;
 	for (const FOverlapResult& Hit : Overlaps)
 	{
@@ -129,8 +132,8 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 		}
 		++ActiveBodies;
 
-		// Capture: liftable, inside the core, off the ground.
-		if (bLiftable && Dist < R * S.CaptureRadiusFraction && Height > S.CaptureHeight)
+		// Capture: liftable, inside the core, off the ground. Small storms capture lower.
+		if (bLiftable && Dist < R * S.CaptureRadiusFraction && Height > FMath::Min(S.CaptureHeight, R * 0.5f))
 		{
 			if (UDebrisOrbitComponent* Orbit = Storm->GetDebrisOrbit())
 			{
@@ -138,7 +141,13 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 			}
 			Storm->Absorb(Mass);
 			Prop->Destroy();
+			++CapturedTotal;
 			continue;
+		}
+
+		if (!bLiftable)
+		{
+			++ShovedTotal;
 		}
 
 		// Drag the body toward the wind velocity; heavy things only partly respond.
@@ -155,5 +164,12 @@ void UStormVortexComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 		// Tumble.
 		const FVector Spin = FVector::UpVector * 2.0f * Response;
 		Body->AddTorqueInRadians(Spin, NAME_None, /*bAccelChange=*/ true);
+	}
+
+	if (Now >= NextDiagnosticTime)
+	{
+		NextDiagnosticTime = Now + 5.0f;
+		UE_LOG(LogStormVortex, Display, TEXT("t=%.0fs pos=(%.0f, %.0f) R=%.0f lift=%.1fkg overlaps=%d active=%d captured=%d shoved=%d absorbed=%.0fkg"),
+			Now, Center.X, Center.Y, R, Lift, OverlapCount, ActiveBodies, CapturedTotal, ShovedTotal, Storm->GetAbsorbedKg());
 	}
 }

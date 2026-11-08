@@ -436,7 +436,7 @@ void AStormPawn::TickAutopilot(float DeltaTime)
 		PC->SetControlRotation(Rot);
 		const FRotator Yaw(0.0f, Rot.Yaw, 0.0f);
 		const FVector Local = Yaw.UnrotateVector(FVector(WorldDir.X, WorldDir.Y, 0.0f));
-		MoveInput = FVector2D(Local.Y, Local.X);
+		MoveInput = FVector2D(Local.Y, Local.X) * 0.6f;
 	}
 
 	if (AutopilotTime >= NextAutoThrowTime)

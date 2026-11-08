@@ -32,4 +32,7 @@ private:
 
 	int32 ActiveBodies = 0;
 	float LastBumpTime = -100.0f;
+	float NextDiagnosticTime = 0.0f;
+	int32 CapturedTotal = 0;
+	int32 ShovedTotal = 0;
 };
