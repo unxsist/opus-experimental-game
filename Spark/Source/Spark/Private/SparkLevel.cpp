@@ -91,6 +91,84 @@ UPointLightComponent* ASparkLevel::AddLight(const FVector& Location, const FLine
 	return L;
 }
 
+bool ASparkLevel::HasKit(const TCHAR* Name) const
+{
+	return Spark::KitMesh(Name) != nullptr;
+}
+
+UInstancedStaticMeshComponent* ASparkLevel::Kit(const TCHAR* Name)
+{
+	if (TObjectPtr<UInstancedStaticMeshComponent>* Found = KitInstances.Find(Name))
+	{
+		return *Found;
+	}
+	UStaticMesh* Mesh = Spark::KitMesh(Name);
+	if (!Mesh)
+	{
+		return nullptr;
+	}
+	UInstancedStaticMeshComponent* C = NewObject<UInstancedStaticMeshComponent>(this);
+	C->SetStaticMesh(Mesh);
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetMobility(EComponentMobility::Movable);
+	C->SetupAttachment(GetRootComponent());
+	C->RegisterComponent();
+	KitInstances.Add(Name, C);
+	return C;
+}
+
+USceneComponent* ASparkLevel::AddKit(const TCHAR* Name, const FTransform& Transform, bool bShadow)
+{
+	UStaticMesh* Mesh = Spark::KitMesh(Name);
+	return Mesh ? AddMesh(Mesh, Transform, nullptr, false, bShadow) : nullptr;
+}
+
+void ASparkLevel::AddLamp(const TCHAR* KitName, const FTransform& Transform, const FVector& LightLocal, float Candelas)
+{
+	UMaterialInterface* Glow = Spark::Material(TEXT("M_Glow"));
+	UMaterialInstanceDynamic* Mid = Glow ? UMaterialInstanceDynamic::Create(Glow, this) : nullptr;
+	if (Mid)
+	{
+		Mid->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.72f, 0.4f));
+		Mid->SetScalarParameterValue(TEXT("Intensity"), 0.03f);
+		Mids.Add(Mid);
+	}
+	if (UStaticMeshComponent* Mesh = Cast<UStaticMeshComponent>(AddKit(KitName, Transform)))
+	{
+		if (Mid && Mesh->GetMaterialSlotNames().Contains(FName("Emissive_Lamp")))
+		{
+			Mesh->SetMaterialByName(FName("Emissive_Lamp"), Mid);
+		}
+	}
+	const FVector LightLoc = Transform.TransformPosition(LightLocal);
+	FLamp Lamp;
+	Lamp.Light = AddLight(LightLoc + FVector(0, 40, 0), FLinearColor(1.0f, 0.68f, 0.38f), 0.0f, 1500.0f);
+	Lamp.Mid = Mid;
+	Lamp.Location = LightLoc;
+	Lamp.Target = 0.0f;
+	Lamp.Level = 0.0f;
+	Lamp.Flicker = Random.FRandRange(0.0f, 10.0f);
+	Lamp.Candelas = Candelas;
+	Lamps.Add(Lamp);
+}
+
+void ASparkLevel::AddGearTrain(const FVector& Location, float Scale, float Speed)
+{
+	// A large gear driving a medium one: same tooth module, so they mesh at the sum of the pitch radii.
+	USceneComponent* Large = AddKit(TEXT("gear_large"), FTransform(FQuat::Identity, Location, FVector(Scale)));
+	if (!Large)
+	{
+		return;
+	}
+	Spinners.Add({ Large, FRotator(Speed, 0.0f, 0.0f) });
+	const float Angle = Random.FRandRange(0.0f, 2.0f * PI);
+	const FVector Offset = FVector(FMath::Cos(Angle), 0.0f, FMath::Sin(Angle)) * (285.0f + 135.0f) * Scale;
+	if (USceneComponent* Medium = AddKit(TEXT("gear_medium"), FTransform(FRotator(10.0f, 0.0f, 0.0f), Location + Offset + FVector(0, 20.0f * Scale, 0), FVector(Scale))))
+	{
+		Spinners.Add({ Medium, FRotator(-Speed * 38.0f / 18.0f, 0.0f, 0.0f) });
+	}
+}
+
 void ASparkLevel::Build()
 {
 	// Parse: the text is drawn top-down; Rows[0] becomes the bottom row.
@@ -122,19 +200,11 @@ void ASparkLevel::BuildHull()
 {
 	UStaticMesh* Cube = Spark::Shape(TEXT("Cube"));
 	UMaterialInterface* Hull[3] = { Spark::Material(TEXT("MI_Hull_Dark")), Spark::Material(TEXT("MI_Hull_Rust")), Spark::Material(TEXT("MI_Hull_Green")) };
-	UMaterialInterface* Bare = Spark::Material(TEXT("MI_Metal_Bare"));
 	const float Depth = Spark::FrontY - Spark::BackY;
 	const float MidY = (Spark::FrontY + Spark::BackY) * 0.5f;
+	const bool bKit = HasKit(TEXT("hull_block_1x1"));
 
-	Plates = NewObject<UInstancedStaticMeshComponent>(this);
-	Plates->SetStaticMesh(Cube);
-	Plates->SetMaterial(0, Hull[0]);
-	Plates->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Plates->SetMobility(EComponentMobility::Movable);
-	Plates->SetupAttachment(GetRootComponent());
-	Plates->RegisterComponent();
-
-	// Greedy rectangles: fewer, bigger boxes for collision and rendering.
+	// Collision: greedy rectangles, invisible when the modeled tiles are there to be seen instead.
 	TArray<bool> Used;
 	Used.Init(false, Width * Height);
 	for (int32 Y = Height - 1; Y >= 0; --Y)
@@ -175,13 +245,71 @@ void ASparkLevel::BuildHull()
 				}
 			}
 			const FVector Center((X + W * 0.5f) * Spark::Cell, MidY, (Y + 1 - H * 0.5f) * Spark::Cell);
-			const FVector Scale(W, Depth / 100.0f, H);
-			AddMesh(Cube, FTransform(FQuat::Identity, Center, Scale), Hull[(X / 9 + Y / 5) % 3], true);
+			UStaticMeshComponent* Box = AddMesh(Cube, FTransform(FQuat::Identity, Center, FVector(W, Depth / 100.0f, H)), Hull[(X / 9 + Y / 5) % 3], true);
+			if (bKit)
+			{
+				// Still casts the block's shadow and stops light leaking between tiles, but isn't drawn.
+				Box->SetVisibility(false);
+				Box->SetHiddenInGame(true);
+				Box->bCastHiddenShadow = true;
+			}
+		}
+	}
+	if (!bKit)
+	{
+		return;
+	}
+
+	// Looks: cover every hull cell with the biggest modeled tile that fits, varied by position.
+	struct FTile { const TCHAR* Name; int32 W; int32 H; };
+	const FTile Tiles[] = {
+		{ TEXT("hull_block_4x2_a"), 4, 2 }, { TEXT("hull_block_4x2_b"), 4, 2 }, { TEXT("hull_block_2x2_a"), 2, 2 }, { TEXT("hull_block_2x2_b"), 2, 2 },
+		{ TEXT("hull_block_4x1"), 4, 1 }, { TEXT("hull_block_2x1"), 2, 1 }, { TEXT("hull_block_1x1"), 1, 1 } };
+	TMap<FName, TArray<FTransform>> Placed;
+	Used.Init(false, Width * Height);
+	for (int32 Y = 0; Y < Height; ++Y)
+	{
+		for (int32 X = 0; X < Width; ++X)
+		{
+			if (!IsHull(X, Y) || Used[Y * Width + X])
+			{
+				continue;
+			}
+			const uint32 Hash = HashCombine(GetTypeHash(X * 7919), GetTypeHash(Y * 104729));
+			for (int32 t = 0; t < UE_ARRAY_COUNT(Tiles); ++t)
+			{
+				const FTile& T = Tiles[t];
+				// Skip some candidates by position so big set pieces don't repeat in a rhythm.
+				if (T.W * T.H > 1 && (Hash >> (t * 3)) % 4 == 0)
+				{
+					continue;
+				}
+				bool bFits = true;
+				for (int32 j = 0; j < T.H && bFits; ++j)
+				{
+					for (int32 i = 0; i < T.W && bFits; ++i)
+					{
+						bFits = IsHull(X + i, Y + j) && !Used[(Y + j) * Width + X + i];
+					}
+				}
+				if (!bFits)
+				{
+					continue;
+				}
+				for (int32 j = 0; j < T.H; ++j)
+				{
+					for (int32 i = 0; i < T.W; ++i)
+					{
+						Used[(Y + j) * Width + X + i] = true;
+					}
+				}
+				Placed.FindOrAdd(T.Name).Add(FTransform(FVector(X * Spark::Cell, 0.0f, Y * Spark::Cell)));
+				break;
+			}
 		}
 	}
 
-	// Relief on the faces the camera sees: plates, ribs and a bright worn lip on every walkable edge.
-	TArray<FTransform> PlateXf;
+	// Walkways on top, pilasters on exposed sides.
 	for (int32 Y = 0; Y < Height; ++Y)
 	{
 		for (int32 X = 0; X < Width; ++X)
@@ -190,26 +318,28 @@ void ASparkLevel::BuildHull()
 			{
 				continue;
 			}
-			const FVector C = CellCenter(X, Y);
-			const uint32 Hash = HashCombine(GetTypeHash(X * 7919), GetTypeHash(Y * 104729));
-			if (Hash % 5 != 0)
+			const TCHAR Above = Cell(X, Y + 1);
+			if (Above != '#' && Above != 'A' && Above != 'B' && Above != '^')
 			{
-				const float Out = 3.0f + (Hash % 4) * 3.0f;
-				PlateXf.Add(FTransform(FQuat::Identity, FVector(C.X, Spark::FrontY + Out * 0.5f, C.Z), FVector(0.93f, Out / 100.0f, 0.93f)));
+				Placed.FindOrAdd(TEXT("hull_top_trim_1")).Add(FTransform(FVector(X * Spark::Cell, 0.0f, (Y + 1) * Spark::Cell)));
 			}
-			if (Hash % 7 == 0)
+			if (!IsHull(X + 1, Y) && X + 1 < Width)
 			{
-				// A vertical rib.
-				PlateXf.Add(FTransform(FQuat::Identity, FVector(C.X - 30.0f, Spark::FrontY + 12.0f, C.Z), FVector(0.1f, 0.24f, 1.0f)));
+				Placed.FindOrAdd(TEXT("hull_edge_cap")).Add(FTransform(FVector((X + 1) * Spark::Cell - 16.0f, 0.0f, Y * Spark::Cell)));
 			}
-			if (!IsHull(X, Y + 1) && Cell(X, Y + 1) != 'A' && Cell(X, Y + 1) != 'B')
+			if (!IsHull(X - 1, Y) && X > 0)
 			{
-				// Walkable top: a lip that catches the light.
-				AddMesh(Cube, FTransform(FQuat::Identity, FVector(C.X, Spark::FrontY + 6.0f, C.Z + 46.0f), FVector(1.0f, 0.1f, 0.05f)), Bare, false, false);
+				Placed.FindOrAdd(TEXT("hull_edge_cap_l")).Add(FTransform(FVector(X * Spark::Cell + 16.0f, 0.0f, Y * Spark::Cell)));
 			}
 		}
 	}
-	Plates->AddInstances(PlateXf, false, true);
+	for (TPair<FName, TArray<FTransform>>& Pair : Placed)
+	{
+		if (UInstancedStaticMeshComponent* Instances = Kit(*Pair.Key.ToString()))
+		{
+			Instances->AddInstances(Pair.Value, false, true);
+		}
+	}
 }
 
 void ASparkLevel::BuildThings()
@@ -389,17 +519,14 @@ void ASparkLevel::BuildThings()
 void ASparkLevel::BuildBackdrop()
 {
 	UStaticMesh* Cube = Spark::Shape(TEXT("Cube"));
-	UStaticMesh* Cylinder = Spark::Shape(TEXT("Cylinder"));
-	UStaticMesh* Sphere = Spark::Shape(TEXT("Sphere"));
 	UMaterialInterface* Hull[3] = { Spark::Material(TEXT("MI_Hull_Dark")), Spark::Material(TEXT("MI_Hull_Rust")), Spark::Material(TEXT("MI_Hull_Green")) };
-	UMaterialInterface* Brass = Spark::Material(TEXT("MI_Metal_Brass"));
 	UMaterialInterface* Glow = Spark::Material(TEXT("M_Glow"));
 	const float LevelW = Width * Spark::Cell;
 	const float LevelH = Height * Spark::Cell;
+	const float WallY = -900.0f;
 
 	// The wall behind the path, set well back so the walkways stand free of it:
 	// big panels at different depths, with tall openings into the deep.
-	const float WallY = -900.0f;
 	UMaterialInterface* WallMat = Spark::Material(TEXT("MI_Wall"));
 	UInstancedStaticMeshComponent* Wall = NewObject<UInstancedStaticMeshComponent>(this);
 	Wall->SetStaticMesh(Cube);
@@ -409,12 +536,12 @@ void ASparkLevel::BuildBackdrop()
 	Wall->SetupAttachment(GetRootComponent());
 	Wall->RegisterComponent();
 	TArray<FTransform> WallXf;
+	auto IsOpening = [](float X) { return FMath::Fmod(FMath::Abs(X) / 400.0f + 2.0f, 9.0f) < 3.0f; };
 	for (float X = -2400.0f; X < LevelW + 2400.0f; X += 400.0f)
 	{
-		const bool bOpening = FMath::Fmod(FMath::Abs(X) / 400.0f + 2.0f, 9.0f) < 3.0f;
 		for (float Z = -800.0f; Z < LevelH + 1600.0f; Z += 400.0f)
 		{
-			if (bOpening && Z > 300.0f && Z < LevelH - 200.0f)
+			if (IsOpening(X) && Z > 300.0f && Z < LevelH - 200.0f)
 			{
 				continue;
 			}
@@ -424,93 +551,146 @@ void ASparkLevel::BuildBackdrop()
 	}
 	Wall->AddInstances(WallXf, false, true);
 
-	// Pipes between the wall and the walkways.
-	for (int32 i = 0; i < 5; ++i)
+	// Pipe runs along the wall, with a valve now and then.
+	TArray<FTransform> PipeXf;
+	for (int32 i = 0; i < 4; ++i)
 	{
-		const float Z = 250.0f + i * (LevelH / 5.0f) + Random.FRandRange(-80.0f, 80.0f);
-		const float R = Random.FRandRange(0.25f, 0.7f);
-		AddMesh(Cylinder, FTransform(FRotator(90.0f, 0.0f, 0.0f), FVector(LevelW * 0.5f, WallY + 90.0f + i * 70.0f, Z), FVector(R, R, (LevelW + 5000.0f) / 100.0f)), Spark::Material(TEXT("MI_Pipe")), false);
+		const float Z = 350.0f + i * (LevelH / 4.0f) + Random.FRandRange(-80.0f, 80.0f);
+		const float Y = WallY + 130.0f + i * 45.0f;
+		for (float X = -2000.0f; X < LevelW + 2000.0f; X += 400.0f)
+		{
+			if (Random.FRand() < 0.07f)
+			{
+				AddKit(TEXT("pipe_valve"), FTransform(FVector(X, Y, Z)));
+				AddKit(TEXT("pipe_straight_4"), FTransform(FQuat::Identity, FVector(X + 100.0f, Y, Z), FVector(0.75f, 1.0f, 1.0f)));
+			}
+			else
+			{
+				PipeXf.Add(FTransform(FVector(X, Y, Z)));
+			}
+		}
+	}
+	if (UInstancedStaticMeshComponent* Pipes = Kit(TEXT("pipe_straight_4")))
+	{
+		Pipes->AddInstances(PipeXf, false, true);
 	}
 
-	// Lamps that wake when the light comes near.
-	for (float X = 500.0f; X < LevelW; X += Random.FRandRange(700.0f, 1300.0f))
+	// Wall dressing: vents, fans turning slowly, bulkhead lamps that wake.
+	for (float X = 300.0f; X < LevelW; X += Random.FRandRange(500.0f, 1100.0f))
 	{
-		const int32 CX = FMath::FloorToInt(X / Spark::Cell);
-		// Find the walkway under this column and hang the lamp above it.
-		int32 Top = Height - 1;
-		while (Top > 0 && !IsHull(CX, Top))
+		if (IsOpening(X - 200.0f) || IsOpening(X + 200.0f))
+		{
+			continue;
+		}
+		const float Z = Random.FRandRange(500.0f, LevelH - 200.0f);
+		const float Pick = Random.FRand();
+		if (Pick < 0.3f)
+		{
+			AddKit(TEXT("vent_grille"), FTransform(FQuat::Identity, FVector(X, WallY + 30.0f, Z), FVector(2.0f)));
+		}
+		else if (Pick < 0.5f)
+		{
+			AddKit(TEXT("fan_large"), FTransform(FVector(X, WallY + 60.0f, Z + 200.0f)));
+			if (USceneComponent* Blades = AddKit(TEXT("fan_large_blades"), FTransform(FVector(X, WallY + 60.0f, Z + 200.0f))))
+			{
+				Spinners.Add({ Blades, FRotator(Random.FRandRange(25.0f, 70.0f), 0.0f, 0.0f) });
+			}
+		}
+		else
+		{
+			AddLamp(TEXT("lamp_wall"), FTransform(FQuat::Identity, FVector(X, WallY + 30.0f, Z), FVector(1.6f)), FVector(0, 16, 0), 260.0f);
+		}
+	}
+
+	// Lamp posts along the walkways: pools of warm light that come on as you pass.
+	for (int32 X = 6; X < Width - 3; X += Random.RandRange(7, 12))
+	{
+		int32 Top = Height - 2;
+		while (Top > 0 && !IsHull(X, Top))
 		{
 			--Top;
 		}
-		const FVector Loc(X, -900.0f + 150.0f, (Top + 1) * Spark::Cell + Random.FRandRange(260.0f, 520.0f));
-		UMaterialInstanceDynamic* Mid = Glow ? UMaterialInstanceDynamic::Create(Glow, this) : nullptr;
-		if (Mid)
+		// Needs open air above and a flat stretch around it.
+		if (Top <= 0 || Cell(X, Top + 1) == '^' || !IsHull(X - 1, Top) || !IsHull(X + 1, Top) || IsHull(X - 1, Top + 1) || IsHull(X + 1, Top + 1))
 		{
-			Mid->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.75f, 0.45f));
-			Mid->SetScalarParameterValue(TEXT("Intensity"), 0.05f);
-			Mids.Add(Mid);
+			continue;
 		}
-		AddMesh(Cube, FTransform(FQuat::Identity, Loc - FVector(0, 30, 0), FVector(0.5f, 0.3f, 0.7f)), Hull[0], false);
-		AddMesh(Sphere, FTransform(FQuat::Identity, Loc + FVector(0, 5, 0), FVector(0.3f, 0.2f, 0.45f)), Mid, false, false);
-		FLamp Lamp;
-		Lamp.Light = AddLight(Loc + FVector(0, 60, 0), FLinearColor(1.0f, 0.7f, 0.4f), 0.0f, 1300.0f);
-		Lamp.Mid = Mid;
-		Lamp.Location = Loc;
-		Lamp.Target = 0.0f;
-		Lamp.Level = 0.0f;
-		Lamp.Flicker = Random.FRandRange(0.0f, 10.0f);
-		Lamps.Add(Lamp);
+		bool bClear = true;
+		for (int32 j = 1; j <= 3; ++j)
+		{
+			bClear = bClear && Cell(X, Top + j) != '#';
+		}
+		if (bClear)
+		{
+			AddLamp(TEXT("lamp_post"), FTransform(FVector((X + 0.5f) * Spark::Cell, -210.0f, (Top + 1) * Spark::Cell)), FVector(0, 0, 224), 330.0f);
+		}
 	}
 
-	// The deep: pillars, slow giant gears and far lights, fading into fog.
-	for (float X = -3000.0f; X < LevelW + 3000.0f; X += Random.FRandRange(700.0f, 1500.0f))
+	// The middle distance: heavy columns, girders, and gear trains turning in the gloom.
+	for (float X = -3000.0f; X < LevelW + 3000.0f; X += Random.FRandRange(900.0f, 1700.0f))
 	{
-		const float Y = Random.FRandRange(-6000.0f, -1700.0f);
-		const float W = Random.FRandRange(1.5f, 4.5f);
-		AddMesh(Cube, FTransform(FQuat::Identity, FVector(X, Y, LevelH * 0.5f), FVector(W, W, (LevelH + 6000.0f) / 100.0f)), Hull[Random.RandRange(0, 2)], false);
+		const float Y = Random.FRandRange(-4200.0f, -1500.0f);
+		const float S = Random.FRandRange(1.6f, 3.2f);
+		for (float Z = -1600.0f; Z < LevelH + 2400.0f; Z += 800.0f * S)
+		{
+			AddKit(TEXT("pillar_8"), FTransform(FQuat::Identity, FVector(X, Y, Z), FVector(S)));
+		}
 		if (Random.FRand() < 0.6f)
 		{
-			// A beam between pillars.
-			AddMesh(Cube, FTransform(FQuat::Identity, FVector(X + 600.0f, Y + 50.0f, Random.FRandRange(300.0f, LevelH)), FVector(14.0f, 1.2f, 1.2f)), Hull[1], false);
-		}
-		if (Random.FRand() < 0.45f)
-		{
-			const float D = Random.FRandRange(6.0f, 16.0f);
-			const FVector Loc(X + 300.0f, Y + 400.0f, Random.FRandRange(400.0f, LevelH + 300.0f));
-			UStaticMeshComponent* Gear = AddMesh(Cylinder, FTransform(FRotator(0.0f, 0.0f, 90.0f), Loc, FVector(D, D, 0.8f)), Hull[1], false);
-			// Teeth and spokes read the rotation.
-			for (int32 t = 0; t < 12; ++t)
+			const float Z = Random.FRandRange(200.0f, LevelH);
+			for (int32 i = 0; i < 4; ++i)
 			{
-				UStaticMeshComponent* Tooth = AddMesh(Cube, FTransform::Identity, Hull[1], false);
-				Tooth->AttachToComponent(Gear, FAttachmentTransformRules::KeepRelativeTransform);
-				const float A = t * (2.0f * PI / 12.0f);
-				Tooth->SetRelativeTransform(FTransform(FRotator(0.0f, FMath::RadiansToDegrees(A), 0.0f), FVector(FMath::Cos(A) * 52.0f, FMath::Sin(A) * 52.0f, 0.0f), FVector(0.14f, 0.1f, 1.0f)));
+				AddKit(TEXT("girder_4"), FTransform(FQuat::Identity, FVector(X + i * 400.0f * 2.0f, Y + 60.0f, Z), FVector(2.0f)));
 			}
-			Spinners.Add({ Gear, FRotator(0.0f, Random.FRandRange(4.0f, 12.0f) * (Random.FRand() < 0.5f ? -1.0f : 1.0f), 0.0f) });
 		}
-		if (Random.FRand() < 0.7f)
+		if (Random.FRand() < 0.55f)
+		{
+			AddGearTrain(FVector(X + Random.FRandRange(500.0f, 900.0f), Y + Random.FRandRange(200.0f, 500.0f), Random.FRandRange(300.0f, LevelH + 200.0f)),
+				Random.FRandRange(1.2f, 3.0f), Random.FRandRange(3.0f, 9.0f) * (Random.FRand() < 0.5f ? -1.0f : 1.0f));
+		}
+		if (Random.FRand() < 0.75f)
 		{
 			// A far light.
 			UMaterialInstanceDynamic* Mid = Glow ? UMaterialInstanceDynamic::Create(Glow, this) : nullptr;
-			const bool bCyan = Random.FRand() < 0.5f;
-			const FLinearColor Col = bCyan ? FLinearColor(0.2f, 0.6f, 1.0f) : FLinearColor(1.0f, 0.5f, 0.2f);
+			const FLinearColor Col = Random.FRand() < 0.5f ? FLinearColor(0.2f, 0.6f, 1.0f) : FLinearColor(1.0f, 0.5f, 0.2f);
 			if (Mid)
 			{
 				Mid->SetVectorParameterValue(TEXT("Color"), Col);
 				Mid->SetScalarParameterValue(TEXT("Intensity"), 40.0f);
 				Mids.Add(Mid);
 			}
-			const FVector Loc(X + W * 50.0f + 20.0f, Y + W * 50.0f + 10.0f, Random.FRandRange(300.0f, LevelH + 600.0f));
+			const FVector Loc(X + S * 50.0f + 20.0f, Y + S * 62.0f, Random.FRandRange(300.0f, LevelH + 600.0f));
 			AddMesh(Cube, FTransform(FQuat::Identity, Loc, FVector(0.25f, 0.1f, Random.FRandRange(0.5f, 3.0f))), Mid, false, false);
-			AddLight(Loc + FVector(0, 80, 0), Col, 400.0f, 2600.0f);
+			AddLight(Loc + FVector(0, 120, 0), Col, 500.0f, 3000.0f);
 		}
 	}
+	// One enormous gear, far away.
+	AddGearTrain(FVector(LevelW * 0.35f, -6500.0f, LevelH * 0.6f), 7.0f, 1.2f);
+	AddGearTrain(FVector(LevelW * 0.8f, -7000.0f, LevelH * 0.3f), 8.0f, -1.0f);
 
-	// Dark shapes close to the camera for depth.
-	for (float X = 400.0f; X < LevelW; X += Random.FRandRange(1400.0f, 2600.0f))
+	// Close to the camera: chains, cables and the odd column, dark and out of the light.
+	for (float X = 500.0f; X < LevelW; X += Random.FRandRange(900.0f, 2000.0f))
 	{
-		const float R = Random.FRandRange(0.4f, 0.9f);
-		AddMesh(Cylinder, FTransform(FQuat::Identity, FVector(X, 620.0f, LevelH * 0.5f), FVector(R, R, (LevelH + 3000.0f) / 100.0f)), Hull[0], false);
+		const float Pick = Random.FRand();
+		if (Pick < 0.45f)
+		{
+			const float Top = LevelH + Random.FRandRange(-300.0f, 400.0f);
+			for (int32 i = 0; i < 3; ++i)
+			{
+				AddKit(TEXT("chain_4"), FTransform(FQuat::Identity, FVector(X, 520.0f, Top - i * 389.0f * 1.5f), FVector(1.5f)));
+			}
+		}
+		else if (Pick < 0.8f)
+		{
+			AddKit(TEXT("cable_hanging_6"), FTransform(FQuat::Identity, FVector(X, 480.0f, LevelH * Random.FRandRange(0.55f, 0.95f)), FVector(2.2f)));
+		}
+		else
+		{
+			for (float Z = -800.0f; Z < LevelH + 1600.0f; Z += 800.0f)
+			{
+				AddKit(TEXT("pillar_8"), FTransform(FVector(X, 700.0f, Z)));
+			}
+		}
 	}
 }
 
@@ -675,7 +855,7 @@ void ASparkLevel::Tick(float DeltaTime)
 	const FLinearColor Glow = Spark::Color(Polarity);
 	for (FLamp& L : Lamps)
 	{
-		if (L.Target == 0.0f && FVector::Dist2D(FVector(L.Location.X, 0, 0), FVector(P.X, 0, 0)) < 500.0f && FMath::Abs(L.Location.Z - P.Z) < 900.0f)
+		if (L.Target == 0.0f && FVector::Dist2D(FVector(L.Location.X, 0, 0), FVector(P.X, 0, 0)) < 550.0f && FMath::Abs(L.Location.Z - P.Z) < 900.0f)
 		{
 			L.Target = 1.0f;
 			L.Light->SetLightColor(FMath::Lerp(FLinearColor(1.0f, 0.75f, 0.5f), Glow, 0.35f));
@@ -690,10 +870,10 @@ void ASparkLevel::Tick(float DeltaTime)
 			// Stutter to life like an old tube.
 			const float Stutter = L.Level < 0.7f ? (FMath::Sin(L.Flicker * 43.0f) > 0.2f ? 1.0f : 0.25f) : 1.0f;
 			L.Level = FMath::FInterpTo(L.Level, 1.0f, DeltaTime, 1.6f);
-			L.Light->SetIntensity(220.0f * L.Level * Stutter);
+			L.Light->SetIntensity(L.Candelas * L.Level * Stutter);
 			if (L.Mid)
 			{
-				L.Mid->SetScalarParameterValue(TEXT("Intensity"), 0.05f + 45.0f * L.Level * Stutter);
+				L.Mid->SetScalarParameterValue(TEXT("Intensity"), 0.03f + 30.0f * L.Level * Stutter);
 			}
 		}
 	}

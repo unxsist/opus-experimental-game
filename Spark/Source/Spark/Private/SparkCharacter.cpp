@@ -77,7 +77,7 @@ ASparkCharacter::ASparkCharacter()
 
 	CoreLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("CoreLight"));
 	CoreLight->SetupAttachment(GetCapsuleComponent());
-	CoreLight->SetRelativeLocation(FVector(0.0f, 110.0f, 20.0f));
+	CoreLight->SetRelativeLocation(FVector(0.0f, 185.0f, 30.0f));
 	CoreLight->SetIntensityUnits(ELightUnits::Candelas);
 	CoreLight->SetIntensity(Tune::CoreCandelas);
 	CoreLight->SetAttenuationRadius(2400.0f);

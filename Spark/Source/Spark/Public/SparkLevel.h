@@ -68,6 +68,11 @@ private:
 	void BuildHull();
 	void BuildThings();
 	void BuildBackdrop();
+	UInstancedStaticMeshComponent* Kit(const TCHAR* Name);
+	bool HasKit(const TCHAR* Name) const;
+	USceneComponent* AddKit(const TCHAR* Name, const FTransform& Transform, bool bShadow = true);
+	void AddLamp(const TCHAR* KitName, const FTransform& Transform, const FVector& LightLocal, float Candelas);
+	void AddGearTrain(const FVector& Location, float Scale, float Speed);
 	void UpdateThing(FSparkThing& T, ASparkCharacter* Player, const FBox& PlayerBox, float DeltaTime);
 
 	TArray<FString> Rows;   // Rows[0] is the bottom row
@@ -82,11 +87,14 @@ private:
 	struct FSpinner { USceneComponent* Component; FRotator Rate; };
 	TArray<FSpinner> Spinners;
 
-	struct FLamp { UPointLightComponent* Light; UMaterialInstanceDynamic* Mid; FVector Location; float Target; float Level; float Flicker; };
+	struct FLamp { UPointLightComponent* Light; UMaterialInstanceDynamic* Mid; FVector Location; float Target; float Level; float Flicker; float Candelas; };
 	TArray<FLamp> Lamps;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UMaterialInstanceDynamic>> Mids;
+
+	UPROPERTY(Transient)
+	TMap<FName, TObjectPtr<UInstancedStaticMeshComponent>> KitInstances;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UInstancedStaticMeshComponent> Plates;

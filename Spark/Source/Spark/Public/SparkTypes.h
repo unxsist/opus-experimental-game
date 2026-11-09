@@ -16,8 +16,8 @@ namespace Spark
 	/** Level grid cell size in cm. */
 	constexpr float Cell = 100.0f;
 	/** Solid geometry spans this range in depth; the player moves on Y = 0. */
-	constexpr float BackY = -350.0f;
-	constexpr float FrontY = 50.0f;
+	constexpr float BackY = -300.0f;
+	constexpr float FrontY = 100.0f;
 
 	UStaticMesh* Shape(const TCHAR* Name);
 	UMaterialInterface* Material(const TCHAR* Name);
