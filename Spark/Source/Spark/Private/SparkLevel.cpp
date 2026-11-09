@@ -2,6 +2,7 @@
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
+#include "Components/SpotLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
@@ -433,7 +434,7 @@ void ASparkLevel::BuildThings()
 				T.Polarity = Ch == 'a' ? ESparkPolarity::Amber : ESparkPolarity::Cyan;
 				const FVector Center(C.X, -100.0f, (Y + H * 0.5f) * Spark::Cell);
 				T.Mid = MakeMid(Beam, Spark::Color(T.Polarity), 30.0f);
-				T.Mesh = AddMesh(Cube, FTransform(FQuat::Identity, Center, FVector(0.08f, 3.6f, H)), T.Mid, false, false);
+				T.Mesh = AddMesh(Cube, FTransform(FQuat::Identity, Center, FVector(0.06f, 2.2f, H)), T.Mid, false, false);
 				T.Bounds = FBox::BuildAABB(Center, FVector(14.0f, 200.0f, H * Spark::Cell * 0.5f));
 				T.Light = AddLight(Center + FVector(0, 150, 0), Spark::Color(T.Polarity), 40.0f, 700.0f);
 				// Emitter blocks above and below.
@@ -525,31 +526,65 @@ void ASparkLevel::BuildBackdrop()
 	const float LevelH = Height * Spark::Cell;
 	const float WallY = -900.0f;
 
-	// The wall behind the path, set well back so the walkways stand free of it:
-	// big panels at different depths, with tall openings into the deep.
-	UMaterialInterface* WallMat = Spark::Material(TEXT("MI_Wall"));
-	UInstancedStaticMeshComponent* Wall = NewObject<UInstancedStaticMeshComponent>(this);
-	Wall->SetStaticMesh(Cube);
-	Wall->SetMaterial(0, WallMat ? WallMat : Hull[0]);
-	Wall->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Wall->SetMobility(EComponentMobility::Movable);
-	Wall->SetupAttachment(GetRootComponent());
-	Wall->RegisterComponent();
-	TArray<FTransform> WallXf;
-	auto IsOpening = [](float X) { return FMath::Fmod(FMath::Abs(X) / 400.0f + 2.0f, 9.0f) < 3.0f; };
-	for (float X = -2400.0f; X < LevelW + 2400.0f; X += 400.0f)
+	// The wall behind the path, set well back so the walkways stand free of it: the same machinery,
+	// two and a half times the size, with tall openings into the deep.
+	auto IsOpening = [](float X) { return FMath::Fmod(FMath::Abs(X) / 500.0f + 2.0f, 8.0f) < 2.0f; };
 	{
-		for (float Z = -800.0f; Z < LevelH + 1600.0f; Z += 400.0f)
+		const float S = 2.5f;
+		const TCHAR* Big[] = { TEXT("hull_block_4x2_a"), TEXT("hull_block_4x2_b"), TEXT("hull_block_2x2_a"), TEXT("hull_block_2x2_b") };
+		TMap<FName, TArray<FTransform>> Placed;
+		for (float Z = -1000.0f; Z < LevelH + 2000.0f; Z += 200.0f * S)
 		{
-			if (IsOpening(X) && Z > 300.0f && Z < LevelH - 200.0f)
+			for (float X = -3000.0f; X < LevelW + 3000.0f;)
 			{
-				continue;
+				const int32 Pick = Random.RandRange(0, 3);
+				const float W = (Pick < 2 ? 400.0f : 200.0f) * S;
+				if (!(IsOpening(X) && Z > 200.0f && Z < LevelH - 400.0f))
+				{
+					Placed.FindOrAdd(Big[Pick]).Add(FTransform(FQuat::Identity, FVector(X, WallY - 100.0f * S, Z), FVector(S)));
+				}
+				X += W;
 			}
-			const float Push = Random.FRand() < 0.35f ? Random.FRandRange(30.0f, 160.0f) : 0.0f;
-			WallXf.Add(FTransform(FQuat::Identity, FVector(X + 200.0f, WallY - 60.0f + Push, Z + 200.0f), FVector(3.94f, 1.2f, 3.94f)));
+		}
+		for (TPair<FName, TArray<FTransform>>& Pair : Placed)
+		{
+			// A second instancer per tile so the wall can differ from the walkways later if needed.
+			if (UStaticMesh* Mesh = Spark::KitMesh(*Pair.Key.ToString()))
+			{
+				UInstancedStaticMeshComponent* Wall = NewObject<UInstancedStaticMeshComponent>(this);
+				Wall->SetStaticMesh(Mesh);
+				Wall->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+				Wall->SetMobility(EComponentMobility::Movable);
+				Wall->SetupAttachment(GetRootComponent());
+				Wall->RegisterComponent();
+				Wall->AddInstances(Pair.Value, false, true);
+			}
 		}
 	}
-	Wall->AddInstances(WallXf, false, true);
+
+	// Shafts of cold light falling through the openings.
+	for (float X = -1000.0f; X < LevelW + 1000.0f; X += 500.0f)
+	{
+		if (!IsOpening(X) || IsOpening(X - 500.0f))
+		{
+			continue;
+		}
+		USpotLightComponent* Shaft = NewObject<USpotLightComponent>(this);
+		Shaft->SetMobility(EComponentMobility::Movable);
+		Shaft->SetIntensityUnits(ELightUnits::Candelas);
+		Shaft->SetIntensity(9000.0f);
+		Shaft->SetLightColor(FLinearColor(0.55f, 0.75f, 1.0f));
+		Shaft->SetAttenuationRadius(6500.0f);
+		Shaft->SetInnerConeAngle(10.0f);
+		Shaft->SetOuterConeAngle(19.0f);
+		Shaft->SetCastShadows(true);
+		Shaft->SetVolumetricScatteringIntensity(5.0f);
+		Shaft->SetupAttachment(GetRootComponent());
+		Shaft->RegisterComponent();
+		// From high up behind the wall, slanting down and forward across the walkway.
+		Shaft->SetWorldLocation(FVector(X + 500.0f, WallY - 1400.0f, LevelH + 2600.0f));
+		Shaft->SetWorldRotation(FRotator(-52.0f, 78.0f, 0.0f));
+	}
 
 	// Pipe runs along the wall, with a valve now and then.
 	TArray<FTransform> PipeXf;

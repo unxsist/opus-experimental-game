@@ -48,6 +48,9 @@ private:
 	void BuildVisual();
 	UStaticMeshComponent* AddPart(const TCHAR* KitName, const TCHAR* Fallback, const FVector& Location, const FVector& Scale, UMaterialInterface* Material);
 	bool bKitRobot = false;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UMaterialParameterCollection> SparkMPC;
 	float CameraDistance = 2450.0f;
 
 	UPROPERTY(Transient)

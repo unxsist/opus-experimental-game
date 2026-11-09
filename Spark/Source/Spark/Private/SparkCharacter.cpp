@@ -13,7 +13,9 @@
 #include "InputAction.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
+#include "Kismet/KismetMaterialLibrary.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -42,7 +44,7 @@ namespace Tune
 	constexpr float DashDuration = 0.15f;
 	constexpr float DashExitSpeed = 760.0f;
 	constexpr float DashCooldown = 0.12f;
-	constexpr float CameraDistance = 2450.0f;
+	constexpr float CameraDistance = 2300.0f;
 	constexpr float CameraFov = 42.0f;
 	constexpr float CoreCandelas = 700.0f;
 	constexpr float FillCandelas = 260.0f;
@@ -181,6 +183,7 @@ void ASparkCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	BuildVisual();
+	SparkMPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_Spark.MPC_Spark"));
 	ApplyPolarity(false);
 	CameraDistance = Tune::CameraDistance;
 	FParse::Value(FCommandLine::Get(), TEXT("camdist="), CameraDistance);
@@ -556,9 +559,9 @@ void ASparkCharacter::UpdateVisual(float DeltaTime)
 	const float Lean = FMath::Clamp(V.X / Tune::RunSpeed, -1.5f, 1.5f) * -14.0f * Facing;
 	const float Bob = FMath::Sin(Clock * 3.2f) * 4.0f;
 	const float Stretch = bDashing ? 0.45f : FMath::Clamp(FMath::Abs(V.Z) / 2600.0f, 0.0f, 0.3f) - Squash;
-	Visual->SetRelativeLocation(FVector(0.0f, 0.0f, (bKitRobot ? 14.0f : 6.0f) + Bob));
+	Visual->SetRelativeLocation(FVector(0.0f, 0.0f, (bKitRobot ? 18.0f : 6.0f) + Bob));
 	Visual->SetRelativeRotation(FRotator(Lean, -VisualYaw, 0.0f));
-	Visual->SetRelativeScale3D(FVector(1.0f - Stretch * 0.4f, 1.0f - Stretch * 0.4f, 1.0f + Stretch) * 1.2f);
+	Visual->SetRelativeScale3D(FVector(1.0f - Stretch * 0.4f, 1.0f - Stretch * 0.4f, 1.0f + Stretch) * 1.32f);
 	if (bKitRobot)
 	{
 		// Halo spins around the leaning body axis; fins flutter harder the faster it flies.
@@ -573,6 +576,13 @@ void ASparkCharacter::UpdateVisual(float DeltaTime)
 	{
 		Ring->SetRelativeRotation(FRotator(18.0f * FMath::Sin(Clock * 1.7f), Clock * 240.0f, 14.0f * FMath::Cos(Clock * 1.3f)));
 		Core->SetRelativeScale3D(FVector(0.3f * (1.0f + 0.08f * FMath::Sin(Clock * 6.0f) + 0.5f * Flash)));
+	}
+
+	if (SparkMPC)
+	{
+		const FVector P = GetActorLocation();
+		UKismetMaterialLibrary::SetVectorParameterValue(this, SparkMPC, TEXT("PlayerPos"), FLinearColor(P.X, P.Y, P.Z, 0.0f));
+		UKismetMaterialLibrary::SetVectorParameterValue(this, SparkMPC, TEXT("PlayerColor"), GlowColor);
 	}
 
 	const float Pulse = 1.0f + 0.06f * FMath::Sin(Clock * 6.0f) + 2.5f * Flash;
