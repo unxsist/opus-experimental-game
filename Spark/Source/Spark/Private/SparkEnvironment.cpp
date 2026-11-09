@@ -26,7 +26,7 @@ void ASparkEnvironment::BeginPlay()
 	if (UDirectionalLightComponent* L = Cast<UDirectionalLightComponent>(Moon->GetLightComponent()))
 	{
 		L->SetMobility(EComponentMobility::Movable);
-		L->SetIntensity(5.0f);
+		L->SetIntensity(11.0f);
 		L->SetLightColor(FLinearColor(0.45f, 0.62f, 1.0f));
 		L->SetCastShadows(true);
 		L->SetVolumetricScatteringIntensity(3.0f);
@@ -37,7 +37,7 @@ void ASparkEnvironment::BeginPlay()
 	AExponentialHeightFog* Fog = World->SpawnActor<AExponentialHeightFog>(AExponentialHeightFog::StaticClass(), FTransform(FVector(0, 0, 0)));
 	if (UExponentialHeightFogComponent* F = Fog->GetComponent())
 	{
-		F->SetFogDensity(0.035f);
+		F->SetFogDensity(0.05f);
 		F->SetFogHeightFalloff(0.02f);
 		F->SetFogInscatteringColor(FLinearColor(0.02f, 0.035f, 0.065f));
 		F->SetVolumetricFog(true);

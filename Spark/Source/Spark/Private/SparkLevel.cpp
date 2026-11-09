@@ -591,13 +591,13 @@ void ASparkLevel::BuildBackdrop()
 	UMaterialInterface* Glow = Spark::Material(TEXT("M_Glow"));
 	const float LevelW = Width * Spark::Cell;
 	const float LevelH = Height * Spark::Cell;
-	const float WallY = -900.0f;
+	const float WallY = -1500.0f;
 
 	// The wall behind the path, set well back so the walkways stand free of it: the same machinery,
 	// two and a half times the size, with tall openings into the deep.
 	auto IsOpening = [](float X) { return FMath::Fmod(FMath::Abs(X) / 500.0f + 2.0f, 8.0f) < 2.0f; };
 	{
-		const float S = 2.5f;
+		const float S = 3.5f;
 		const TCHAR* Big[] = { TEXT("hull_block_4x2_a"), TEXT("hull_block_4x2_b"), TEXT("hull_block_2x2_a"), TEXT("hull_block_2x2_b") };
 		TMap<FName, TArray<FTransform>> Placed;
 		for (float Z = -1000.0f; Z < LevelH + 2000.0f; Z += 200.0f * S)
@@ -731,7 +731,7 @@ void ASparkLevel::BuildBackdrop()
 	// The middle distance: heavy columns, girders, and gear trains turning in the gloom.
 	for (float X = -3000.0f; X < LevelW + 3000.0f; X += Random.FRandRange(900.0f, 1700.0f))
 	{
-		const float Y = Random.FRandRange(-4200.0f, -1500.0f);
+		const float Y = Random.FRandRange(-1300.0f, -500.0f);
 		const float S = Random.FRandRange(1.6f, 3.2f);
 		for (float Z = -1600.0f; Z < LevelH + 2400.0f; Z += 800.0f * S)
 		{
