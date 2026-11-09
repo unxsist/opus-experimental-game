@@ -368,6 +368,18 @@ void ASparkLevel::BuildThings()
 		return Mid;
 	};
 
+	// Puts a kit mesh in place of a placeholder shape and routes one of its slots to a glow material.
+	auto KitThing = [this](const TCHAR* Name, const FTransform& Xf, const TCHAR* Slot, UMaterialInstanceDynamic* Mid) -> UStaticMeshComponent*
+	{
+		UStaticMeshComponent* C = Cast<UStaticMeshComponent>(AddKit(Name, Xf, false));
+		if (C && Mid && C->GetMaterialSlotNames().Contains(FName(Slot)))
+		{
+			C->SetMaterialByName(FName(Slot), Mid);
+		}
+		return C;
+	};
+	const bool bKitThings = HasKit(TEXT("mote_lantern"));
+
 	Spikes = NewObject<UInstancedStaticMeshComponent>(this);
 	Spikes->SetStaticMesh(Cone);
 	Spikes->SetMaterial(0, Bare);
@@ -376,6 +388,7 @@ void ASparkLevel::BuildThings()
 	Spikes->SetupAttachment(GetRootComponent());
 	Spikes->RegisterComponent();
 	TArray<FTransform> SpikeXf;
+	TArray<FTransform> KitSpikes;
 
 	TArray<bool> Used;
 	Used.Init(false, Width * Height);
@@ -434,12 +447,23 @@ void ASparkLevel::BuildThings()
 				T.Polarity = Ch == 'a' ? ESparkPolarity::Amber : ESparkPolarity::Cyan;
 				const FVector Center(C.X, -100.0f, (Y + H * 0.5f) * Spark::Cell);
 				T.Mid = MakeMid(Beam, Spark::Color(T.Polarity), 30.0f);
-				T.Mesh = AddMesh(Cube, FTransform(FQuat::Identity, Center, FVector(0.06f, 2.2f, H)), T.Mid, false, false);
+				T.Mesh = AddMesh(Cube, FTransform(FQuat::Identity, Center, FVector(0.05f, 3.6f, H)), T.Mid, false, false);
 				T.Bounds = FBox::BuildAABB(Center, FVector(14.0f, 200.0f, H * Spark::Cell * 0.5f));
 				T.Light = AddLight(Center + FVector(0, 150, 0), Spark::Color(T.Polarity), 40.0f, 700.0f);
-				// Emitter blocks above and below.
-				AddMesh(Cube, FTransform(FQuat::Identity, FVector(C.X, -100.0f, Y * Spark::Cell + 8.0f), FVector(0.5f, 3.8f, 0.16f)), Dark, false);
-				AddMesh(Cube, FTransform(FQuat::Identity, FVector(C.X, -100.0f, (Y + H) * Spark::Cell - 8.0f), FVector(0.5f, 3.8f, 0.16f)), Dark, false);
+				// Projector below, receiver above.
+				if (bKitThings)
+				{
+					for (float EY : { 40.0f, -100.0f, -240.0f })
+					{
+						AddKit(TEXT("emitter_laser"), FTransform(FQuat::Identity, FVector(C.X, EY, Y * Spark::Cell), FVector(1.0f, 1.3f, 1.0f)));
+						AddKit(TEXT("emitter_laser"), FTransform(FRotator(180.0f, 0.0f, 0.0f), FVector(C.X, EY, (Y + H) * Spark::Cell), FVector(1.0f, 1.3f, 1.0f)));
+					}
+				}
+				else
+				{
+					AddMesh(Cube, FTransform(FQuat::Identity, FVector(C.X, -100.0f, Y * Spark::Cell + 8.0f), FVector(0.5f, 3.8f, 0.16f)), Dark, false);
+					AddMesh(Cube, FTransform(FQuat::Identity, FVector(C.X, -100.0f, (Y + H) * Spark::Cell - 8.0f), FVector(0.5f, 3.8f, 0.16f)), Dark, false);
+				}
 				Things.Add(T);
 				break;
 			}
@@ -448,7 +472,14 @@ void ASparkLevel::BuildThings()
 			{
 				T.Type = ESparkThing::Spike;
 				T.Bounds = FBox::BuildAABB(C - FVector(0, 0, 28.0f), FVector(42.0f, 200.0f, 20.0f));
-				for (int32 i = 0; i < 3; ++i)
+				if (bKitThings)
+				{
+					for (float SY : { 50.0f, -50.0f, -150.0f, -250.0f })
+					{
+						KitSpikes.Add(FTransform(FVector(X * Spark::Cell, SY, Y * Spark::Cell)));
+					}
+				}
+				for (int32 i = 0; i < 3 && !bKitThings; ++i)
 				{
 					for (int32 k = 0; k < 4; ++k)
 					{
@@ -530,8 +561,10 @@ void ASparkLevel::BuildThings()
 			case 'o':
 			{
 				T.Type = ESparkThing::Mote;
-				T.Mid = MakeMid(Glow, FLinearColor(1.0f, 0.85f, 0.5f), 14.0f);
-				T.Mesh = AddMesh(Sphere, FTransform(FQuat::Identity, C, FVector(0.2f)), T.Mid, false, false);
+				T.Mid = MakeMid(Glow, FLinearColor(1.0f, 0.82f, 0.45f), 14.0f);
+				T.Mesh = bKitThings ? KitThing(TEXT("mote_lantern"), FTransform(FQuat::Identity, C, FVector(1.9f)), TEXT("Emissive_Core"), T.Mid)
+					: AddMesh(Sphere, FTransform(FQuat::Identity, C, FVector(0.2f)), T.Mid, false, false);
+				T.Light = AddLight(C + FVector(0, 60, 0), FLinearColor(1.0f, 0.8f, 0.45f), 6.0f, 260.0f);
 				T.Bounds = FBox::BuildAABB(C, FVector(38.0f, 200.0f, 38.0f));
 				++MoteCount;
 				Things.Add(T);
@@ -542,7 +575,8 @@ void ASparkLevel::BuildThings()
 			{
 				T.Type = ESparkThing::Crystal;
 				T.Mid = MakeMid(Glow, FLinearColor(0.75f, 0.5f, 1.0f), 30.0f);
-				T.Mesh = AddMesh(Cube, FTransform(FRotator(45.0f, 0.0f, 45.0f), C, FVector(0.34f)), T.Mid, false, false);
+				T.Mesh = bKitThings ? KitThing(TEXT("crystal_dash"), FTransform(FQuat::Identity, C, FVector(1.5f)), TEXT("Crystal"), T.Mid)
+					: AddMesh(Cube, FTransform(FRotator(45.0f, 0.0f, 45.0f), C, FVector(0.34f)), T.Mid, false, false);
 				T.Bounds = FBox::BuildAABB(C, FVector(55.0f, 200.0f, 55.0f));
 				T.Light = AddLight(C + FVector(0, 80, 0), FLinearColor(0.7f, 0.45f, 1.0f), 25.0f, 450.0f);
 				Things.Add(T);
@@ -554,9 +588,16 @@ void ASparkLevel::BuildThings()
 				T.Type = ESparkThing::Checkpoint;
 				T.bActive = false;
 				const FVector Foot(C.X, -120.0f, Y * Spark::Cell);
-				AddMesh(Cylinder, FTransform(FQuat::Identity, Foot + FVector(0, 0, 90.0f), FVector(0.14f, 0.14f, 1.8f)), Dark, false);
 				T.Mid = MakeMid(Glow, FLinearColor::White, 0.3f);
-				T.Mesh = AddMesh(Sphere, FTransform(FQuat::Identity, Foot + FVector(0, 0, 200.0f), FVector(0.42f)), T.Mid, false, false);
+				if (bKitThings)
+				{
+					T.Mesh = KitThing(TEXT("checkpoint_beacon"), FTransform(FQuat::Identity, Foot, FVector(1.25f)), TEXT("Emissive_Lamp"), T.Mid);
+				}
+				else
+				{
+					AddMesh(Cylinder, FTransform(FQuat::Identity, Foot + FVector(0, 0, 90.0f), FVector(0.14f, 0.14f, 1.8f)), Dark, false);
+					T.Mesh = AddMesh(Sphere, FTransform(FQuat::Identity, Foot + FVector(0, 0, 200.0f), FVector(0.42f)), T.Mid, false, false);
+				}
 				T.Bounds = FBox::BuildAABB(C + FVector(0, 0, 50.0f), FVector(50.0f, 200.0f, 110.0f));
 				T.Light = AddLight(Foot + FVector(0, 100, 200.0f), FLinearColor::White, 0.0f, 1400.0f);
 				Things.Add(T);
@@ -568,7 +609,8 @@ void ASparkLevel::BuildThings()
 				T.Type = ESparkThing::Goal;
 				const FVector Foot(C.X, -120.0f, Y * Spark::Cell);
 				T.Mid = MakeMid(Glow, FLinearColor(1.0f, 1.0f, 1.0f), 25.0f);
-				T.Mesh = AddMesh(Cube, FTransform(FQuat::Identity, Foot + FVector(0, 0, 200.0f), FVector(0.3f, 0.3f, 4.0f)), T.Mid, false, false);
+				T.Mesh = bKitThings ? Cast<UStaticMeshComponent>(AddKit(TEXT("gate_exit"), FTransform(FQuat::Identity, FVector(C.X, -140.0f, Y * Spark::Cell), FVector(1.15f))))
+					: AddMesh(Cube, FTransform(FQuat::Identity, Foot + FVector(0, 0, 200.0f), FVector(0.3f, 0.3f, 4.0f)), T.Mid, false, false);
 				T.Bounds = FBox::BuildAABB(C + FVector(0, 0, 100.0f), FVector(60.0f, 200.0f, 200.0f));
 				T.Light = AddLight(Foot + FVector(0, 150, 200.0f), FLinearColor::White, 150.0f, 2200.0f);
 				Things.Add(T);
@@ -581,6 +623,10 @@ void ASparkLevel::BuildThings()
 		}
 	}
 	Spikes->AddInstances(SpikeXf, false, true);
+	if (UInstancedStaticMeshComponent* SpikeKit = Kit(TEXT("spikes_1")))
+	{
+		SpikeKit->AddInstances(KitSpikes, false, true);
+	}
 	SetPolarity(Polarity);
 }
 
@@ -747,8 +793,8 @@ void ASparkLevel::BuildBackdrop()
 		}
 		if (Random.FRand() < 0.55f)
 		{
-			AddGearTrain(FVector(X + Random.FRandRange(500.0f, 900.0f), Y + Random.FRandRange(200.0f, 500.0f), Random.FRandRange(300.0f, LevelH + 200.0f)),
-				Random.FRandRange(1.2f, 3.0f), Random.FRandRange(3.0f, 9.0f) * (Random.FRand() < 0.5f ? -1.0f : 1.0f));
+			AddGearTrain(FVector(X + Random.FRandRange(500.0f, 900.0f), FMath::Min(Y + Random.FRandRange(200.0f, 500.0f), -620.0f), Random.FRandRange(300.0f, LevelH + 200.0f)),
+				Random.FRandRange(1.0f, 2.2f), Random.FRandRange(3.0f, 9.0f) * (Random.FRand() < 0.5f ? -1.0f : 1.0f));
 		}
 		if (Random.FRand() < 0.75f)
 		{
@@ -769,6 +815,75 @@ void ASparkLevel::BuildBackdrop()
 	// One enormous gear, far away.
 	AddGearTrain(FVector(LevelW * 0.35f, -6500.0f, LevelH * 0.6f), 7.0f, 1.2f);
 	AddGearTrain(FVector(LevelW * 0.8f, -7000.0f, LevelH * 0.3f), 8.0f, -1.0f);
+
+	// Overgrowth: the place has been still for a very long time.
+	{
+		TMap<FName, TArray<FTransform>> Green;
+		for (int32 Y = 0; Y < Height; ++Y)
+		{
+			for (int32 X = 2; X < Width - 2; ++X)
+			{
+				if (!IsHull(X, Y))
+				{
+					continue;
+				}
+				const float WX = X * Spark::Cell;
+				const TCHAR Above = Cell(X, Y + 1);
+				const bool bTop = Above != '#' && Above != '^' && Above != 'A' && Above != 'B';
+				// Patches of growth, not an even carpet.
+				const float Patch = FMath::Sin(X * 0.21f) + FMath::Sin(X * 0.057f + Y * 0.4f);
+				if (bTop && Patch > 0.5f)
+				{
+					const float Top = (Y + 1) * Spark::Cell;
+					if (Random.FRand() < 0.55f)
+					{
+						Green.FindOrAdd(TEXT("moss_clump_b")).Add(FTransform(FRotator(0.0f, 0.0f, 0.0f), FVector(WX + Random.FRandRange(10.0f, 90.0f), Spark::FrontY, Top), FVector(Random.FRandRange(0.9f, 1.5f))));
+					}
+					if (Random.FRand() < 0.5f)
+					{
+						Green.FindOrAdd(Random.FRand() < 0.5f ? FName("fern_a") : FName("fern_b")).Add(FTransform(FRotator(0.0f, Random.FRandRange(0.0f, 360.0f), 0.0f),
+							FVector(WX + Random.FRandRange(0.0f, 100.0f), Random.FRandRange(-260.0f, -110.0f), Top), FVector(Random.FRandRange(0.8f, 1.5f))));
+					}
+					if (Random.FRand() < 0.6f)
+					{
+						Green.FindOrAdd(TEXT("grass_tuft")).Add(FTransform(FRotator(0.0f, Random.FRandRange(0.0f, 360.0f), 0.0f),
+							FVector(WX + Random.FRandRange(0.0f, 100.0f), Random.FRandRange(-250.0f, 80.0f) < -60.0f ? Random.FRandRange(-250.0f, -90.0f) : Random.FRandRange(60.0f, 90.0f), Top), FVector(Random.FRandRange(0.7f, 1.3f))));
+					}
+					if (Random.FRand() < 0.35f)
+					{
+						Green.FindOrAdd(TEXT("moss_clump_a")).Add(FTransform(FRotator(0.0f, Random.FRandRange(0.0f, 360.0f), 0.0f),
+							FVector(WX + 50.0f, Random.FRandRange(-240.0f, -100.0f), Top), FVector(Random.FRandRange(0.8f, 1.6f))));
+					}
+				}
+				// Vines hang from the undersides of overhangs.
+				const TCHAR Below = Cell(X, Y - 1);
+				if (Y > 0 && Below != '#' && Below != 'P' && Patch < -0.3f && Random.FRand() < 0.5f)
+				{
+					Green.FindOrAdd(Random.FRand() < 0.5f ? FName("vine_hanging_a") : FName("vine_hanging_b")).Add(FTransform(FRotator(0.0f, Random.FRandRange(-25.0f, 25.0f), 0.0f),
+						FVector(WX + Random.FRandRange(0.0f, 100.0f), Random.FRand() < 0.6f ? Spark::FrontY + 6.0f : Random.FRandRange(-250.0f, -120.0f), Y * Spark::Cell), FVector(Random.FRandRange(0.8f, 1.3f))));
+				}
+			}
+		}
+		for (TPair<FName, TArray<FTransform>>& Pair : Green)
+		{
+			if (UInstancedStaticMeshComponent* Instances = Kit(*Pair.Key.ToString()))
+			{
+				Instances->AddInstances(Pair.Value, false, true);
+			}
+		}
+	}
+
+	// Far beyond the wall: towers, tanks and bridges of the greater machine, seen through the openings.
+	for (float X = -4000.0f; X < LevelW + 4000.0f; X += Random.FRandRange(2200.0f, 4200.0f))
+	{
+		const float Y = Random.FRandRange(-9000.0f, -3800.0f);
+		const float Pick = Random.FRand();
+		const TCHAR* Name = Pick < 0.4f ? TEXT("bg_tower") : (Pick < 0.7f ? TEXT("bg_tank") : TEXT("bg_arch"));
+		const float S = Random.FRandRange(1.2f, 2.2f);
+		AddKit(Name, FTransform(FRotator(0.0f, Random.FRandRange(-20.0f, 20.0f), 0.0f), FVector(X, Y, Random.FRandRange(-1800.0f, -300.0f)), FVector(S)));
+		const FLinearColor Col = Random.FRand() < 0.5f ? FLinearColor(0.3f, 0.6f, 1.0f) : FLinearColor(1.0f, 0.55f, 0.25f);
+		AddLight(FVector(X, Y + 900.0f, Random.FRandRange(600.0f, LevelH)), Col, 2500.0f, 5000.0f);
+	}
 
 	// Close to the camera: chains, cables and the odd column, dark and out of the light.
 	for (float X = 500.0f; X < LevelW; X += Random.FRandRange(900.0f, 2000.0f))
@@ -880,10 +995,12 @@ void ASparkLevel::UpdateThing(FSparkThing& T, ASparkCharacter* Player, const FBo
 			break;
 		}
 		T.Mesh->SetWorldLocation(T.Base + FVector(0, 0, FMath::Sin(Time * 2.5f + T.Phase) * 10.0f));
+		T.Mesh->SetWorldRotation(FRotator(0.0f, Time * 120.0f + T.Phase * 57.0f, 0.0f));
 		if (bTouch)
 		{
 			T.bActive = false;
 			T.Mesh->SetVisibility(false);
+			T.Light->SetIntensity(0.0f);
 			Player->CollectMote();
 			if (Fx)
 			{
@@ -892,7 +1009,7 @@ void ASparkLevel::UpdateThing(FSparkThing& T, ASparkCharacter* Player, const FBo
 		}
 		break;
 	case ESparkThing::Crystal:
-		T.Mesh->SetWorldRotation(FRotator(45.0f, Time * 90.0f + T.Phase * 57.0f, 45.0f));
+		T.Mesh->SetWorldRotation(FRotator(0.0f, Time * 70.0f + T.Phase * 57.0f, 0.0f));
 		T.Mesh->SetWorldLocation(T.Base + FVector(0, 0, FMath::Sin(Time * 2.0f + T.Phase) * 12.0f));
 		if (!T.bActive)
 		{

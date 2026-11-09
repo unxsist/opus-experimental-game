@@ -137,50 +137,28 @@ def build_hull_uv(default):
 
 
 def build_leaf():
+    """Overgrowth: two-sided leaves shaded by the kit's vertex color, swaying a little in the stale air."""
     g = Graph(MAT, "M_Leaf", two_sided=True, shading_model=unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE,
               used_with_instanced_static_meshes=True, used_with_nanite=True)
     col = g.vector("Color", (0.08, 0.2, 0.06, 1))
-    g.out(col, "", MP.MP_BASE_COLOR)
-    g.out(col, "", MP.MP_SUBSURFACE_COLOR)
+    vc = g.node(unreal.MaterialExpressionVertexColor)
+    shaded = g.custom("return Color * lerp(0.35, 1.25, VC.r);", ["Color", "VC"], description="LeafShade")
+    g.link(col, "", shaded, "Color"); g.link(vc, "", shaded, "VC")
+    g.out(shaded, "", MP.MP_BASE_COLOR)
+    sub = g.custom("return C * 0.7;", ["C"], description="Subsurface")
+    g.link(shaded, "", sub, "C")
+    g.out(sub, "", MP.MP_SUBSURFACE_COLOR)
     g.out(g.scalar("Roughness", 0.5), "", MP.MP_ROUGHNESS)
-    return g.finish()
-
-
-def build_mpc():
-    """The robot, visible to every material: where it is and what color its light has."""
-    path = f"{MAT}/MPC_Spark"
-    if EAL.does_asset_exist(path):
-        return unreal.load_asset(path)
-    mpc = unreal.AssetToolsHelpers.get_asset_tools().create_asset("MPC_Spark", MAT, unreal.MaterialParameterCollection,
-                                                                  unreal.MaterialParameterCollectionFactoryNew())
-    mpc.set_editor_property("vector_parameters", [
-        struct(unreal.CollectionVectorParameter, parameter_name="PlayerPos", default_value=unreal.LinearColor(0, 0, -100000, 0)),
-        struct(unreal.CollectionVectorParameter, parameter_name="PlayerColor", default_value=unreal.LinearColor(0.1, 0.75, 1.0, 1)),
-    ])
-    EAL.save_loaded_asset(mpc)
-    return mpc
-
-
-def build_line_glow(mpc):
-    """Light strips on the machinery: asleep until the robot comes near, then lit in its color."""
-    g = Graph(MAT, "M_LineGlow", shading_model=UNLIT, used_with_instanced_static_meshes=True, used_with_nanite=True)
     wp = g.node(unreal.MaterialExpressionWorldPosition)
+    lp = g.node(unreal.MaterialExpressionLocalPosition)
     t = g.node(unreal.MaterialExpressionTime)
-    pos = g.mpc(mpc, "PlayerPos")
-    col = g.mpc(mpc, "PlayerColor")
-    reach = g.scalar("Reach", 1100.0)
-    bright = g.scalar("Intensity", 22.0)
-    em = g.custom(
-        "float d = length(WP.xz - Pos.xz);\n"
-        "float near = saturate(1.0 - d / Reach); near = near * near;\n"
-        "// Each strip stutters on with its own rhythm.\n"
-        "float seed = frac(sin(dot(floor(WP.xz / 100.0), float2(12.9898, 78.233))) * 43758.5453);\n"
-        "float flick = near < 0.5 ? step(0.25, frac(Time * (6.0 + seed * 9.0) + seed)) : 1.0;\n"
-        "float3 idle = float3(0.25, 0.5, 0.7) * 0.25;\n"
-        "return idle + Color * Intensity * near * lerp(0.35, 1.0, flick);", ["WP", "Time", "Pos", "Color", "Reach", "Intensity"], description="LineGlow")
-    for a, b in ((wp, "WP"), (t, "Time"), (pos, "Pos"), (col, "Color"), (reach, "Reach"), (bright, "Intensity")):
-        g.link(a, "", em, b)
-    g.out(em, "", MP.MP_EMISSIVE_COLOR)
+    sway = g.scalar("Sway", 0.02)
+    wpo = g.custom(
+        "float h = abs(LP.z);\n"
+        "float a = sin(Time * 1.1 + WP.x * 0.013 + WP.z * 0.007) + 0.5 * sin(Time * 2.3 + WP.x * 0.031);\n"
+        "return float3(a * h * Sway, 0.0, 0.0);", ["WP", "LP", "Time", "Sway"], description="Sway")
+    g.link(wp, "", wpo, "WP"); g.link(lp, "", wpo, "LP"); g.link(t, "", wpo, "Time"); g.link(sway, "", wpo, "Sway")
+    g.out(wpo, "", MP.MP_WORLD_POSITION_OFFSET)
     return g.finish()
 
 
@@ -315,9 +293,9 @@ def main():
     kit_glow("Emissive_Lamp", (1.0, 0.75, 0.45, 1), 0.2)
     make_instance(build_line_glow(build_mpc()), MAT, "MI_Kit_Emissive_Line")
     kit_glow("Crystal", (0.75, 0.5, 1.0, 1), 14.0)
-    make_instance(leaf, MAT, "MI_Kit_Moss", vectors={"Color": (0.05, 0.13, 0.03, 1)}, scalars={"Roughness": 0.9})
-    make_instance(leaf, MAT, "MI_Kit_Leaf_Fern", vectors={"Color": (0.07, 0.2, 0.05, 1)}, scalars={"Roughness": 0.5})
-    make_instance(leaf, MAT, "MI_Kit_Vine", vectors={"Color": (0.06, 0.16, 0.05, 1)}, scalars={"Roughness": 0.6})
+    make_instance(leaf, MAT, "MI_Kit_Moss", vectors={"Color": (0.09, 0.2, 0.05, 1)}, scalars={"Roughness": 0.9, "Sway": 0.0})
+    make_instance(leaf, MAT, "MI_Kit_Leaf_Fern", vectors={"Color": (0.1, 0.3, 0.08, 1)}, scalars={"Roughness": 0.5, "Sway": 0.03})
+    make_instance(leaf, MAT, "MI_Kit_Vine", vectors={"Color": (0.09, 0.24, 0.07, 1)}, scalars={"Roughness": 0.6, "Sway": 0.035})
     log("BUILD_MATERIALS_OK")
 
 
