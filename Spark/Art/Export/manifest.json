@@ -23,6 +23,133 @@
     "Vine"
   ],
   "assets": {
+    "bg_arch": {
+      "file": "bg_arch.glb",
+      "category": "background",
+      "size_m": [
+        26.7,
+        5.028,
+        12.0
+      ],
+      "bounds_min": [
+        -13.35,
+        -2.5,
+        0.0
+      ],
+      "bounds_max": [
+        13.35,
+        2.528,
+        12.0
+      ],
+      "origin": "ground level at midspan, centered in depth",
+      "triangles": 23868,
+      "material_slots": [
+        "Metal_Bare",
+        "Hull_Dark",
+        "Hull_Rust",
+        "Emissive_Line",
+        "Hull_Green",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "notes": "Riveted arch bridge: 20 m clear span between two 3 m piers (26 m overall), twin box ribs with splice plates, spandrel posts with X bracing, panelled plate girders with railings (deck top at z = 10.2), a green main and brass line slung under the deck, slack cables and chains in the opening. Emissive_Line: pier slot windows and four lamps under the deck.",
+      "clear_span_m": 20.0,
+      "deck_top_z": 10.2
+    },
+    "bg_tank": {
+      "file": "bg_tank.glb",
+      "category": "background",
+      "size_m": [
+        9.7,
+        9.7,
+        10.873
+      ],
+      "bounds_min": [
+        -4.85,
+        -4.85,
+        -0.023
+      ],
+      "bounds_max": [
+        4.85,
+        4.85,
+        10.85
+      ],
+      "origin": "bottom center (ground under the legs)",
+      "triangles": 40148,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Hull_Rust",
+        "Hull_Green"
+      ],
+      "notes": "Spherical tank 7.8 m across on eight braced legs, 10.9 m to the top of the vent: riveted meridian and parallel seam straps, railed equator walkway on brackets, crown hat and rail, curved ladder up the camera side, green drain line with a handwheel underneath."
+    },
+    "bg_tower": {
+      "file": "bg_tower.glb",
+      "category": "background",
+      "size_m": [
+        18.048,
+        9.081,
+        30.0
+      ],
+      "bounds_min": [
+        -12.348,
+        -4.5,
+        0.0
+      ],
+      "bounds_max": [
+        5.7,
+        4.581,
+        30.0
+      ],
+      "origin": "bottom center of the base block",
+      "triangles": 44068,
+      "material_slots": [
+        "Hull_Dark",
+        "Hull_Green",
+        "Metal_Bare",
+        "Hull_Rust",
+        "Metal_Brass",
+        "Emissive_Line",
+        "Rubber_Black"
+      ],
+      "notes": "30 m machine tower: bayed base with fins, banded tank shaft with riser pipes and a caged ladder, railed gallery, braced lattice storeys around a rusted core, machine house with four lit window slots, a cantilevered bay and a round intake, two stacks, a beaconed mast, and a crane jib reaching 12 m out to -X with a hanging hook. Emissive_Line: windows, bay slot, shaft lights, beacon."
+    },
+    "bg_wall_panel_8x8": {
+      "file": "bg_wall_panel_8x8.glb",
+      "category": "background",
+      "size_m": [
+        8.0,
+        1.228,
+        8.0
+      ],
+      "bounds_min": [
+        0.0,
+        -1.2,
+        0.0
+      ],
+      "bounds_max": [
+        8.0,
+        0.028,
+        8.0
+      ],
+      "origin": "lower-left corner of the front face: x 0..8, z 0..8, y -1.2..0; tiles in X and Z",
+      "triangles": 23536,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Hull_Green",
+        "Metal_Brass",
+        "Emissive_Line",
+        "Rubber_Black"
+      ],
+      "notes": "Wall panel with four 3.3 m coffers 0.5-0.6 m deep: buttress ribs, a 2.8 m round intake behind a spoked guard, three tall lit window slots, riser pipes with a valved cross main. Emissive_Line: the three slots and two transom lights.",
+      "tile_size_m": [
+        8,
+        1.2,
+        8
+      ]
+    },
     "cable_hanging_6": {
       "file": "cable_hanging_6.glb",
       "category": "structure",
@@ -90,6 +217,104 @@
       "notes": "4 m of 15 cm stadium links from an eye plate, ending in a bow shackle (fits the catwalk hanger eyes). Swing it at the origin.",
       "bottom_z": -3.896
     },
+    "checkpoint_beacon": {
+      "file": "checkpoint_beacon.glb",
+      "category": "gameplay",
+      "size_m": [
+        0.68,
+        0.595,
+        2.157
+      ],
+      "bounds_min": [
+        -0.34,
+        -0.297,
+        0.0
+      ],
+      "bounds_max": [
+        0.34,
+        0.297,
+        2.157
+      ],
+      "origin": "bottom center",
+      "triangles": 4518,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Emissive_Line",
+        "Emissive_Lamp"
+      ],
+      "notes": "2 m checkpoint pylon: hexagonal bolted foot, tapering six-sided column with three Emissive_Line channels, a 0.37 m Emissive_Lamp globe in a three-arm cradle under a hood, Emissive_Line finial.",
+      "light": [
+        0,
+        0,
+        1.69
+      ]
+    },
+    "crystal_dash": {
+      "file": "crystal_dash.glb",
+      "category": "gameplay",
+      "size_m": [
+        0.477,
+        0.4,
+        0.62
+      ],
+      "bounds_min": [
+        -0.231,
+        -0.176,
+        -0.31
+      ],
+      "bounds_max": [
+        0.247,
+        0.224,
+        0.31
+      ],
+      "origin": "center of the cluster (it floats)",
+      "triangles": 344,
+      "material_slots": [
+        "Crystal"
+      ],
+      "notes": "A tall faceted point with a crown of five smaller crystals drifting around its waist and three loose splinters, all flat facets in the Crystal slot. Bob and slowly spin it about Z."
+    },
+    "emitter_laser": {
+      "file": "emitter_laser.glb",
+      "category": "gameplay",
+      "size_m": [
+        0.6,
+        1.049,
+        0.42
+      ],
+      "bounds_min": [
+        -0.3,
+        -0.45,
+        0.0
+      ],
+      "bounds_max": [
+        0.3,
+        0.599,
+        0.42
+      ],
+      "origin": "center of the mounting face (z = 0); the barrier leaves along +Z",
+      "triangles": 3088,
+      "material_slots": [
+        "Hull_Dark",
+        "Emissive_Line",
+        "Metal_Brass",
+        "Metal_Bare",
+        "Rubber_Black"
+      ],
+      "notes": "Light-barrier projector: 0.6 x 0.9 x 0.42 m armored block with cooling fins, a 0.66 m Emissive_Line slit along Y on the crest, brass focusing coils, status strip on the camera end. Mount a second one upside down as the receiver.",
+      "beam_origin": [
+        0,
+        0,
+        0.42
+      ],
+      "beam_dir": [
+        0,
+        0,
+        1
+      ],
+      "slit_length_m": 0.66
+    },
     "fan_large": {
       "file": "fan_large.glb",
       "category": "structure",
@@ -153,6 +378,90 @@
         0,
         1,
         0
+      ]
+    },
+    "fern_a": {
+      "file": "fern_a.glb",
+      "category": "foliage",
+      "size_m": [
+        1.438,
+        1.278,
+        0.802
+      ],
+      "bounds_min": [
+        -0.699,
+        -0.638,
+        -0.01
+      ],
+      "bounds_max": [
+        0.739,
+        0.641,
+        0.792
+      ],
+      "origin": "crown at ground level, center",
+      "triangles": 22840,
+      "material_slots": [
+        "Vine",
+        "Leaf_Fern"
+      ],
+      "notes": "Shuttlecock fern: twelve arching fronds with paired folded pinnae, two fiddleheads. COLOR_0 is a grey shade (0.3 inside/base .. 1.0 tips) to multiply into the albedo."
+    },
+    "fern_b": {
+      "file": "fern_b.glb",
+      "category": "foliage",
+      "size_m": [
+        1.074,
+        0.925,
+        0.508
+      ],
+      "bounds_min": [
+        -0.56,
+        -0.31,
+        -0.01
+      ],
+      "bounds_max": [
+        0.514,
+        0.615,
+        0.498
+      ],
+      "origin": "crown at ground level",
+      "triangles": 13092,
+      "material_slots": [
+        "Vine",
+        "Leaf_Fern"
+      ],
+      "notes": "Smaller fern leaning toward the camera (+Y), eight fronds, three fiddleheads. COLOR_0 is a grey shade (0.3 inside/base .. 1.0 tips) to multiply into the albedo."
+    },
+    "gate_exit": {
+      "file": "gate_exit.glb",
+      "category": "gameplay",
+      "size_m": [
+        3.4,
+        0.879,
+        4.0
+      ],
+      "bounds_min": [
+        -1.7,
+        0.0,
+        0.0
+      ],
+      "bounds_max": [
+        1.7,
+        0.879,
+        4.0
+      ],
+      "origin": "bottom center of the back plane (y = 0); the doorway faces +Y",
+      "triangles": 14788,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Emissive_Line",
+        "Rubber_Black"
+      ],
+      "notes": "Heavy exit doorway: 3.4 m wide, 4 m tall, 0.7-0.8 m deep, opening 2.16 x 3.26 m with a dark back panel. Emissive_Line strips on the front and inner cheeks of both jambs and under the lintel, a round Emissive_Line signal lamp in the keystone.",
+      "opening_m": [
+        2.16,
+        3.26
       ]
     },
     "gear_large": {
@@ -292,6 +601,32 @@
         0.3,
         0.5
       ]
+    },
+    "grass_tuft": {
+      "file": "grass_tuft.glb",
+      "category": "foliage",
+      "size_m": [
+        0.438,
+        0.431,
+        0.435
+      ],
+      "bounds_min": [
+        -0.207,
+        -0.212,
+        -0.0
+      ],
+      "bounds_max": [
+        0.231,
+        0.219,
+        0.435
+      ],
+      "origin": "bottom center",
+      "triangles": 2138,
+      "material_slots": [
+        "Leaf_Fern",
+        "Vine"
+      ],
+      "notes": "34 folded blades and three seed stalks, about 0.45 m. COLOR_0 is a grey shade (0.3 inside/base .. 1.0 tips) to multiply into the albedo."
     },
     "hull_block_1x1": {
       "file": "hull_block_1x1.glb",
@@ -765,6 +1100,83 @@
         1,
         0
       ]
+    },
+    "moss_clump_a": {
+      "file": "moss_clump_a.glb",
+      "category": "foliage",
+      "size_m": [
+        0.878,
+        0.56,
+        0.155
+      ],
+      "bounds_min": [
+        -0.439,
+        -0.278,
+        -0.004
+      ],
+      "bounds_max": [
+        0.439,
+        0.281,
+        0.151
+      ],
+      "origin": "bottom center (sits on a flat surface)",
+      "triangles": 24682,
+      "material_slots": [
+        "Moss",
+        "Vine"
+      ],
+      "notes": "Patch of twelve noisy moss cushions with shoots and spore stalks, 0.85 x 0.55 x 0.13 m. COLOR_0 is a grey shade (0.3 inside/base .. 1.0 tips) to multiply into the albedo."
+    },
+    "moss_clump_b": {
+      "file": "moss_clump_b.glb",
+      "category": "foliage",
+      "size_m": [
+        0.883,
+        0.411,
+        0.755
+      ],
+      "bounds_min": [
+        -0.455,
+        -0.316,
+        -0.65
+      ],
+      "bounds_max": [
+        0.427,
+        0.095,
+        0.105
+      ],
+      "origin": "on a ledge's top front edge: top surface z = 0, front face y = 0",
+      "triangles": 25402,
+      "material_slots": [
+        "Moss"
+      ],
+      "notes": "Edge drape: cushions on the ledge top (y < 0), a roll over the edge, patches and hanging strings down the front face (z < 0). COLOR_0 is a grey shade (0.3 inside/base .. 1.0 tips) to multiply into the albedo."
+    },
+    "mote_lantern": {
+      "file": "mote_lantern.glb",
+      "category": "gameplay",
+      "size_m": [
+        0.103,
+        0.105,
+        0.253
+      ],
+      "bounds_min": [
+        -0.048,
+        -0.06,
+        -0.112
+      ],
+      "bounds_max": [
+        0.055,
+        0.045,
+        0.141
+      ],
+      "origin": "center",
+      "triangles": 756,
+      "material_slots": [
+        "Emissive_Core",
+        "Metal_Brass"
+      ],
+      "notes": "Collectible: a six-sided light capsule (Emissive_Core) in a brass cage with a carrying loop, 0.25 m tall. Spin about Z."
     },
     "pillar_8": {
       "file": "pillar_8.glb",
@@ -1399,6 +1811,38 @@
         0.9511
       ]
     },
+    "spikes_1": {
+      "file": "spikes_1.glb",
+      "category": "gameplay",
+      "size_m": [
+        1.0,
+        1.006,
+        0.539
+      ],
+      "bounds_min": [
+        0.0,
+        -0.5,
+        0.0
+      ],
+      "bounds_max": [
+        1.0,
+        0.506,
+        0.539
+      ],
+      "origin": "x = 0 (left end), y = 0 (gameplay plane), z = 0 (floor); tiles in X",
+      "triangles": 2312,
+      "material_slots": [
+        "Metal_Bare",
+        "Hull_Rust",
+        "Hull_Dark"
+      ],
+      "notes": "Bed of 11 four-sided concave spikes in three staggered rows on a rusted plate, 1 m wide, 1 m deep (y -0.5..+0.5), tips up to 0.5 m.",
+      "tile_size_m": [
+        1,
+        1,
+        0.5
+      ]
+    },
     "vent_grille": {
       "file": "vent_grille.glb",
       "category": "structure",
@@ -1425,6 +1869,56 @@
         "Rubber_Black"
       ],
       "notes": "1.0 x 0.6 m louvred wall vent, 9 cm deep, bolted frame, dark throat behind seven slats."
+    },
+    "vine_hanging_a": {
+      "file": "vine_hanging_a.glb",
+      "category": "foliage",
+      "size_m": [
+        0.617,
+        0.19,
+        2.391
+      ],
+      "bounds_min": [
+        -0.34,
+        -0.088,
+        -2.366
+      ],
+      "bounds_max": [
+        0.278,
+        0.102,
+        0.025
+      ],
+      "origin": "top anchor; hangs down -Z",
+      "triangles": 4952,
+      "material_slots": [
+        "Vine"
+      ],
+      "notes": "Three leafy strands, 1.05 to 2.3 m, hooked tips, heart-shaped folded leaves turned toward the camera. COLOR_0 is a grey shade (0.3 inside/base .. 1.0 tips) to multiply into the albedo."
+    },
+    "vine_hanging_b": {
+      "file": "vine_hanging_b.glb",
+      "category": "foliage",
+      "size_m": [
+        1.019,
+        0.259,
+        3.922
+      ],
+      "bounds_min": [
+        -0.483,
+        -0.088,
+        -3.897
+      ],
+      "bounds_max": [
+        0.536,
+        0.171,
+        0.025
+      ],
+      "origin": "top anchor; hangs down -Z",
+      "triangles": 12388,
+      "material_slots": [
+        "Vine"
+      ],
+      "notes": "Five leafy strands, 0.95 to 3.8 m. COLOR_0 is a grey shade (0.3 inside/base .. 1.0 tips) to multiply into the albedo."
     }
   },
   "coordinates": "All numbers here are GAME (Unreal) coordinates in meters. The .glb files are Y-mirrored on purpose: Unreal's glTF import maps UE.Y = -Blender.Y, so after import the meshes match these numbers (front faces toward +Y, the camera)."

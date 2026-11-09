@@ -1,6 +1,177 @@
 {
   "failures": [],
   "assets": {
+    "bg_arch": {
+      "file": "bg_arch.glb",
+      "objects": 1,
+      "size_m": [
+        26.7,
+        5.028,
+        12.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        -0.014
+      ],
+      "triangles": 23868,
+      "materials": [
+        "Emissive_Line",
+        "Hull_Dark",
+        "Hull_Green",
+        "Hull_Rust",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "bounds_min": [
+        -13.35,
+        -2.5,
+        0.0
+      ],
+      "bounds_max": [
+        13.35,
+        2.528,
+        12.0
+      ],
+      "budget": 200000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {
+        "Hull_Dark": 0.98,
+        "Hull_Rust": 0.976,
+        "Hull_Green": 1.004
+      },
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "bg_tank": {
+      "file": "bg_tank.glb",
+      "objects": 1,
+      "size_m": [
+        9.7,
+        9.7,
+        10.873
+      ],
+      "min_z": -0.023,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 40148,
+      "materials": [
+        "Hull_Dark",
+        "Hull_Green",
+        "Hull_Rust",
+        "Metal_Bare"
+      ],
+      "bounds_min": [
+        -4.85,
+        -4.85,
+        -0.023
+      ],
+      "bounds_max": [
+        4.85,
+        4.85,
+        10.85
+      ],
+      "budget": 200000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {
+        "Hull_Dark": 0.976,
+        "Hull_Rust": 1.0,
+        "Hull_Green": 1.028
+      },
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "bg_tower": {
+      "file": "bg_tower.glb",
+      "objects": 1,
+      "size_m": [
+        18.048,
+        9.081,
+        30.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        -3.324,
+        -0.04
+      ],
+      "triangles": 44068,
+      "materials": [
+        "Emissive_Line",
+        "Hull_Dark",
+        "Hull_Green",
+        "Hull_Rust",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "bounds_min": [
+        -12.348,
+        -4.5,
+        0.0
+      ],
+      "bounds_max": [
+        5.7,
+        4.581,
+        30.0
+      ],
+      "budget": 200000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {
+        "Hull_Dark": 0.977,
+        "Hull_Green": 0.987,
+        "Hull_Rust": 1.015
+      },
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "bg_wall_panel_8x8": {
+      "file": "bg_wall_panel_8x8.glb",
+      "objects": 1,
+      "size_m": [
+        8.0,
+        1.228,
+        8.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        4.0,
+        0.586
+      ],
+      "triangles": 23536,
+      "materials": [
+        "Emissive_Line",
+        "Hull_Dark",
+        "Hull_Green",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "bounds_min": [
+        0.0,
+        -1.2,
+        0.0
+      ],
+      "bounds_max": [
+        8.0,
+        0.028,
+        8.0
+      ],
+      "budget": 200000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {
+        "Hull_Dark": 0.978,
+        "Hull_Green": 1.0
+      },
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
     "cable_hanging_6": {
       "file": "cable_hanging_6.glb",
       "objects": 1,
@@ -73,6 +244,115 @@
       "coplanar_overlaps_back_to_back": 0,
       "has_vertex_color": false
     },
+    "checkpoint_beacon": {
+      "file": "checkpoint_beacon.glb",
+      "objects": 1,
+      "size_m": [
+        0.68,
+        0.595,
+        2.157
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 4518,
+      "materials": [
+        "Emissive_Lamp",
+        "Emissive_Line",
+        "Hull_Dark",
+        "Metal_Bare"
+      ],
+      "bounds_min": [
+        -0.34,
+        -0.297,
+        0.0
+      ],
+      "bounds_max": [
+        0.34,
+        0.297,
+        2.157
+      ],
+      "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "crystal_dash": {
+      "file": "crystal_dash.glb",
+      "objects": 1,
+      "size_m": [
+        0.477,
+        0.4,
+        0.62
+      ],
+      "min_z": -0.31,
+      "center_xy": [
+        0.008,
+        -0.024
+      ],
+      "triangles": 344,
+      "materials": [
+        "Crystal"
+      ],
+      "bounds_min": [
+        -0.231,
+        -0.176,
+        -0.31
+      ],
+      "bounds_max": [
+        0.247,
+        0.224,
+        0.31
+      ],
+      "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "emitter_laser": {
+      "file": "emitter_laser.glb",
+      "objects": 1,
+      "size_m": [
+        0.6,
+        1.049,
+        0.42
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        -0.074
+      ],
+      "triangles": 3088,
+      "materials": [
+        "Emissive_Line",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "bounds_min": [
+        -0.3,
+        -0.45,
+        0.0
+      ],
+      "bounds_max": [
+        0.3,
+        0.599,
+        0.42
+      ],
+      "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
     "fan_large": {
       "file": "fan_large.glb",
       "objects": 1,
@@ -113,13 +393,13 @@
       "file": "fan_large_blades.glb",
       "objects": 1,
       "size_m": [
-        2.344,
-        0.554,
-        2.366
+        2.391,
+        0.261,
+        2.446
       ],
-      "min_z": -1.215,
+      "min_z": -1.227,
       "center_xy": [
-        0.072,
+        0.083,
         -0.075
       ],
       "triangles": 4280,
@@ -128,14 +408,121 @@
         "Metal_Bare"
       ],
       "bounds_min": [
-        -1.1,
-        -0.202,
-        -1.215
+        -1.112,
+        -0.055,
+        -1.227
       ],
       "bounds_max": [
-        1.244,
-        0.352,
-        1.151
+        1.279,
+        0.205,
+        1.219
+      ],
+      "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "fern_a": {
+      "file": "fern_a.glb",
+      "objects": 1,
+      "size_m": [
+        1.438,
+        1.278,
+        0.802
+      ],
+      "min_z": -0.01,
+      "center_xy": [
+        0.02,
+        -0.001
+      ],
+      "triangles": 22840,
+      "materials": [
+        "Leaf_Fern",
+        "Vine"
+      ],
+      "bounds_min": [
+        -0.699,
+        -0.638,
+        -0.01
+      ],
+      "bounds_max": [
+        0.739,
+        0.641,
+        0.792
+      ],
+      "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "fern_b": {
+      "file": "fern_b.glb",
+      "objects": 1,
+      "size_m": [
+        1.074,
+        0.925,
+        0.508
+      ],
+      "min_z": -0.01,
+      "center_xy": [
+        -0.023,
+        -0.153
+      ],
+      "triangles": 13092,
+      "materials": [
+        "Leaf_Fern",
+        "Vine"
+      ],
+      "bounds_min": [
+        -0.56,
+        -0.31,
+        -0.01
+      ],
+      "bounds_max": [
+        0.514,
+        0.615,
+        0.498
+      ],
+      "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": true
+    },
+    "gate_exit": {
+      "file": "gate_exit.glb",
+      "objects": 1,
+      "size_m": [
+        3.4,
+        0.879,
+        4.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        -0.439
+      ],
+      "triangles": 14788,
+      "materials": [
+        "Emissive_Line",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Rubber_Black"
+      ],
+      "bounds_min": [
+        -1.7,
+        -0.0,
+        0.0
+      ],
+      "bounds_max": [
+        1.7,
+        0.879,
+        4.0
       ],
       "budget": 40000,
       "overlap_examples": [],
@@ -285,6 +672,41 @@
       "coplanar_overlaps_same_facing": 0,
       "coplanar_overlaps_back_to_back": 0,
       "has_vertex_color": false
+    },
+    "grass_tuft": {
+      "file": "grass_tuft.glb",
+      "objects": 1,
+      "size_m": [
+        0.438,
+        0.431,
+        0.435
+      ],
+      "min_z": -0.0,
+      "center_xy": [
+        0.012,
+        -0.003
+      ],
+      "triangles": 2138,
+      "materials": [
+        "Leaf_Fern",
+        "Vine"
+      ],
+      "bounds_min": [
+        -0.207,
+        -0.212,
+        -0.0
+      ],
+      "bounds_max": [
+        0.231,
+        0.219,
+        0.435
+      ],
+      "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": true
     },
     "hull_block_1x1": {
       "file": "hull_block_1x1.glb",
@@ -802,6 +1224,110 @@
         0.17,
         0.227,
         0.512
+      ],
+      "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "moss_clump_a": {
+      "file": "moss_clump_a.glb",
+      "objects": 1,
+      "size_m": [
+        0.878,
+        0.56,
+        0.155
+      ],
+      "min_z": -0.004,
+      "center_xy": [
+        -0.0,
+        -0.001
+      ],
+      "triangles": 24682,
+      "materials": [
+        "Moss",
+        "Vine"
+      ],
+      "bounds_min": [
+        -0.439,
+        -0.278,
+        -0.004
+      ],
+      "bounds_max": [
+        0.439,
+        0.281,
+        0.151
+      ],
+      "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "moss_clump_b": {
+      "file": "moss_clump_b.glb",
+      "objects": 1,
+      "size_m": [
+        0.883,
+        0.411,
+        0.755
+      ],
+      "min_z": -0.65,
+      "center_xy": [
+        -0.014,
+        0.11
+      ],
+      "triangles": 25402,
+      "materials": [
+        "Moss"
+      ],
+      "bounds_min": [
+        -0.455,
+        -0.316,
+        -0.65
+      ],
+      "bounds_max": [
+        0.427,
+        0.095,
+        0.105
+      ],
+      "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": true
+    },
+    "mote_lantern": {
+      "file": "mote_lantern.glb",
+      "objects": 1,
+      "size_m": [
+        0.103,
+        0.105,
+        0.253
+      ],
+      "min_z": -0.112,
+      "center_xy": [
+        0.003,
+        0.007
+      ],
+      "triangles": 756,
+      "materials": [
+        "Emissive_Core",
+        "Metal_Brass"
+      ],
+      "bounds_min": [
+        -0.048,
+        -0.06,
+        -0.112
+      ],
+      "bounds_max": [
+        0.055,
+        0.045,
+        0.141
       ],
       "budget": 40000,
       "overlap_examples": [],
@@ -1344,6 +1870,42 @@
       "coplanar_overlaps_back_to_back": 0,
       "has_vertex_color": false
     },
+    "spikes_1": {
+      "file": "spikes_1.glb",
+      "objects": 1,
+      "size_m": [
+        1.0,
+        1.006,
+        0.539
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.5,
+        -0.003
+      ],
+      "triangles": 2312,
+      "materials": [
+        "Hull_Dark",
+        "Hull_Rust",
+        "Metal_Bare"
+      ],
+      "bounds_min": [
+        0.0,
+        -0.5,
+        0.0
+      ],
+      "bounds_max": [
+        1.0,
+        0.506,
+        0.539
+      ],
+      "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
     "vent_grille": {
       "file": "vent_grille.glb",
       "objects": 1,
@@ -1379,6 +1941,74 @@
       "coplanar_overlaps_same_facing": 0,
       "coplanar_overlaps_back_to_back": 0,
       "has_vertex_color": false
+    },
+    "vine_hanging_a": {
+      "file": "vine_hanging_a.glb",
+      "objects": 1,
+      "size_m": [
+        0.617,
+        0.19,
+        2.391
+      ],
+      "min_z": -2.366,
+      "center_xy": [
+        -0.031,
+        -0.007
+      ],
+      "triangles": 4952,
+      "materials": [
+        "Vine"
+      ],
+      "bounds_min": [
+        -0.34,
+        -0.088,
+        -2.366
+      ],
+      "bounds_max": [
+        0.278,
+        0.102,
+        0.025
+      ],
+      "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": true
+    },
+    "vine_hanging_b": {
+      "file": "vine_hanging_b.glb",
+      "objects": 1,
+      "size_m": [
+        1.019,
+        0.259,
+        3.922
+      ],
+      "min_z": -3.897,
+      "center_xy": [
+        0.027,
+        -0.041
+      ],
+      "triangles": 12388,
+      "materials": [
+        "Vine"
+      ],
+      "bounds_min": [
+        -0.483,
+        -0.088,
+        -3.897
+      ],
+      "bounds_max": [
+        0.536,
+        0.171,
+        0.025
+      ],
+      "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": true
     }
   }
 }
