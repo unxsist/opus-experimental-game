@@ -23,6 +23,1118 @@
     "Vine"
   ],
   "assets": {
+    "cable_hanging_6": {
+      "file": "cable_hanging_6.glb",
+      "category": "structure",
+      "size_m": [
+        6.0,
+        0.26,
+        1.421
+      ],
+      "bounds_min": [
+        0.0,
+        -0.13,
+        -1.261
+      ],
+      "bounds_max": [
+        6.0,
+        0.13,
+        0.16
+      ],
+      "origin": "left anchor (x = 0); the right anchor is at x = 6, same height",
+      "triangles": 5428,
+      "material_slots": [
+        "Rubber_Black",
+        "Hull_Dark",
+        "Metal_Bare"
+      ],
+      "notes": "Five rubber cables of different weights drooping 0.6-1.2 m between two bolted anchor brackets, tied together in three places.",
+      "ends": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          6,
+          0,
+          0
+        ]
+      ]
+    },
+    "chain_4": {
+      "file": "chain_4.glb",
+      "category": "structure",
+      "size_m": [
+        0.14,
+        0.14,
+        3.896
+      ],
+      "bounds_min": [
+        -0.07,
+        -0.07,
+        -3.896
+      ],
+      "bounds_max": [
+        0.07,
+        0.07,
+        0.0
+      ],
+      "origin": "top (ceiling eye plate); hangs down -Z",
+      "triangles": 10288,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "notes": "4 m of 15 cm stadium links from an eye plate, ending in a bow shackle (fits the catwalk hanger eyes). Swing it at the origin.",
+      "bottom_z": -3.896
+    },
+    "fan_large": {
+      "file": "fan_large.glb",
+      "category": "structure",
+      "size_m": [
+        3.0,
+        0.527,
+        3.0
+      ],
+      "bounds_min": [
+        -1.5,
+        -0.25,
+        -1.5
+      ],
+      "bounds_max": [
+        1.5,
+        0.277,
+        1.5
+      ],
+      "origin": "center of the fan, on its axis; axis along Y",
+      "triangles": 6960,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Hull_Green"
+      ],
+      "notes": "3 m wall fan housing, 0.5 m deep (y -0.25..+0.25): bolted shroud with bellmouth, green motor on a three-arm spider behind the rotor, bare wire guard in front.",
+      "rotor": "fan_large_blades at the origin"
+    },
+    "fan_large_blades": {
+      "file": "fan_large_blades.glb",
+      "category": "structure",
+      "size_m": [
+        2.391,
+        0.261,
+        2.446
+      ],
+      "bounds_min": [
+        -1.112,
+        -0.055,
+        -1.227
+      ],
+      "bounds_max": [
+        1.279,
+        0.205,
+        1.219
+      ],
+      "origin": "center of the hub, on the axis; spin about Y",
+      "triangles": 4280,
+      "material_slots": [
+        "Metal_Bare",
+        "Hull_Dark"
+      ],
+      "notes": "Five swept, twisted blades on a bare hub, 2.4 m across. Sits at the housing origin.",
+      "attach_to": "fan_large",
+      "pivot_in_parent": [
+        0,
+        0,
+        0
+      ],
+      "spin_axis": [
+        0,
+        1,
+        0
+      ]
+    },
+    "gear_large": {
+      "file": "gear_large.glb",
+      "category": "gear",
+      "size_m": [
+        5.999,
+        0.8,
+        5.988
+      ],
+      "bounds_min": [
+        -2.999,
+        -0.395,
+        -2.994
+      ],
+      "bounds_max": [
+        2.999,
+        0.405,
+        2.994
+      ],
+      "origin": "center of the gear on its axle; axis along Y",
+      "triangles": 18288,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "notes": "38 teeth, module 0.1500 m, tip diameter 6.00 m, rim 0.60 m thick (the axle cap stands a little proud). Tooth flanks are Metal_Bare. Spin about Y; a tooth is centered on +X.",
+      "teeth": 38,
+      "module_m": 0.15,
+      "pitch_radius_m": 2.85,
+      "spin_axis": [
+        0,
+        1,
+        0
+      ],
+      "meshing": "gears with the same module mesh (large + medium): center distance = sum of pitch radii; turn one by 180/teeth degrees; speed ratio = inverse tooth ratio, opposite direction. gear_small has its own finer module and meshes only with itself."
+    },
+    "gear_medium": {
+      "file": "gear_medium.glb",
+      "category": "gear",
+      "size_m": [
+        2.997,
+        0.52,
+        2.973
+      ],
+      "bounds_min": [
+        -1.499,
+        -0.257,
+        -1.487
+      ],
+      "bounds_max": [
+        1.499,
+        0.262,
+        1.487
+      ],
+      "origin": "center of the gear on its axle; axis along Y",
+      "triangles": 14072,
+      "material_slots": [
+        "Hull_Rust",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "notes": "18 teeth, module 0.1500 m, tip diameter 3.00 m, rim 0.42 m thick (the axle cap stands a little proud). Tooth flanks are Metal_Bare. Spin about Y; a tooth is centered on +X.",
+      "teeth": 18,
+      "module_m": 0.15,
+      "pitch_radius_m": 1.35,
+      "spin_axis": [
+        0,
+        1,
+        0
+      ],
+      "meshing": "gears with the same module mesh (large + medium): center distance = sum of pitch radii; turn one by 180/teeth degrees; speed ratio = inverse tooth ratio, opposite direction. gear_small has its own finer module and meshes only with itself."
+    },
+    "gear_small": {
+      "file": "gear_small.glb",
+      "category": "gear",
+      "size_m": [
+        1.498,
+        0.33,
+        1.498
+      ],
+      "bounds_min": [
+        -0.749,
+        -0.164,
+        -0.749
+      ],
+      "bounds_max": [
+        0.749,
+        0.166,
+        0.749
+      ],
+      "origin": "center of the gear on its axle; axis along Y",
+      "triangles": 9492,
+      "material_slots": [
+        "Metal_Brass",
+        "Metal_Bare"
+      ],
+      "notes": "16 teeth, module 0.0833 m, tip diameter 1.50 m, rim 0.28 m thick (the axle cap stands a little proud). Tooth flanks are Metal_Bare. Spin about Y; a tooth is centered on +X.",
+      "teeth": 16,
+      "module_m": 0.08333,
+      "pitch_radius_m": 0.6667,
+      "spin_axis": [
+        0,
+        1,
+        0
+      ],
+      "meshing": "gears with the same module mesh (large + medium): center distance = sum of pitch radii; turn one by 180/teeth degrees; speed ratio = inverse tooth ratio, opposite direction. gear_small has its own finer module and meshes only with itself."
+    },
+    "girder_4": {
+      "file": "girder_4.glb",
+      "category": "structure",
+      "size_m": [
+        4.0,
+        0.3,
+        0.515
+      ],
+      "bounds_min": [
+        0.0,
+        -0.15,
+        -0.007
+      ],
+      "bounds_max": [
+        4.0,
+        0.15,
+        0.507
+      ],
+      "origin": "x = 0 end, bottom of the lower chord, centered in depth (y = 0)",
+      "triangles": 14976,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare"
+      ],
+      "notes": "Riveted Warren lattice girder: 4 m long, 0.5 m deep, 0.3 m wide chords, doubled flat-bar diagonals and gusset plates. Open lattice: light and shadows pass through.",
+      "tile_size_m": [
+        4,
+        0.3,
+        0.5
+      ]
+    },
+    "hull_block_1x1": {
+      "file": "hull_block_1x1.glb",
+      "category": "tile",
+      "size_m": [
+        1.015,
+        4.009,
+        1.014
+      ],
+      "bounds_min": [
+        -0.007,
+        -3.0,
+        -0.007
+      ],
+      "bounds_max": [
+        1.007,
+        1.009,
+        1.007
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 8376,
+      "material_slots": [
+        "Metal_Bare",
+        "Hull_Dark",
+        "Hull_Rust"
+      ],
+      "notes": "Filler block: deep recessed panel with a bolted, rib-pressed plate. Spans y -3..+1; rivets stand up to 1 cm proud of the nominal box.",
+      "tile_size_m": [
+        1,
+        4,
+        1
+      ],
+      "grid_cells": [
+        1,
+        1
+      ]
+    },
+    "hull_block_2x1": {
+      "file": "hull_block_2x1.glb",
+      "category": "tile",
+      "size_m": [
+        2.015,
+        4.009,
+        1.014
+      ],
+      "bounds_min": [
+        -0.007,
+        -3.0,
+        -0.007
+      ],
+      "bounds_max": [
+        2.007,
+        1.009,
+        1.007
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 17560,
+      "material_slots": [
+        "Metal_Bare",
+        "Hull_Dark",
+        "Metal_Brass",
+        "Glass_Dark",
+        "Rubber_Black",
+        "Hull_Green",
+        "Hull_Rust"
+      ],
+      "notes": "Louvred vent and a green instrument panel with a gauge and a valved brass riser. Spans y -3..+1; rivets stand up to 1 cm proud of the nominal box.",
+      "tile_size_m": [
+        2,
+        4,
+        1
+      ],
+      "grid_cells": [
+        2,
+        1
+      ]
+    },
+    "hull_block_2x2_a": {
+      "file": "hull_block_2x2_a.glb",
+      "category": "tile",
+      "size_m": [
+        2.015,
+        4.009,
+        2.014
+      ],
+      "bounds_min": [
+        -0.007,
+        -3.0,
+        -0.007
+      ],
+      "bounds_max": [
+        2.007,
+        1.009,
+        2.007
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 20136,
+      "material_slots": [
+        "Metal_Bare",
+        "Hull_Dark",
+        "Hull_Green",
+        "Emissive_Line",
+        "Hull_Rust"
+      ],
+      "notes": "Pressure door with handwheel in a deep recess, corner gussets, Emissive_Line strip above the door. Spans y -3..+1; rivets stand up to 1 cm proud of the nominal box.",
+      "tile_size_m": [
+        2,
+        4,
+        2
+      ],
+      "grid_cells": [
+        2,
+        2
+      ]
+    },
+    "hull_block_2x2_b": {
+      "file": "hull_block_2x2_b.glb",
+      "category": "tile",
+      "size_m": [
+        2.015,
+        4.009,
+        2.014
+      ],
+      "bounds_min": [
+        -0.007,
+        -3.0,
+        -0.007
+      ],
+      "bounds_max": [
+        2.007,
+        1.009,
+        2.007
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 25560,
+      "material_slots": [
+        "Metal_Bare",
+        "Hull_Rust",
+        "Hull_Dark",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "notes": "Rust patch plate, barred intake, trench with two brass pipes. Spans y -3..+1; rivets stand up to 1 cm proud of the nominal box.",
+      "tile_size_m": [
+        2,
+        4,
+        2
+      ],
+      "grid_cells": [
+        2,
+        2
+      ]
+    },
+    "hull_block_4x1": {
+      "file": "hull_block_4x1.glb",
+      "category": "tile",
+      "size_m": [
+        4.015,
+        4.009,
+        1.014
+      ],
+      "bounds_min": [
+        -0.007,
+        -3.0,
+        -0.007
+      ],
+      "bounds_max": [
+        4.007,
+        1.009,
+        1.007
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 27744,
+      "material_slots": [
+        "Metal_Bare",
+        "Hull_Dark",
+        "Metal_Brass",
+        "Rubber_Black",
+        "Hull_Green",
+        "Hull_Rust"
+      ],
+      "notes": "Radiator ribs, pipe trench with junction box, green access hatch. Spans y -3..+1; rivets stand up to 1 cm proud of the nominal box.",
+      "tile_size_m": [
+        4,
+        4,
+        1
+      ],
+      "grid_cells": [
+        4,
+        1
+      ]
+    },
+    "hull_block_4x2_a": {
+      "file": "hull_block_4x2_a.glb",
+      "category": "tile",
+      "size_m": [
+        4.015,
+        4.009,
+        2.014
+      ],
+      "bounds_min": [
+        -0.007,
+        -3.0,
+        -0.007
+      ],
+      "bounds_max": [
+        4.007,
+        1.009,
+        2.007
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 42064,
+      "material_slots": [
+        "Metal_Bare",
+        "Hull_Dark",
+        "Metal_Brass",
+        "Hull_Green",
+        "Glass_Dark",
+        "Emissive_Line",
+        "Hull_Rust",
+        "Rubber_Black"
+      ],
+      "notes": "Machine wall: big louvred intake, riser pipes, service panels with hatch, gauges and an Emissive_Line strip. Spans y -3..+1; rivets stand up to 1 cm proud of the nominal box.",
+      "tile_size_m": [
+        4,
+        4,
+        2
+      ],
+      "grid_cells": [
+        4,
+        2
+      ]
+    },
+    "hull_block_4x2_b": {
+      "file": "hull_block_4x2_b.glb",
+      "category": "tile",
+      "size_m": [
+        4.015,
+        4.009,
+        2.014
+      ],
+      "bounds_min": [
+        -0.007,
+        -3.0,
+        -0.007
+      ],
+      "bounds_max": [
+        4.007,
+        1.009,
+        2.007
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 37552,
+      "material_slots": [
+        "Metal_Bare",
+        "Hull_Green",
+        "Metal_Brass",
+        "Glass_Dark",
+        "Hull_Dark",
+        "Emissive_Line",
+        "Hull_Rust"
+      ],
+      "notes": "Boiler bay: strapped green drum half sunk in a 0.36 m recess, brass feed pipes, Emissive_Line strip. Spans y -3..+1; rivets stand up to 1 cm proud of the nominal box.",
+      "tile_size_m": [
+        4,
+        4,
+        2
+      ],
+      "grid_cells": [
+        4,
+        2
+      ]
+    },
+    "hull_edge_cap": {
+      "file": "hull_edge_cap.glb",
+      "category": "tile",
+      "size_m": [
+        0.19,
+        4.008,
+        1.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        0.19,
+        1.008,
+        1.0
+      ],
+      "origin": "contact plane x = 0 against the block side, y = 0, z = 0 (bottom)",
+      "triangles": 2120,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Hull_Rust"
+      ],
+      "notes": "Pilaster for an exposed +X (right) block side: 0.16 m thick, 1 m tall, y -3..+1, stack in Z. Ribbed rust recesses on the outer face.",
+      "tile_size_m": [
+        0.16,
+        4,
+        1
+      ]
+    },
+    "hull_edge_cap_l": {
+      "file": "hull_edge_cap_l.glb",
+      "category": "tile",
+      "size_m": [
+        0.19,
+        4.008,
+        1.0
+      ],
+      "bounds_min": [
+        -0.19,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        -0.0,
+        1.008,
+        1.0
+      ],
+      "origin": "contact plane x = 0 against the block side, y = 0, z = 0 (bottom)",
+      "triangles": 2120,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Hull_Rust"
+      ],
+      "notes": "Pilaster for an exposed -X (left) block side: 0.16 m thick, 1 m tall, y -3..+1, stack in Z. Ribbed rust recesses on the outer face.",
+      "tile_size_m": [
+        0.16,
+        4,
+        1
+      ]
+    },
+    "hull_top_trim_1": {
+      "file": "hull_top_trim_1.glb",
+      "category": "tile",
+      "size_m": [
+        1.0,
+        2.007,
+        0.303
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "bounds_max": [
+        1.0,
+        1.007,
+        0.303
+      ],
+      "origin": "x = 0 (left end), y = 0 (gameplay plane), z = 0 (sits on the block top)",
+      "triangles": 1764,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare"
+      ],
+      "notes": "Raised bar-grating walkway, 1 m wide, covers y -1..+1, deck 0.10 m above the block top, kick plate and a low toe rail with one stanchion (at the x = 0 end) along the front. Tiles in X.",
+      "tile_size_m": [
+        1,
+        2,
+        0.1
+      ],
+      "deck_height_m": 0.1
+    },
+    "lamp_hanging": {
+      "file": "lamp_hanging.glb",
+      "category": "lamp",
+      "size_m": [
+        0.612,
+        0.612,
+        1.547
+      ],
+      "bounds_min": [
+        -0.306,
+        -0.306,
+        -1.547
+      ],
+      "bounds_max": [
+        0.306,
+        0.306,
+        0.0
+      ],
+      "origin": "top of the ceiling rose (the swing pivot); the lamp hangs down -Z",
+      "triangles": 3516,
+      "material_slots": [
+        "Hull_Dark",
+        "Rubber_Black",
+        "Metal_Bare",
+        "Hull_Green",
+        "Emissive_Lamp"
+      ],
+      "notes": "Green enamel pendant on a 1.15 m cable with safety chain, caged bulb in Emissive_Lamp. Swing it about X or Y at the origin.",
+      "light": [
+        0.0,
+        0.0,
+        -1.385
+      ],
+      "pivot": "origin (top)"
+    },
+    "lamp_post": {
+      "file": "lamp_post.glb",
+      "category": "lamp",
+      "size_m": [
+        0.578,
+        0.38,
+        2.54
+      ],
+      "bounds_min": [
+        -0.289,
+        -0.19,
+        0.0
+      ],
+      "bounds_max": [
+        0.289,
+        0.19,
+        2.54
+      ],
+      "origin": "bottom center",
+      "triangles": 3624,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Emissive_Lamp"
+      ],
+      "notes": "2.5 m post lamp: bolted base flange with gussets, collared shaft, ladder bar, caged lantern with an Emissive_Lamp glass cylinder and a vented cap.",
+      "light": [
+        0.0,
+        0.0,
+        2.24
+      ]
+    },
+    "lamp_wall": {
+      "file": "lamp_wall.glb",
+      "category": "lamp",
+      "size_m": [
+        0.34,
+        0.237,
+        0.782
+      ],
+      "bounds_min": [
+        -0.17,
+        -0.01,
+        -0.27
+      ],
+      "bounds_max": [
+        0.17,
+        0.227,
+        0.512
+      ],
+      "origin": "center of the mounting plane (y = 0); the lamp projects toward +Y",
+      "triangles": 3232,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Emissive_Lamp",
+        "Metal_Brass"
+      ],
+      "notes": "Caged bulkhead lamp, 0.34 x 0.54 m base, glass capsule in Emissive_Lamp, conduit rising 0.47 m and turning back into the wall.",
+      "light": [
+        0,
+        0.16,
+        0
+      ],
+      "facing": [
+        0,
+        1,
+        0
+      ]
+    },
+    "pillar_8": {
+      "file": "pillar_8.glb",
+      "category": "structure",
+      "size_m": [
+        1.222,
+        1.222,
+        8.0
+      ],
+      "bounds_min": [
+        -0.611,
+        -0.611,
+        0.0
+      ],
+      "bounds_max": [
+        0.611,
+        0.611,
+        8.0
+      ],
+      "origin": "bottom center",
+      "triangles": 39796,
+      "material_slots": [
+        "Metal_Bare",
+        "Hull_Dark",
+        "Hull_Rust",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "notes": "8 m riveted box column: 1.2 m plinth and capital, 0.94 m shaft with three storeys of X-laced recessed panels on all four sides, conduit and brass line up the camera face.",
+      "tile_size_m": [
+        1.2,
+        1.2,
+        8
+      ]
+    },
+    "pipe_elbow": {
+      "file": "pipe_elbow.glb",
+      "category": "structure",
+      "size_m": [
+        0.775,
+        0.55,
+        0.775
+      ],
+      "bounds_min": [
+        0.0,
+        -0.275,
+        -0.275
+      ],
+      "bounds_max": [
+        0.775,
+        0.275,
+        0.5
+      ],
+      "origin": "center of the inlet end (x = 0), on the pipe axis; the inlet runs along +X",
+      "triangles": 5352,
+      "material_slots": [
+        "Hull_Green",
+        "Metal_Bare",
+        "Rubber_Black"
+      ],
+      "notes": "90 degree bend from +X up to +Z, outlet face center at (0.5, 0, 0.5). Rotate about Y for the other three bends.",
+      "ends": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0.5,
+          0.0,
+          0.5
+        ]
+      ]
+    },
+    "pipe_straight_4": {
+      "file": "pipe_straight_4.glb",
+      "category": "structure",
+      "size_m": [
+        4.0,
+        0.55,
+        0.564
+      ],
+      "bounds_min": [
+        0.0,
+        -0.275,
+        -0.275
+      ],
+      "bounds_max": [
+        4.0,
+        0.275,
+        0.289
+      ],
+      "origin": "center of the x = 0 end, on the pipe axis; runs along +X",
+      "triangles": 7304,
+      "material_slots": [
+        "Hull_Green",
+        "Metal_Bare",
+        "Rubber_Black",
+        "Hull_Dark",
+        "Metal_Brass"
+      ],
+      "notes": "0.4 m pipe, 4 m long, Hull_Green with bare bolted flanges (0.55 m across), riveted coupling, hanger saddles on top and a brass tracer line on the camera side.",
+      "ends": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          4,
+          0,
+          0
+        ]
+      ]
+    },
+    "pipe_valve": {
+      "file": "pipe_valve.glb",
+      "category": "structure",
+      "size_m": [
+        1.0,
+        1.098,
+        0.63
+      ],
+      "bounds_min": [
+        0.0,
+        -0.285,
+        -0.345
+      ],
+      "bounds_max": [
+        1.0,
+        0.813,
+        0.285
+      ],
+      "origin": "center of the x = 0 end, on the pipe axis; runs along +X",
+      "triangles": 6164,
+      "material_slots": [
+        "Hull_Green",
+        "Metal_Bare",
+        "Rubber_Black",
+        "Metal_Brass"
+      ],
+      "notes": "1 m gate valve section: bulged body, bolted bonnet and a 0.48 m handwheel facing the camera (+Y, rim at y = 0.78).",
+      "ends": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          0
+        ]
+      ],
+      "wheel_center": [
+        0.5,
+        0.78,
+        0
+      ],
+      "wheel_axis": [
+        0,
+        1,
+        0
+      ]
+    },
+    "platform_grate_2": {
+      "file": "platform_grate_2.glb",
+      "category": "platform",
+      "size_m": [
+        2.0,
+        2.014,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.007,
+        -0.3
+      ],
+      "bounds_max": [
+        2.0,
+        1.007,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 10896,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "notes": "Bar-grating catwalk 2 m wide, 2 m deep (y -1..+1), 0.3 m thick below z = 0. Castellated stringers front and back, brass line and cable slung underneath. Hanger lugs with 48 mm eyes at the four corners rise to z = +0.15.",
+      "tile_size_m": [
+        2,
+        2,
+        0.3
+      ],
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            1.8599999999999999,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            1.8599999999999999,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
+    },
+    "platform_grate_3": {
+      "file": "platform_grate_3.glb",
+      "category": "platform",
+      "size_m": [
+        3.0,
+        2.014,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.007,
+        -0.3
+      ],
+      "bounds_max": [
+        3.0,
+        1.007,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 14824,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "notes": "Bar-grating catwalk 3 m wide, 2 m deep (y -1..+1), 0.3 m thick below z = 0. Castellated stringers front and back, brass line and cable slung underneath. Hanger lugs with 48 mm eyes at the four corners rise to z = +0.15.",
+      "tile_size_m": [
+        3,
+        2,
+        0.3
+      ],
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            2.86,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            2.86,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
+    },
+    "platform_grate_4": {
+      "file": "platform_grate_4.glb",
+      "category": "platform",
+      "size_m": [
+        4.0,
+        2.014,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.007,
+        -0.3
+      ],
+      "bounds_max": [
+        4.0,
+        1.007,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 18752,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "notes": "Bar-grating catwalk 4 m wide, 2 m deep (y -1..+1), 0.3 m thick below z = 0. Castellated stringers front and back, brass line and cable slung underneath. Hanger lugs with 48 mm eyes at the four corners rise to z = +0.15.",
+      "tile_size_m": [
+        4,
+        2,
+        0.3
+      ],
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            3.86,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            3.86,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
+    },
+    "platform_pipe_3": {
+      "file": "platform_pipe_3.glb",
+      "category": "platform",
+      "size_m": [
+        3.027,
+        0.91,
+        1.008
+      ],
+      "bounds_min": [
+        -0.013,
+        -0.455,
+        -0.953
+      ],
+      "bounds_max": [
+        3.013,
+        0.455,
+        0.055
+      ],
+      "origin": "left end of the pipe's crown on the gameplay plane (top is z = 0)",
+      "triangles": 18848,
+      "material_slots": [
+        "Hull_Dark",
+        "Hull_Rust",
+        "Rubber_Black",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "notes": "0.8 m pipe section to stand on, 3 m long along X, axis at z = -0.4, y = 0. Three riveted courses (the middle one Hull_Rust), bolted end flanges 5.5 cm proud, open bores with dark plugs.",
+      "tile_size_m": [
+        3,
+        0.8,
+        0.8
+      ]
+    },
     "robot": {
       "file": "robot.glb",
       "category": "robot",
@@ -286,6 +1398,33 @@
         0.0,
         0.9511
       ]
+    },
+    "vent_grille": {
+      "file": "vent_grille.glb",
+      "category": "structure",
+      "size_m": [
+        1.0,
+        0.1,
+        0.6
+      ],
+      "bounds_min": [
+        -0.5,
+        0.0,
+        -0.3
+      ],
+      "bounds_max": [
+        0.5,
+        0.1,
+        0.3
+      ],
+      "origin": "center of the mounting plane (y = 0); the grille faces +Y",
+      "triangles": 2188,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Rubber_Black"
+      ],
+      "notes": "1.0 x 0.6 m louvred wall vent, 9 cm deep, bolted frame, dark throat behind seven slats."
     }
   },
   "coordinates": "All numbers here are GAME (Unreal) coordinates in meters. The .glb files are Y-mirrored on purpose: Unreal's glTF import maps UE.Y = -Blender.Y, so after import the meshes match these numbers (front faces toward +Y, the camera)."
