@@ -394,7 +394,8 @@ void AStormPawn::UpdateCamera(float DeltaTime)
 	const float Obstacle = ObstructionHeight(Target, CamGuess);
 	const float WantLift = FMath::Max(0.0f, Obstacle + 500.0f - (600.0f + CameraArm->TargetArmLength * 0.025f));
 	CameraLift = FMath::FInterpTo(CameraLift, WantLift, DeltaTime, WantLift > CameraLift ? 3.0f : 0.6f);
-	const float CameraHeight = 600.0f + CameraArm->TargetArmLength * 0.025f + CameraLift;
+	// During the opening shot the camera starts high above the fields, looking down at the storm.
+	const float CameraHeight = 600.0f + CameraArm->TargetArmLength * 0.025f + CameraLift + Intro * 8500.0f;
 	const float PivotZ = CameraHeight + CameraArm->TargetArmLength * FMath::Sin(FMath::DegreesToRadians(Pitch));
 	CameraArm->SetRelativeLocation(FVector(0.0f, 0.0f, PivotZ));
 	const float Fov = FMath::GetMappedRangeValueClamped(FVector2D(150.0f, 5000.0f), FVector2D(75.0f, 90.0f), DisplayCoreRadius);
