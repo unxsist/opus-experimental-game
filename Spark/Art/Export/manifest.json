@@ -1,0 +1,292 @@
+{
+  "game": "SPARK",
+  "units": "meters",
+  "up": "+Z",
+  "gameplay_plane": "XZ at y=0; camera looks along -Y; level geometry spans y -3..+1",
+  "uv": "world-scale box projection, 1 UV unit = 1 m",
+  "material_slots": [
+    "Concrete",
+    "Crystal",
+    "Emissive_Core",
+    "Emissive_Lamp",
+    "Emissive_Line",
+    "Glass_Dark",
+    "Hull_Dark",
+    "Hull_Green",
+    "Hull_Rust",
+    "Leaf_Fern",
+    "Metal_Bare",
+    "Metal_Brass",
+    "Moss",
+    "Robot_Shell",
+    "Rubber_Black",
+    "Vine"
+  ],
+  "assets": {
+    "robot": {
+      "file": "robot.glb",
+      "category": "robot",
+      "size_m": [
+        0.757,
+        0.404,
+        0.76
+      ],
+      "bounds_min": [
+        -0.453,
+        -0.202,
+        -0.4
+      ],
+      "bounds_max": [
+        0.305,
+        0.202,
+        0.36
+      ],
+      "origin": "core center (body bottom at z = bounds_min.z)",
+      "triangles": 46226,
+      "material_slots": [
+        "Hull_Dark",
+        "Robot_Shell",
+        "Metal_Brass",
+        "Rubber_Black",
+        "Emissive_Core",
+        "Metal_Bare",
+        "Glass_Dark"
+      ],
+      "notes": "All parts merged into one static mesh for menus and stills; the game uses the separate parts."
+    },
+    "robot_body": {
+      "file": "robot_body.glb",
+      "category": "robot",
+      "size_m": [
+        0.531,
+        0.404,
+        0.76
+      ],
+      "bounds_min": [
+        -0.226,
+        -0.202,
+        -0.4
+      ],
+      "bounds_max": [
+        0.305,
+        0.202,
+        0.36
+      ],
+      "origin": "pivot (see pivot_in_body); body and core share the core center",
+      "triangles": 38734,
+      "material_slots": [
+        "Hull_Dark",
+        "Robot_Shell",
+        "Metal_Brass",
+        "Rubber_Black",
+        "Emissive_Core",
+        "Metal_Bare",
+        "Glass_Dark"
+      ],
+      "notes": "Light-bulb shaped shell leaning 18 degrees forward: eye, brass portholes with guard bars, handle, whip antenna, threaded brass tail (the thruster, Emissive_Core contact at its tip). Faces +X. Origin = core center. The core sits in an open socket through the body (visible from both sides). Exclude the body from the core light's shadow casting or the shell will block it. It reads best yawed 25-35 degrees toward the camera so the eye shows.",
+      "attach": {
+        "core": [
+          0,
+          0,
+          0
+        ],
+        "ring": [
+          -0.0902,
+          -0.0,
+          -0.2777
+        ],
+        "fin_l": [
+          -0.1807,
+          0.1055,
+          0.1043
+        ],
+        "fin_r": [
+          -0.1807,
+          -0.1055,
+          0.1043
+        ],
+        "eye_forward": [
+          1,
+          0,
+          0
+        ],
+        "light": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "robot_core": {
+      "file": "robot_core.glb",
+      "category": "robot",
+      "size_m": [
+        0.2,
+        0.2,
+        0.2
+      ],
+      "bounds_min": [
+        -0.1,
+        -0.1,
+        -0.1
+      ],
+      "bounds_max": [
+        0.1,
+        0.1,
+        0.1
+      ],
+      "origin": "pivot (see pivot_in_body); body and core share the core center",
+      "triangles": 960,
+      "material_slots": [
+        "Emissive_Core"
+      ],
+      "notes": "Glowing core sphere, radius 0.100 m; scale 0.9-1.12 to pulse (clears the socket).",
+      "attach_to": "robot_body",
+      "pivot_in_body": [
+        0,
+        0,
+        0
+      ]
+    },
+    "robot_fin_l": {
+      "file": "robot_fin_l.glb",
+      "category": "robot",
+      "size_m": [
+        0.299,
+        0.087,
+        0.179
+      ],
+      "bounds_min": [
+        -0.272,
+        -0.05,
+        -0.026
+      ],
+      "bounds_max": [
+        0.027,
+        0.037,
+        0.153
+      ],
+      "origin": "pivot (see pivot_in_body); body and core share the core center",
+      "triangles": 2048,
+      "material_slots": [
+        "Metal_Bare",
+        "Metal_Brass",
+        "Robot_Shell",
+        "Hull_Dark",
+        "Emissive_Core"
+      ],
+      "notes": "Left (+Y) fin, origin at its hinge. Flap about hinge_axis, sweep about sweep_axis.",
+      "attach_to": "robot_body",
+      "pivot_in_body": [
+        -0.1807,
+        0.1055,
+        0.1043
+      ],
+      "hinge_axis": [
+        0.608,
+        -0.1215,
+        0.7845
+      ],
+      "sweep_axis": [
+        -0.1051,
+        0.9672,
+        0.2313
+      ],
+      "span_dir": [
+        -0.7869,
+        -0.2231,
+        0.5753
+      ]
+    },
+    "robot_fin_r": {
+      "file": "robot_fin_r.glb",
+      "category": "robot",
+      "size_m": [
+        0.299,
+        0.087,
+        0.179
+      ],
+      "bounds_min": [
+        -0.272,
+        -0.037,
+        -0.026
+      ],
+      "bounds_max": [
+        0.027,
+        0.05,
+        0.153
+      ],
+      "origin": "pivot (see pivot_in_body); body and core share the core center",
+      "triangles": 2048,
+      "material_slots": [
+        "Metal_Bare",
+        "Metal_Brass",
+        "Robot_Shell",
+        "Hull_Dark",
+        "Emissive_Core"
+      ],
+      "notes": "Right (-Y) fin, origin at its hinge. Flap about hinge_axis, sweep about sweep_axis.",
+      "attach_to": "robot_body",
+      "pivot_in_body": [
+        -0.1807,
+        -0.1055,
+        0.1043
+      ],
+      "hinge_axis": [
+        0.608,
+        0.1215,
+        0.7845
+      ],
+      "sweep_axis": [
+        -0.1051,
+        -0.9672,
+        0.2313
+      ],
+      "span_dir": [
+        -0.7869,
+        0.2231,
+        0.5753
+      ]
+    },
+    "robot_ring": {
+      "file": "robot_ring.glb",
+      "category": "robot",
+      "size_m": [
+        0.282,
+        0.288,
+        0.11
+      ],
+      "bounds_min": [
+        -0.138,
+        -0.144,
+        -0.058
+      ],
+      "bounds_max": [
+        0.143,
+        0.144,
+        0.052
+      ],
+      "origin": "pivot (see pivot_in_body); body and core share the core center",
+      "triangles": 2436,
+      "material_slots": [
+        "Hull_Dark",
+        "Emissive_Core",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "notes": "Halo around the threaded tail. Spins about spin_axis (the leaning body axis, in body space).",
+      "attach_to": "robot_body",
+      "pivot_in_body": [
+        -0.0902,
+        -0.0,
+        -0.2777
+      ],
+      "spin_axis": [
+        0.309,
+        0.0,
+        0.9511
+      ]
+    }
+  },
+  "coordinates": "All numbers here are GAME (Unreal) coordinates in meters. The .glb files are Y-mirrored on purpose: Unreal's glTF import maps UE.Y = -Blender.Y, so after import the meshes match these numbers (front faces toward +Y, the camera)."
+}
