@@ -1,0 +1,807 @@
+#include "SparkCharacter.h"
+
+#include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "Engine/StaticMesh.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "InputAction.h"
+#include "InputMappingContext.h"
+#include "InputModifiers.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonWriter.h"
+#include "SparkFx.h"
+#include "SparkLevel.h"
+#include "UnrealClient.h"
+
+DEFINE_LOG_CATEGORY_STATIC(LogSparkPlayer, Log, All);
+
+namespace Tune
+{
+	// Feel. Units: cm, seconds.
+	constexpr float RunSpeed = 640.0f;
+	constexpr float JumpSpeed = 1100.0f;
+	constexpr float Gravity = 2.6f;
+	constexpr float JumpCut = 0.45f;        // velocity kept when the button is released early
+	constexpr float CoyoteTime = 0.10f;
+	constexpr float JumpBuffer = 0.13f;
+	constexpr float WallSlideSpeed = 240.0f;
+	constexpr float WallJumpX = 720.0f;
+	constexpr float WallJumpZ = 1000.0f;
+	constexpr float WallJumpLock = 0.16f;
+	constexpr float DashSpeed = 2300.0f;
+	constexpr float DashDuration = 0.15f;
+	constexpr float DashExitSpeed = 760.0f;
+	constexpr float DashCooldown = 0.12f;
+	constexpr float CameraDistance = 3100.0f;
+	constexpr float CameraFov = 42.0f;
+	constexpr float CoreCandelas = 260.0f;
+	constexpr float FillCandelas = 70.0f;
+}
+
+ASparkCharacter::ASparkCharacter()
+{
+	PrimaryActorTick.bCanEverTick = true;
+
+	GetCapsuleComponent()->InitCapsuleSize(32.0f, 40.0f);
+
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	Move->GravityScale = Tune::Gravity;
+	Move->MaxWalkSpeed = Tune::RunSpeed;
+	Move->MaxAcceleration = 5200.0f;
+	Move->BrakingDecelerationWalking = 4800.0f;
+	Move->GroundFriction = 9.0f;
+	Move->AirControl = 0.9f;
+	Move->BrakingDecelerationFalling = 600.0f;
+	Move->FallingLateralFriction = 0.6f;
+	Move->MaxFlySpeed = 4000.0f;
+	Move->BrakingDecelerationFlying = 0.0f;
+	Move->bOrientRotationToMovement = false;
+	Move->SetPlaneConstraintEnabled(true);
+	Move->SetPlaneConstraintNormal(FVector(0.0f, 1.0f, 0.0f));
+	Move->bConstrainToPlane = true;
+	Move->MaxStepHeight = 20.0f;
+	bUseControllerRotationYaw = false;
+
+	Visual = CreateDefaultSubobject<USceneComponent>(TEXT("Visual"));
+	Visual->SetupAttachment(GetCapsuleComponent());
+
+	CoreLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("CoreLight"));
+	CoreLight->SetupAttachment(GetCapsuleComponent());
+	CoreLight->SetRelativeLocation(FVector(0.0f, 110.0f, 20.0f));
+	CoreLight->SetIntensityUnits(ELightUnits::Candelas);
+	CoreLight->SetIntensity(Tune::CoreCandelas);
+	CoreLight->SetAttenuationRadius(2400.0f);
+	CoreLight->SetSourceRadius(14.0f);
+	CoreLight->SetCastShadows(true);
+	CoreLight->SetVolumetricScatteringIntensity(2.0f);
+
+	// A soft light from the camera side, so the faces we look at never go flat black.
+	FillLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("FillLight"));
+	FillLight->SetupAttachment(GetCapsuleComponent());
+	FillLight->SetRelativeLocation(FVector(0.0f, 520.0f, 160.0f));
+	FillLight->SetIntensityUnits(ELightUnits::Candelas);
+	FillLight->SetIntensity(Tune::FillCandelas);
+	FillLight->SetAttenuationRadius(2600.0f);
+	FillLight->SetSourceRadius(60.0f);
+	FillLight->SetCastShadows(false);
+	FillLight->SetVolumetricScatteringIntensity(0.0f);
+
+	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
+	Camera->SetupAttachment(GetCapsuleComponent());
+	Camera->SetUsingAbsoluteLocation(true);
+	Camera->SetUsingAbsoluteRotation(true);
+	Camera->SetFieldOfView(Tune::CameraFov);
+
+	AutoPossessPlayer = EAutoReceiveInput::Disabled;
+}
+
+UStaticMeshComponent* ASparkCharacter::AddPart(const TCHAR* KitName, const TCHAR* Fallback, const FVector& Location, const FVector& Scale, UMaterialInterface* Material)
+{
+	UStaticMesh* Mesh = KitName ? Spark::KitMesh(KitName) : nullptr;
+	const bool bKit = Mesh != nullptr;
+	if (!Mesh)
+	{
+		Mesh = Spark::Shape(Fallback);
+	}
+	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
+	C->SetStaticMesh(Mesh);
+	if (Material && !bKit)
+	{
+		C->SetMaterial(0, Material);
+	}
+	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	C->SetCastShadow(false);
+	C->SetupAttachment(Visual);
+	C->RegisterComponent();
+	C->SetRelativeLocation(bKit ? FVector::ZeroVector : Location);
+	C->SetRelativeScale3D(bKit ? FVector::OneVector : Scale);
+	return C;
+}
+
+void ASparkCharacter::BuildVisual()
+{
+	UMaterialInterface* Shell = Spark::Material(TEXT("MI_Robot_Shell"));
+	if (UMaterialInterface* Glow = Spark::Material(TEXT("M_Glow")))
+	{
+		GlowMid = UMaterialInstanceDynamic::Create(Glow, this);
+	}
+	Body = AddPart(nullptr, TEXT("Sphere"), FVector(0, 0, 0), FVector(0.62f, 0.52f, 0.6f), Shell);
+	Core = AddPart(nullptr, TEXT("Sphere"), FVector(4.0f, 17.0f, -2.0f), FVector(0.3f), GlowMid);
+	Eye = AddPart(nullptr, TEXT("Sphere"), FVector(23.0f, 12.0f, 12.0f), FVector(0.13f), GlowMid);
+	Ring = AddPart(nullptr, TEXT("Cylinder"), FVector(0, 0, -4.0f), FVector(0.86f, 0.86f, 0.025f), GlowMid);
+	// Fins.
+	AddPart(nullptr, TEXT("Cube"), FVector(-22.0f, 0.0f, 22.0f), FVector(0.22f, 0.06f, 0.16f), Shell)->SetRelativeRotation(FRotator(35.0f, 0.0f, 0.0f));
+	AddPart(nullptr, TEXT("Cube"), FVector(-26.0f, 0.0f, -8.0f), FVector(0.2f, 0.06f, 0.12f), Shell)->SetRelativeRotation(FRotator(-20.0f, 0.0f, 0.0f));
+}
+
+void ASparkCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	BuildVisual();
+	ApplyPolarity(false);
+	Checkpoint = GetActorLocation();
+	CameraFocus = GetActorLocation();
+	LastProgressX = GetActorLocation().X;
+
+	if (FParse::Value(FCommandLine::Get(), TEXT("autopilot="), AutopilotDuration) && AutopilotDuration > 0.0f)
+	{
+		bAutopilot = true;
+		bCaptureFrames = FParse::Param(FCommandLine::Get(), TEXT("capture"));
+		FrameTimes.Reserve(FMath::CeilToInt(AutopilotDuration * 120.0f));
+	}
+}
+
+// ---------------------------------------------------------------------------------------------
+// Light and color
+
+void ASparkCharacter::ApplyPolarity(bool bBurst)
+{
+	GlowColor = Spark::Color(Polarity);
+	CoreLight->SetLightColor(GlowColor);
+	FillLight->SetLightColor(FMath::Lerp(GlowColor, FLinearColor::White, 0.35f));
+	if (GlowMid)
+	{
+		GlowMid->SetVectorParameterValue(TEXT("Color"), GlowColor);
+	}
+	if (ASparkLevel* Level = ASparkLevel::Get(this))
+	{
+		Level->SetPolarity(Polarity);
+	}
+	if (ASparkFx* Fx = ASparkFx::Get(this))
+	{
+		Fx->AmbientColor = FMath::Lerp(GlowColor, FLinearColor::White, 0.3f) * 6.0f;
+		if (bBurst)
+		{
+			Fx->Burst(GetActorLocation(), 60, 300.0f, 1500.0f, 0.5f, 6.0f, GlowColor * 30.0f, 0.0f);
+		}
+	}
+}
+
+void ASparkCharacter::SwitchPolarity()
+{
+	if (bDead || bFinished)
+	{
+		return;
+	}
+	Polarity = Spark::Other(Polarity);
+	Flash = 1.0f;
+	Trauma = FMath::Max(Trauma, 0.25f);
+	ApplyPolarity(true);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Moves
+
+void ASparkCharacter::DoJump()
+{
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	ASparkFx* Fx = ASparkFx::Get(this);
+	const FVector Feet = GetActorLocation() - FVector(0, 0, 36.0f);
+	if (CoyoteTime > 0.0f)
+	{
+		Move->Velocity.Z = Tune::JumpSpeed;
+		Move->SetMovementMode(MOVE_Falling);
+		Squash = -0.35f;
+		if (Fx)
+		{
+			Fx->Burst(Feet, 12, 80.0f, 380.0f, 0.35f, 4.0f, GlowColor * 18.0f, -200.0f, FVector(0, 0, -150.0f));
+		}
+	}
+	else
+	{
+		// Wall jump: kick away from the wall.
+		Move->Velocity = FVector(-WallSide * Tune::WallJumpX, 0.0f, Tune::WallJumpZ);
+		Move->SetMovementMode(MOVE_Falling);
+		WallJumpLock = Tune::WallJumpLock;
+		Facing = -WallSide;
+		Squash = -0.3f;
+		if (Fx)
+		{
+			Fx->Burst(GetActorLocation() + FVector(WallSide * 30.0f, 0, 0), 16, 100.0f, 520.0f, 0.4f, 4.0f, GlowColor * 22.0f, -300.0f, FVector(-WallSide * 250.0f, 0, 100.0f));
+		}
+	}
+	CoyoteTime = 0.0f;
+	JumpBuffer = 0.0f;
+	WallContact = 1.0f;
+}
+
+void ASparkCharacter::StartDash()
+{
+	if (!bDashAvailable || bDashing || DashCooldown > 0.0f || bDead || bFinished)
+	{
+		return;
+	}
+	FVector Dir(MoveInput.X, 0.0f, MoveInput.Y);
+	if (Dir.SizeSquared() < 0.2f)
+	{
+		Dir = FVector(Facing, 0.0f, 0.0f);
+	}
+	// Snap to eight directions: dashes should be predictable.
+	const float Angle = FMath::RoundToFloat(FMath::Atan2(Dir.Z, Dir.X) / (PI / 4.0f)) * (PI / 4.0f);
+	DashDir = FVector(FMath::Cos(Angle), 0.0f, FMath::Sin(Angle));
+	bDashing = true;
+	bDashAvailable = false;
+	DashTime = Tune::DashDuration;
+	Flash = 1.0f;
+	Trauma = FMath::Max(Trauma, 0.45f);
+	if (FMath::Abs(DashDir.X) > 0.1f)
+	{
+		Facing = FMath::Sign(DashDir.X);
+	}
+	GetCharacterMovement()->SetMovementMode(MOVE_Flying);
+	GetCharacterMovement()->Velocity = DashDir * Tune::DashSpeed;
+	if (ASparkFx* Fx = ASparkFx::Get(this))
+	{
+		Fx->Burst(GetActorLocation(), 45, 200.0f, 1100.0f, 0.45f, 6.0f, GlowColor * 30.0f, 0.0f, -DashDir * 500.0f);
+	}
+}
+
+void ASparkCharacter::UpdateDash(float DeltaTime)
+{
+	DashCooldown = FMath::Max(0.0f, DashCooldown - DeltaTime);
+	if (!bDashing)
+	{
+		return;
+	}
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	DashTime -= DeltaTime;
+	Move->Velocity = DashDir * Tune::DashSpeed;
+	if (ASparkFx* Fx = ASparkFx::Get(this))
+	{
+		// The beam: a dense line of light along the path.
+		const FVector P = GetActorLocation();
+		for (int32 i = 0; i < 14; ++i)
+		{
+			const FVector Back = P - DashDir * (i / 14.0f) * Tune::DashSpeed * DeltaTime;
+			Fx->Emit(Back + FVector(FMath::FRandRange(-6.0f, 6.0f), FMath::FRandRange(-10.0f, 10.0f), FMath::FRandRange(-14.0f, 14.0f)),
+				DashDir * FMath::FRandRange(20.0f, 160.0f), FMath::FRandRange(0.25f, 0.55f), FMath::FRandRange(5.0f, 11.0f),
+				FMath::Lerp(GlowColor, FLinearColor::White, 0.4f) * 35.0f, 0.0f, 2.0f);
+		}
+	}
+	if (DashTime <= 0.0f)
+	{
+		bDashing = false;
+		DashCooldown = Tune::DashCooldown;
+		Move->SetMovementMode(MOVE_Falling);
+		FVector Exit = DashDir * Tune::DashExitSpeed;
+		if (Exit.Z > 0.0f)
+		{
+			Exit.Z *= 0.75f;
+		}
+		Move->Velocity = Exit;
+	}
+}
+
+void ASparkCharacter::UpdateWalls(float DeltaTime)
+{
+	WallContact += DeltaTime;
+	WallJumpLock = FMath::Max(0.0f, WallJumpLock - DeltaTime);
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	if (Move->IsMovingOnGround() || bDashing)
+	{
+		return;
+	}
+	const FVector P = GetActorLocation();
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(SparkWall), false, this);
+	for (float Side : { -1.0f, 1.0f })
+	{
+		FHitResult Hit;
+		const bool bHigh = GetWorld()->LineTraceSingleByChannel(Hit, P + FVector(0, 0, 20.0f), P + FVector(Side * 44.0f, 0, 20.0f), ECC_Visibility, Params);
+		const bool bLow = GetWorld()->LineTraceSingleByChannel(Hit, P - FVector(0, 0, 20.0f), P + FVector(Side * 44.0f, 0, -20.0f), ECC_Visibility, Params);
+		if (bHigh && bLow)
+		{
+			WallContact = 0.0f;
+			WallSide = Side;
+			// Slide when pressing into the wall while falling.
+			if (MoveInput.X * Side > 0.3f && Move->Velocity.Z < -Tune::WallSlideSpeed)
+			{
+				Move->Velocity.Z = -Tune::WallSlideSpeed;
+				if (ASparkFx* Fx = ASparkFx::Get(this))
+				{
+					Fx->Emit(P + FVector(Side * 30.0f, 0, FMath::FRandRange(-30.0f, 20.0f)), FVector(-Side * FMath::FRandRange(40.0f, 200.0f), 0, FMath::FRandRange(50.0f, 300.0f)),
+						0.35f, 4.0f, FLinearColor(1.0f, 0.6f, 0.2f) * 22.0f, -900.0f);
+				}
+			}
+		}
+	}
+}
+
+void ASparkCharacter::Landed(const FHitResult& Hit)
+{
+	Super::Landed(Hit);
+	const float Impact = FMath::Clamp(-GetCharacterMovement()->Velocity.Z / 1800.0f, 0.0f, 1.0f);
+	Squash = 0.2f + 0.3f * Impact;
+	Trauma = FMath::Max(Trauma, Impact * 0.3f);
+	if (ASparkFx* Fx = ASparkFx::Get(this))
+	{
+		Fx->Burst(GetActorLocation() - FVector(0, 0, 36.0f), 6 + int32(Impact * 26.0f), 80.0f, 300.0f + 500.0f * Impact, 0.4f, 4.0f, GlowColor * 16.0f, -300.0f, FVector(0, 0, 120.0f));
+	}
+}
+
+// ---------------------------------------------------------------------------------------------
+// Called by the level
+
+void ASparkCharacter::Die()
+{
+	if (bDead || bFinished)
+	{
+		return;
+	}
+	bDead = true;
+	DeadTime = 0.55f;
+	++Deaths;
+	bDashing = false;
+	Trauma = 0.8f;
+	Visual->SetVisibility(false, true);
+	CoreLight->SetIntensity(Tune::CoreCandelas * 0.15f);
+	GetCharacterMovement()->StopMovementImmediately();
+	GetCharacterMovement()->DisableMovement();
+	if (ASparkFx* Fx = ASparkFx::Get(this))
+	{
+		Fx->Burst(GetActorLocation(), 120, 200.0f, 1600.0f, 0.8f, 7.0f, GlowColor * 30.0f, -900.0f);
+	}
+	UE_LOG(LogSparkPlayer, Display, TEXT("LogSpark: died at x=%.0f z=%.0f (deaths %d)"), GetActorLocation().X, GetActorLocation().Z, Deaths);
+}
+
+void ASparkCharacter::Respawn()
+{
+	bDead = false;
+	SetActorLocation(Checkpoint, false, nullptr, ETeleportType::TeleportPhysics);
+	GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+	GetCharacterMovement()->Velocity = FVector::ZeroVector;
+	Visual->SetVisibility(true, true);
+	bDashAvailable = true;
+	Flash = 1.0f;
+	LastHintCell = FIntPoint(-1, -1);
+	LastProgressX = Checkpoint.X;
+	StuckTime = 0.0f;
+	if (ASparkFx* Fx = ASparkFx::Get(this))
+	{
+		Fx->Burst(Checkpoint, 50, 100.0f, 700.0f, 0.5f, 5.0f, GlowColor * 30.0f, 0.0f);
+	}
+}
+
+bool ASparkCharacter::RefillDash()
+{
+	if (bDashAvailable || bDashing)
+	{
+		return false;
+	}
+	bDashAvailable = true;
+	Flash = 0.6f;
+	return true;
+}
+
+void ASparkCharacter::CollectMote()
+{
+	++Motes;
+	Flash = FMath::Max(Flash, 0.35f);
+}
+
+void ASparkCharacter::SetCheckpoint(const FVector& Location)
+{
+	Checkpoint = Location;
+	Flash = 1.0f;
+}
+
+void ASparkCharacter::Finish()
+{
+	if (bFinished)
+	{
+		return;
+	}
+	bFinished = true;
+	Flash = 1.0f;
+	UE_LOG(LogSparkPlayer, Display, TEXT("LogSpark: finished in %.1f s, %d deaths, %d motes"), RunTime, Deaths, Motes);
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tick
+
+void ASparkCharacter::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+	Clock += DeltaTime;
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+
+	if (bAutopilot)
+	{
+		TickAutopilot(DeltaTime);
+	}
+
+	if (bDead)
+	{
+		DeadTime -= DeltaTime;
+		if (DeadTime <= 0.0f)
+		{
+			Respawn();
+		}
+		UpdateCamera(DeltaTime);
+		return;
+	}
+	if (!bFinished)
+	{
+		RunTime += DeltaTime;
+	}
+
+	const bool bGrounded = Move->IsMovingOnGround();
+	if (bGrounded)
+	{
+		CoyoteTime = Tune::CoyoteTime;
+		if (!bDashing && DashCooldown <= 0.0f)
+		{
+			bDashAvailable = true;
+		}
+	}
+	else
+	{
+		CoyoteTime -= DeltaTime;
+	}
+
+	UpdateWalls(DeltaTime);
+
+	JumpBuffer -= DeltaTime;
+	if (JumpBuffer > 0.0f && !bDashing && !bFinished && (CoyoteTime > 0.0f || WallContact < 0.12f))
+	{
+		DoJump();
+	}
+
+	UpdateDash(DeltaTime);
+
+	if (!bDashing)
+	{
+		const float X = bFinished ? 0.0f : (WallJumpLock > 0.0f ? -WallSide : MoveInput.X);
+		AddMovementInput(FVector(1.0f, 0.0f, 0.0f), X);
+		if (FMath::Abs(X) > 0.2f)
+		{
+			Facing = FMath::Sign(X);
+		}
+	}
+
+	if (GetActorLocation().Z < -400.0f)
+	{
+		Die();
+	}
+
+	if (ASparkFx* Fx = ASparkFx::Get(this))
+	{
+		Fx->AmbientCenter = GetActorLocation();
+		// A faint trail of light whenever it moves.
+		const float Speed = Move->Velocity.Size();
+		if (Speed > 200.0f && FMath::FRand() < 0.6f)
+		{
+			Fx->Emit(GetActorLocation() + FVector(-Facing * 20.0f, FMath::FRandRange(-10.0f, 10.0f), FMath::FRandRange(-20.0f, 10.0f)),
+				FVector(-Facing * 40.0f, 0, FMath::FRandRange(-20.0f, 60.0f)), FMath::FRandRange(0.3f, 0.7f), FMath::FRandRange(2.5f, 5.0f), GlowColor * 14.0f, 60.0f, 1.0f, true);
+		}
+	}
+
+	UpdateVisual(DeltaTime);
+	UpdateCamera(DeltaTime);
+}
+
+void ASparkCharacter::UpdateVisual(float DeltaTime)
+{
+	const FVector V = GetCharacterMovement()->Velocity;
+	Flash = FMath::Max(0.0f, Flash - DeltaTime * 2.2f);
+	Squash = FMath::FInterpTo(Squash, 0.0f, DeltaTime, 9.0f);
+
+	// Turn through the camera side so we see the face swing around.
+	VisualYaw = FMath::FInterpTo(VisualYaw, Facing > 0.0f ? 0.0f : 180.0f, DeltaTime, 14.0f);
+	const float Lean = FMath::Clamp(V.X / Tune::RunSpeed, -1.5f, 1.5f) * -14.0f * Facing;
+	const float Bob = FMath::Sin(Clock * 3.2f) * 4.0f;
+	const float Stretch = bDashing ? 0.45f : FMath::Clamp(FMath::Abs(V.Z) / 2600.0f, 0.0f, 0.3f) - Squash;
+	Visual->SetRelativeLocation(FVector(0.0f, 0.0f, 6.0f + Bob));
+	Visual->SetRelativeRotation(FRotator(Lean, -VisualYaw, 0.0f));
+	Visual->SetRelativeScale3D(FVector(1.0f - Stretch * 0.4f, 1.0f - Stretch * 0.4f, 1.0f + Stretch));
+	if (Ring)
+	{
+		Ring->SetRelativeRotation(FRotator(18.0f * FMath::Sin(Clock * 1.7f), Clock * 240.0f, 14.0f * FMath::Cos(Clock * 1.3f)));
+	}
+	if (Core)
+	{
+		Core->SetRelativeScale3D(FVector(0.3f * (1.0f + 0.08f * FMath::Sin(Clock * 6.0f) + 0.5f * Flash)));
+	}
+
+	const float Pulse = 1.0f + 0.06f * FMath::Sin(Clock * 6.0f) + 2.5f * Flash;
+	CoreLight->SetIntensity(Tune::CoreCandelas * Pulse);
+	FillLight->SetIntensity(Tune::FillCandelas * (1.0f + Flash));
+	if (GlowMid)
+	{
+		GlowMid->SetScalarParameterValue(TEXT("Intensity"), (bDashAvailable ? 45.0f : 12.0f) * Pulse);
+	}
+}
+
+void ASparkCharacter::UpdateCamera(float DeltaTime)
+{
+	const FVector P = GetActorLocation();
+	LookAhead = FMath::FInterpTo(LookAhead, Facing * 260.0f, DeltaTime, 1.6f);
+	const FVector Target = P + FVector(LookAhead, 0.0f, 130.0f);
+	// Follow tightly sideways, lazily up and down, so jumps don't bounce the view.
+	CameraFocus.X = FMath::FInterpTo(CameraFocus.X, Target.X, DeltaTime, 6.0f);
+	CameraFocus.Z = FMath::FInterpTo(CameraFocus.Z, Target.Z, DeltaTime, 3.0f);
+
+	Trauma = FMath::Max(0.0f, Trauma - DeltaTime * 1.8f);
+	const float Shake = Trauma * Trauma * 26.0f;
+	const FVector Jitter(FMath::Sin(Clock * 71.0f) * Shake, 0.0f, FMath::Cos(Clock * 83.0f) * Shake);
+	Camera->SetWorldLocation(FVector(CameraFocus.X, Tune::CameraDistance, CameraFocus.Z + 60.0f) + Jitter);
+	Camera->SetWorldRotation(FRotator(-1.2f, -90.0f, FMath::Sin(Clock * 59.0f) * Trauma * Trauma * 0.8f));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Input (built in code: no binary input assets)
+
+void ASparkCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
+{
+	Super::SetupPlayerInputComponent(PlayerInputComponent);
+
+	auto MakeAction = [this](const TCHAR* Name, EInputActionValueType Type)
+	{
+		UInputAction* A = NewObject<UInputAction>(this, Name);
+		A->ValueType = Type;
+		Actions.Add(A);
+		return A;
+	};
+	UInputAction* Move = MakeAction(TEXT("IA_Move"), EInputActionValueType::Axis2D);
+	UInputAction* Jump = MakeAction(TEXT("IA_Jump"), EInputActionValueType::Boolean);
+	UInputAction* Dash = MakeAction(TEXT("IA_Dash"), EInputActionValueType::Boolean);
+	UInputAction* Switch = MakeAction(TEXT("IA_Switch"), EInputActionValueType::Boolean);
+	UInputAction* Quit = MakeAction(TEXT("IA_Quit"), EInputActionValueType::Boolean);
+	UInputAction* Restart = MakeAction(TEXT("IA_Restart"), EInputActionValueType::Boolean);
+
+	InputContext = NewObject<UInputMappingContext>(this, TEXT("IMC_Spark"));
+	auto Map = [this](UInputAction* Action, const FKey& Key, bool bSwizzle = false, bool bNegate = false)
+	{
+		FEnhancedActionKeyMapping& Mapping = InputContext->MapKey(Action, Key);
+		if (bSwizzle)
+		{
+			UInputModifierSwizzleAxis* Swizzle = NewObject<UInputModifierSwizzleAxis>(InputContext);
+			Swizzle->Order = EInputAxisSwizzle::YXZ;
+			Mapping.Modifiers.Add(Swizzle);
+		}
+		if (bNegate)
+		{
+			UInputModifierNegate* Negate = NewObject<UInputModifierNegate>(InputContext);
+			Mapping.Modifiers.Add(Negate);
+		}
+	};
+	Map(Move, EKeys::D); Map(Move, EKeys::Right);
+	Map(Move, EKeys::A, false, true); Map(Move, EKeys::Left, false, true);
+	Map(Move, EKeys::W, true); Map(Move, EKeys::Up, true);
+	Map(Move, EKeys::S, true, true); Map(Move, EKeys::Down, true, true);
+	Map(Move, EKeys::Gamepad_Left2D);
+	Map(Jump, EKeys::SpaceBar); Map(Jump, EKeys::Gamepad_FaceButton_Bottom);
+	Map(Dash, EKeys::LeftShift); Map(Dash, EKeys::LeftMouseButton); Map(Dash, EKeys::K);
+	Map(Dash, EKeys::Gamepad_FaceButton_Left); Map(Dash, EKeys::Gamepad_RightTrigger);
+	Map(Switch, EKeys::E); Map(Switch, EKeys::RightMouseButton); Map(Switch, EKeys::L);
+	Map(Switch, EKeys::Gamepad_FaceButton_Top); Map(Switch, EKeys::Gamepad_RightShoulder);
+	Map(Quit, EKeys::Escape); Map(Quit, EKeys::Gamepad_Special_Right);
+	Map(Restart, EKeys::R);
+
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(PC->GetLocalPlayer()))
+		{
+			Subsystem->AddMappingContext(InputContext, 0);
+		}
+	}
+	if (UEnhancedInputComponent* Input = Cast<UEnhancedInputComponent>(PlayerInputComponent))
+	{
+		Input->BindAction(Move, ETriggerEvent::Triggered, this, &ASparkCharacter::OnMove);
+		Input->BindAction(Move, ETriggerEvent::Completed, this, &ASparkCharacter::OnMoveDone);
+		Input->BindAction(Jump, ETriggerEvent::Started, this, &ASparkCharacter::OnJump);
+		Input->BindAction(Jump, ETriggerEvent::Completed, this, &ASparkCharacter::OnJumpDone);
+		Input->BindAction(Dash, ETriggerEvent::Started, this, &ASparkCharacter::OnDash);
+		Input->BindAction(Switch, ETriggerEvent::Started, this, &ASparkCharacter::OnSwitch);
+		Input->BindAction(Quit, ETriggerEvent::Started, this, &ASparkCharacter::OnQuit);
+		Input->BindAction(Restart, ETriggerEvent::Started, this, &ASparkCharacter::OnRestart);
+	}
+}
+
+void ASparkCharacter::OnMove(const FInputActionValue& Value)
+{
+	if (!bAutopilot)
+	{
+		MoveInput = Value.Get<FVector2D>();
+	}
+}
+
+void ASparkCharacter::OnMoveDone(const FInputActionValue& Value)
+{
+	if (!bAutopilot)
+	{
+		MoveInput = FVector2D::ZeroVector;
+	}
+}
+
+void ASparkCharacter::OnJump(const FInputActionValue& Value)
+{
+	bJumpHeld = true;
+	JumpBuffer = Tune::JumpBuffer;
+}
+
+void ASparkCharacter::OnJumpDone(const FInputActionValue& Value)
+{
+	bJumpHeld = false;
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	if (!bDashing && Move->Velocity.Z > 0.0f && WallJumpLock <= 0.0f)
+	{
+		Move->Velocity.Z *= Tune::JumpCut;
+	}
+}
+
+void ASparkCharacter::OnDash(const FInputActionValue& Value)
+{
+	StartDash();
+}
+
+void ASparkCharacter::OnSwitch(const FInputActionValue& Value)
+{
+	SwitchPolarity();
+}
+
+void ASparkCharacter::OnQuit(const FInputActionValue& Value)
+{
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		PC->ConsoleCommand(TEXT("quit"));
+	}
+}
+
+void ASparkCharacter::OnRestart(const FInputActionValue& Value)
+{
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		PC->ConsoleCommand(TEXT("RestartLevel"));
+	}
+}
+
+// ---------------------------------------------------------------------------------------------
+// Autopilot: plays the level from hints in the map, for captures and timing runs
+
+void ASparkCharacter::TickAutopilot(float DeltaTime)
+{
+	AutopilotTime += DeltaTime;
+	FrameTimes.Add(FApp::GetDeltaTime() * 1000.0f);
+
+	ASparkLevel* Level = ASparkLevel::Get(this);
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	if (Level && !bDead && !bFinished)
+	{
+		MoveInput = FVector2D(1.0f, 0.0f);
+		const FVector P = GetActorLocation();
+		const FIntPoint CellXY(FMath::FloorToInt(P.X / Spark::Cell), FMath::FloorToInt(P.Z / Spark::Cell));
+		if (CellXY != LastHintCell)
+		{
+			LastHintCell = CellXY;
+			switch (Level->Cell(CellXY.X, CellXY.Y))
+			{
+			case 'j': JumpBuffer = Tune::JumpBuffer; break;
+			case 'd': MoveInput = FVector2D(1.0f, 0.0f); StartDash(); break;
+			case 'u': MoveInput = FVector2D(1.0f, 1.0f); StartDash(); MoveInput = FVector2D(1.0f, 0.0f); break;
+			case 'x': SwitchPolarity(); break;
+			default: break;
+			}
+		}
+		if (Move->IsMovingOnGround())
+		{
+			// Jump at walls and ledges without being told.
+			const TCHAR Ahead = Level->Cell(CellXY.X + 1, CellXY.Y);
+			const TCHAR Below = Level->Cell(CellXY.X + 1, CellXY.Y - 1);
+			const TCHAR Mine = Polarity == ESparkPolarity::Amber ? 'A' : 'B';
+			const bool bWall = Ahead == '#' || Ahead == '^';
+			const bool bGap = Below != '#' && Below != Mine;
+			const float InCell = FMath::Fmod(P.X, Spark::Cell);
+			if ((bWall && InCell > 20.0f) || (bGap && InCell > 55.0f))
+			{
+				JumpBuffer = Tune::JumpBuffer;
+			}
+		}
+		// Unstick.
+		if (P.X > LastProgressX + 30.0f)
+		{
+			LastProgressX = P.X;
+			StuckTime = 0.0f;
+		}
+		else
+		{
+			StuckTime += DeltaTime;
+			if (StuckTime > 1.2f && Move->IsMovingOnGround())
+			{
+				JumpBuffer = Tune::JumpBuffer;
+			}
+			if (StuckTime > 5.0f)
+			{
+				UE_LOG(LogSparkPlayer, Display, TEXT("LogSpark: autopilot stuck at x=%.0f z=%.0f"), P.X, P.Z);
+				Die();
+			}
+		}
+	}
+	else
+	{
+		MoveInput = FVector2D::ZeroVector;
+	}
+
+	if (bCaptureFrames)
+	{
+		const FString Path = FPaths::ProjectSavedDir() / TEXT("Autopilot") / TEXT("frames") / FString::Printf(TEXT("f_%05d.png"), CaptureFrame++);
+		FScreenshotRequest::RequestScreenshot(Path, true, false);
+	}
+	if (bFinished)
+	{
+		FinishedTime += DeltaTime;
+	}
+	if (AutopilotTime >= AutopilotDuration || FinishedTime > 4.0f)
+	{
+		FinishAutopilot();
+	}
+}
+
+void ASparkCharacter::FinishAutopilot()
+{
+	bAutopilot = false;
+	TArray<float> Sorted = FrameTimes;
+	Sorted.Sort();
+	float Sum = 0.0f;
+	int32 Hitches = 0;
+	for (float Ms : FrameTimes)
+	{
+		Sum += Ms;
+		Hitches += Ms > 33.4f ? 1 : 0;
+	}
+	const float Avg = FrameTimes.Num() > 0 ? Sum / FrameTimes.Num() : 0.0f;
+	const ASparkLevel* Level = ASparkLevel::Get(this);
+
+	TSharedRef<FJsonObject> Report = MakeShared<FJsonObject>();
+	Report->SetNumberField(TEXT("seconds"), AutopilotTime);
+	Report->SetNumberField(TEXT("frames"), FrameTimes.Num());
+	Report->SetNumberField(TEXT("avg_fps"), Avg > 0.0f ? 1000.0f / Avg : 0.0f);
+	Report->SetNumberField(TEXT("p99_ms"), Sorted.Num() > 0 ? Sorted[FMath::Clamp(int32(Sorted.Num() * 0.99f), 0, Sorted.Num() - 1)] : 0.0f);
+	Report->SetNumberField(TEXT("hitches_over_33ms"), Hitches);
+	Report->SetBoolField(TEXT("finished"), bFinished);
+	Report->SetNumberField(TEXT("run_time"), RunTime);
+	Report->SetNumberField(TEXT("deaths"), Deaths);
+	Report->SetNumberField(TEXT("motes"), Motes);
+	Report->SetNumberField(TEXT("motes_total"), Level ? Level->GetMoteCount() : 0);
+	Report->SetNumberField(TEXT("reached_cell_x"), GetActorLocation().X / Spark::Cell);
+	Report->SetNumberField(TEXT("level_width"), Level ? Level->GetWidth() : 0);
+
+	FString Json;
+	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&Json);
+	FJsonSerializer::Serialize(Report, Writer);
+	FFileHelper::SaveStringToFile(Json, *(FPaths::ProjectSavedDir() / TEXT("Autopilot") / TEXT("report.json")));
+	UE_LOG(LogSparkPlayer, Display, TEXT("LogSpark: autopilot report %s"), *Json);
+	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	{
+		PC->ConsoleCommand(TEXT("quit"));
+	}
+}

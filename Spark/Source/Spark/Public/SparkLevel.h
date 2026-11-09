@@ -1,0 +1,99 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "SparkTypes.h"
+#include "SparkLevel.generated.h"
+
+class ASparkCharacter;
+class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class UMaterialInterface;
+class UPointLightComponent;
+class UStaticMesh;
+class UStaticMeshComponent;
+
+enum class ESparkThing : uint8 { Spike, Barrier, Mote, Crystal, Checkpoint, Goal, PolarityBlock };
+
+/** One interactive piece of the level. */
+struct FSparkThing
+{
+	ESparkThing Type = ESparkThing::Mote;
+	FBox Bounds = FBox(ForceInit);
+	UStaticMeshComponent* Mesh = nullptr;
+	UMaterialInstanceDynamic* Mid = nullptr;
+	UPointLightComponent* Light = nullptr;
+	ESparkPolarity Polarity = ESparkPolarity::Cyan;
+	bool bActive = true;
+	bool bSolid = false;
+	float Timer = 0.0f;
+	float Phase = 0.0f;
+	FVector Base = FVector::ZeroVector;
+};
+
+/**
+ * The level, built from a text map (Levels/Level01.inl):
+ *   #  hull            A/B  amber/cyan light block (solid only in that color)
+ *   ^  spikes          a/b  amber/cyan light barrier (deadly unless you match)
+ *   o  light mote      *    dash crystal          C  checkpoint
+ *   S  start           E    exit
+ *   j d u x            autopilot hints: jump, dash right, dash up-right, switch color
+ */
+UCLASS()
+class SPARK_API ASparkLevel : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ASparkLevel();
+
+	void Build();
+	virtual void Tick(float DeltaTime) override;
+
+	static ASparkLevel* Get(const UObject* WorldContext);
+
+	FVector GetStart() const { return Start; }
+	TCHAR CellAt(const FVector& Location) const;
+	TCHAR Cell(int32 X, int32 Y) const;
+	bool IsHull(int32 X, int32 Y) const { return Cell(X, Y) == TEXT('#'); }
+	FVector CellCenter(int32 X, int32 Y) const { return FVector((X + 0.5f) * Spark::Cell, 0.0f, (Y + 0.5f) * Spark::Cell); }
+	int32 GetWidth() const { return Width; }
+	int32 GetMoteCount() const { return MoteCount; }
+
+	void SetPolarity(ESparkPolarity NewPolarity);
+
+private:
+	UStaticMeshComponent* AddMesh(UStaticMesh* Mesh, const FTransform& Transform, UMaterialInterface* Material, bool bCollide, bool bShadow = true);
+	UPointLightComponent* AddLight(const FVector& Location, const FLinearColor& Color, float Candelas, float Radius, bool bShadow = false);
+	void BuildHull();
+	void BuildThings();
+	void BuildBackdrop();
+	void UpdateThing(FSparkThing& T, ASparkCharacter* Player, const FBox& PlayerBox, float DeltaTime);
+
+	TArray<FString> Rows;   // Rows[0] is the bottom row
+	int32 Width = 0;
+	int32 Height = 0;
+	FVector Start = FVector(200, 0, 600);
+	ESparkPolarity Polarity = ESparkPolarity::Cyan;
+	int32 MoteCount = 0;
+
+	TArray<FSparkThing> Things;
+
+	struct FSpinner { USceneComponent* Component; FRotator Rate; };
+	TArray<FSpinner> Spinners;
+
+	struct FLamp { UPointLightComponent* Light; UMaterialInstanceDynamic* Mid; FVector Location; float Target; float Level; float Flicker; };
+	TArray<FLamp> Lamps;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UMaterialInstanceDynamic>> Mids;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> Plates;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> Spikes;
+
+	FRandomStream Random;
+	float Time = 0.0f;
+};

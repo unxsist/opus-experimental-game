@@ -1,0 +1,69 @@
+#include "SparkEnvironment.h"
+
+#include "Components/DirectionalLightComponent.h"
+#include "Components/ExponentialHeightFogComponent.h"
+#include "Components/SkyLightComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/ExponentialHeightFog.h"
+#include "Engine/PostProcessVolume.h"
+#include "Engine/SkyLight.h"
+#include "Engine/World.h"
+#include "Misc/CommandLine.h"
+
+ASparkEnvironment::ASparkEnvironment()
+{
+	PrimaryActorTick.bCanEverTick = false;
+	SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Root")));
+}
+
+void ASparkEnvironment::BeginPlay()
+{
+	Super::BeginPlay();
+	UWorld* World = GetWorld();
+
+	// Cold light falling from high behind the machinery: rims every edge and cuts shafts through the air.
+	ADirectionalLight* Moon = World->SpawnActor<ADirectionalLight>(ADirectionalLight::StaticClass(), FTransform(FRotator(-52.0f, 62.0f, 0.0f)));
+	if (UDirectionalLightComponent* L = Cast<UDirectionalLightComponent>(Moon->GetLightComponent()))
+	{
+		L->SetMobility(EComponentMobility::Movable);
+		L->SetIntensity(1.6f);
+		L->SetLightColor(FLinearColor(0.45f, 0.62f, 1.0f));
+		L->SetCastShadows(true);
+		L->SetVolumetricScatteringIntensity(3.0f);
+		L->SetAtmosphereSunLight(false);
+	}
+
+	AExponentialHeightFog* Fog = World->SpawnActor<AExponentialHeightFog>(AExponentialHeightFog::StaticClass(), FTransform(FVector(0, 0, 0)));
+	if (UExponentialHeightFogComponent* F = Fog->GetComponent())
+	{
+		F->SetFogDensity(0.035f);
+		F->SetFogHeightFalloff(0.02f);
+		F->SetFogInscatteringColor(FLinearColor(0.012f, 0.022f, 0.04f));
+		F->SetVolumetricFog(true);
+		F->SetVolumetricFogScatteringDistribution(0.5f);
+		F->SetVolumetricFogExtinctionScale(1.4f);
+		F->SetVolumetricFogDistance(9000.0f);
+		F->SetVolumetricFogAlbedo(FColor(200, 215, 235));
+	}
+
+	float Ev = 2.4f;
+	FParse::Value(FCommandLine::Get(), TEXT("ev="), Ev);
+	APostProcessVolume* Post = World->SpawnActor<APostProcessVolume>(APostProcessVolume::StaticClass(), FTransform::Identity);
+	Post->bUnbound = true;
+	FPostProcessSettings& S = Post->Settings;
+	// A fixed exposure: darkness stays dark, light stays bright.
+	S.bOverride_AutoExposureMinBrightness = true; S.AutoExposureMinBrightness = Ev;
+	S.bOverride_AutoExposureMaxBrightness = true; S.AutoExposureMaxBrightness = Ev;
+	S.bOverride_AutoExposureBias = true; S.AutoExposureBias = 0.0f;
+	S.bOverride_BloomIntensity = true; S.BloomIntensity = 1.1f;
+	S.bOverride_BloomThreshold = true; S.BloomThreshold = -1.0f;
+	S.bOverride_VignetteIntensity = true; S.VignetteIntensity = 0.5f;
+	S.bOverride_SceneFringeIntensity = true; S.SceneFringeIntensity = 0.7f;
+	S.bOverride_FilmGrainIntensity = true; S.FilmGrainIntensity = 0.0f;
+	S.bOverride_MotionBlurAmount = true; S.MotionBlurAmount = 0.0f;
+	S.bOverride_LensFlareIntensity = true; S.LensFlareIntensity = 0.25f;
+	S.bOverride_ColorContrast = true; S.ColorContrast = FVector4(1.06f, 1.06f, 1.06f, 1.0f);
+	S.bOverride_ColorSaturation = true; S.ColorSaturation = FVector4(1.12f, 1.12f, 1.12f, 1.0f);
+	S.bOverride_LumenSceneLightingQuality = true; S.LumenSceneLightingQuality = 2.0f;
+	S.bOverride_LumenFinalGatherQuality = true; S.LumenFinalGatherQuality = 2.0f;
+}

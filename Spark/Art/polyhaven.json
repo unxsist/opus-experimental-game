@@ -1,0 +1,11 @@
+{
+  "_comment": "Poly Haven assets (CC0). Fetched by Tools/Assets/fetch_polyhaven.py into Art/Downloaded (not in git).",
+  "textures": {
+    "metal_plate": "Dark hull plating",
+    "metal_plate_02": "Bare worn steel",
+    "rusty_metal_04": "Rusted hull",
+    "green_metal_rust": "Old green machine paint",
+    "concrete_wall_006": "Concrete"
+  },
+  "models": {}
+}

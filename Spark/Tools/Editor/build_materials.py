@@ -1,0 +1,205 @@
+"""Builds Spark's textures and materials under /Game/Generated/Materials. Rerunnable.
+
+Run headless with the editor's Python commandlet: Tools\\Editor\\build_materials.py
+"""
+import json
+import os
+import sys
+
+sys.path.append(os.path.dirname(__file__))
+import unreal  # noqa: E402
+from content_lib import ART_DIR, GEN, Graph, import_texture, log, make_instance  # noqa: E402
+
+TEX = f"{GEN}/Textures"
+MAT = f"{GEN}/Materials"
+MP = unreal.MaterialProperty
+F1 = unreal.CustomMaterialOutputType.CMOT_FLOAT1
+UNLIT = unreal.MaterialShadingModel.MSM_UNLIT
+
+
+def import_textures():
+    sets = {}
+    manifest = json.load(open(os.path.join(ART_DIR, "polyhaven.json")))
+    for name in manifest["textures"]:
+        folder = os.path.join(ART_DIR, "Downloaded", "polyhaven", "textures", name)
+        files = os.listdir(folder)
+        pick = lambda key: next(os.path.join(folder, f) for f in files if f"_{key}_" in f)  # noqa: E731
+        dest = f"{TEX}/{name}"
+        sets[name] = {
+            "base": import_texture(pick("diff"), dest, f"T_{name}_D", "color"),
+            # Normals stay plain linear RGB so the triplanar shader can read xyz directly.
+            "normal": import_texture(pick("nor_dx"), dest, f"T_{name}_N", "data"),
+            "arm": import_texture(pick("arm"), dest, f"T_{name}_ARM", "mask"),
+        }
+    log(f"imported {len(sets)} texture sets")
+    return sets
+
+
+TRI = """
+float3 b = pow(abs(N), 6.0); b /= (b.x + b.y + b.z);
+float s = Scale * 100.0;
+float2 ux = WP.yz / s; float2 uy = WP.xz / s; float2 uz = WP.xy / s;
+"""
+
+HULL_COLOR = TRI + """
+float3 c = Texture2DSample(Tex, TexSampler, ux).rgb * b.x + Texture2DSample(Tex, TexSampler, uy).rgb * b.y + Texture2DSample(Tex, TexSampler, uz).rgb * b.z;
+// Grime gathers low and in big uneven patches.
+float patch = 0.75 + 0.25 * sin(WP.x * 0.004 + sin(WP.z * 0.006) * 2.0) * sin(WP.z * 0.005 + 1.3);
+return c * Tint * patch;
+"""
+
+HULL_NORMAL = TRI + """
+float3 tx = Texture2DSample(Tex, TexSampler, ux).xyz * 2.0 - 1.0;
+float3 ty = Texture2DSample(Tex, TexSampler, uy).xyz * 2.0 - 1.0;
+float3 tz = Texture2DSample(Tex, TexSampler, uz).xyz * 2.0 - 1.0;
+tx.xy *= Strength; ty.xy *= Strength; tz.xy *= Strength;
+float3 nx = float3(tx.z * sign(N.x), tx.x, -tx.y);
+float3 ny = float3(ty.x, ty.z * sign(N.y), -ty.y);
+float3 nz = float3(tz.x, -tz.y, tz.z * sign(N.z));
+return normalize(nx * b.x + ny * b.y + nz * b.z);
+"""
+
+HULL_ARM = TRI + """
+return Texture2DSample(Tex, TexSampler, ux).rgb * b.x + Texture2DSample(Tex, TexSampler, uy).rgb * b.y + Texture2DSample(Tex, TexSampler, uz).rgb * b.z;
+"""
+
+
+def build_hull(default):
+    """Triplanar scanned metal in world space: no UVs needed, any box of any size just works."""
+    g = Graph(MAT, "M_Hull", used_with_instanced_static_meshes=True, used_with_nanite=True, tangent_space_normal=False)
+    wp = g.node(unreal.MaterialExpressionWorldPosition)
+    n = g.node(unreal.MaterialExpressionVertexNormalWS)
+    scale = g.scalar("TileMeters", 2.0)
+    tint = g.vector("Tint", (1, 1, 1, 1))
+    strength = g.scalar("NormalStrength", 1.0)
+    td = g.node(unreal.MaterialExpressionTextureObjectParameter, parameter_name="BaseColor", texture=default["base"])
+    tn = g.node(unreal.MaterialExpressionTextureObjectParameter, parameter_name="Normal", texture=default["normal"],
+                sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+    ta = g.node(unreal.MaterialExpressionTextureObjectParameter, parameter_name="ARM", texture=default["arm"],
+                sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
+
+    col = g.custom(HULL_COLOR, ["WP", "N", "Tex", "Scale", "Tint"], description="HullColor")
+    for a, b in ((wp, "WP"), (n, "N"), (td, "Tex"), (scale, "Scale"), (tint, "Tint")):
+        g.link(a, "", col, b)
+    g.out(col, "", MP.MP_BASE_COLOR)
+
+    nor = g.custom(HULL_NORMAL, ["WP", "N", "Tex", "Scale", "Strength"], description="HullNormal")
+    for a, b in ((wp, "WP"), (n, "N"), (tn, "Tex"), (scale, "Scale"), (strength, "Strength")):
+        g.link(a, "", nor, b)
+    g.out(nor, "", MP.MP_NORMAL)
+
+    arm = g.custom(HULL_ARM, ["WP", "N", "Tex", "Scale"], description="HullARM")
+    for a, b in ((wp, "WP"), (n, "N"), (ta, "Tex"), (scale, "Scale")):
+        g.link(a, "", arm, b)
+    rs = g.scalar("RoughnessScale", 1.0)
+    metal = g.scalar("Metallic", 0.7)
+    rough = g.custom("return saturate(ARM.g * RS);", ["ARM", "RS"], F1, "Rough")
+    g.link(arm, "", rough, "ARM"); g.link(rs, "", rough, "RS")
+    g.out(rough, "", MP.MP_ROUGHNESS)
+    ao = g.custom("return ARM.r;", ["ARM"], F1, "AO")
+    g.link(arm, "", ao, "ARM")
+    g.out(ao, "", MP.MP_AMBIENT_OCCLUSION)
+    g.out(metal, "", MP.MP_METALLIC)
+    return g.finish()
+
+
+def build_flat():
+    g = Graph(MAT, "M_Flat", used_with_instanced_static_meshes=True, used_with_nanite=True)
+    g.out(g.vector("Color", (0.5, 0.5, 0.5, 1)), "", MP.MP_BASE_COLOR)
+    g.out(g.scalar("Roughness", 0.5), "", MP.MP_ROUGHNESS)
+    g.out(g.scalar("Metallic", 0.0), "", MP.MP_METALLIC)
+    return g.finish()
+
+
+def build_glow():
+    """Pure light: Color x Intensity. Bloom does the rest."""
+    g = Graph(MAT, "M_Glow", shading_model=UNLIT, used_with_instanced_static_meshes=True, used_with_nanite=True)
+    col = g.vector("Color", (1, 1, 1, 1))
+    inten = g.scalar("Intensity", 10.0)
+    mul = g.node(unreal.MaterialExpressionMultiply)
+    g.link(col, "", mul, "A"); g.link(inten, "", mul, "B")
+    g.out(mul, "", MP.MP_EMISSIVE_COLOR)
+    return g.finish()
+
+
+def build_glow_inst():
+    """Particles: each instance carries its own color and brightness."""
+    g = Graph(MAT, "M_GlowInst", shading_model=UNLIT, used_with_instanced_static_meshes=True)
+    c = [g.node(unreal.MaterialExpressionPerInstanceCustomData, data_index=i, const_default_value=1.0) for i in range(3)]
+    rgb = g.custom("return float3(R, G, B);", ["R", "G", "B"], description="InstanceColor")
+    for node, pin in zip(c, "RGB"):
+        g.link(node, "", rgb, pin)
+    g.out(rgb, "", MP.MP_EMISSIVE_COLOR)
+    return g.finish()
+
+
+HOLO = """
+float2 cell = abs(frac(WP.xz / 50.0) - 0.5);
+float edge = smoothstep(0.40, 0.5, max(cell.x, cell.y));
+float scan = 0.5 + 0.5 * sin(WP.z * 0.25 - Time * 5.0);
+float e = lerp(0.12, 1.0, edge);
+"""
+
+
+def build_holo():
+    """Light blocks: a bright hard-light slab when solid, a faint ghost when not."""
+    g = Graph(MAT, "M_Holo", blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, shading_model=UNLIT, two_sided=True)
+    wp = g.node(unreal.MaterialExpressionWorldPosition)
+    t = g.node(unreal.MaterialExpressionTime)
+    col = g.vector("Color", (0.1, 0.75, 1.0, 1))
+    solid = g.scalar("Solid", 1.0)
+    g.scalar("Intensity", 1.0)
+    em = g.custom(HOLO + "return Color * (e * lerp(0.5, 9.0, Solid) + scan * 1.5 * Solid);", ["WP", "Time", "Color", "Solid"], description="HoloGlow")
+    op = g.custom(HOLO + "return lerp(0.07, 0.8, Solid) * lerp(0.45, 1.0, edge);", ["WP", "Time", "Solid"], F1, "HoloOpacity")
+    for a, b in ((wp, "WP"), (t, "Time"), (col, "Color"), (solid, "Solid")):
+        g.link(a, "", em, b)
+    for a, b in ((wp, "WP"), (t, "Time"), (solid, "Solid")):
+        g.link(a, "", op, b)
+    g.out(em, "", MP.MP_EMISSIVE_COLOR)
+    g.out(op, "", MP.MP_OPACITY)
+    return g.finish()
+
+
+def build_beam():
+    """Light barriers: a curtain of streaming light."""
+    g = Graph(MAT, "M_Beam", blend_mode=unreal.BlendMode.BLEND_ADDITIVE, shading_model=UNLIT, two_sided=True)
+    wp = g.node(unreal.MaterialExpressionWorldPosition)
+    t = g.node(unreal.MaterialExpressionTime)
+    col = g.vector("Color", (1.0, 0.5, 0.1, 1))
+    inten = g.scalar("Intensity", 30.0)
+    em = g.custom(
+        "float a = 0.55 + 0.45 * sin(WP.z * 0.11 - Time * 14.0) * sin(WP.z * 0.037 + Time * 5.0 + WP.y * 0.02);\n"
+        "float depth = 0.6 + 0.4 * sin(WP.y * 0.05 + Time * 3.0);\n"
+        "return Color * Intensity * a * depth * 0.25;", ["WP", "Time", "Color", "Intensity"], description="Beam")
+    for a, b in ((wp, "WP"), (t, "Time"), (col, "Color"), (inten, "Intensity")):
+        g.link(a, "", em, b)
+    g.out(em, "", MP.MP_EMISSIVE_COLOR)
+    return g.finish()
+
+
+def main():
+    tex = import_textures()
+    hull = build_hull(tex["metal_plate"])
+    flat = build_flat()
+    build_glow()
+    build_glow_inst()
+    build_holo()
+    build_beam()
+
+    def hull_mi(name, tex_name, meters, tint, rough=1.0, metal=0.7, normal=1.0):
+        t = tex[tex_name]
+        make_instance(hull, MAT, name, scalars={"TileMeters": meters, "RoughnessScale": rough, "Metallic": metal, "NormalStrength": normal},
+                      vectors={"Tint": tint}, textures={"BaseColor": t["base"], "Normal": t["normal"], "ARM": t["arm"]})
+
+    hull_mi("MI_Hull_Dark", "metal_plate", 2.0, (0.42, 0.46, 0.52, 1), 0.75, 0.8, 1.3)
+    hull_mi("MI_Hull_Rust", "rusty_metal_04", 2.5, (0.75, 0.62, 0.55, 1), 0.9, 0.5, 1.2)
+    hull_mi("MI_Hull_Green", "green_metal_rust", 2.5, (0.55, 0.7, 0.6, 1), 0.85, 0.5, 1.2)
+    hull_mi("MI_Metal_Bare", "metal_plate_02", 1.5, (1.1, 1.1, 1.15, 1), 0.55, 1.0, 1.0)
+    hull_mi("MI_Concrete", "concrete_wall_006", 3.0, (0.6, 0.6, 0.6, 1), 1.0, 0.0, 1.0)
+    make_instance(flat, MAT, "MI_Robot_Shell", scalars={"Roughness": 0.28, "Metallic": 0.9}, vectors={"Color": (0.55, 0.57, 0.62, 1)})
+    make_instance(flat, MAT, "MI_Metal_Brass", scalars={"Roughness": 0.32, "Metallic": 1.0}, vectors={"Color": (0.72, 0.45, 0.16, 1)})
+    make_instance(flat, MAT, "MI_Rubber_Black", scalars={"Roughness": 0.85, "Metallic": 0.0}, vectors={"Color": (0.02, 0.02, 0.02, 1)})
+    log("BUILD_MATERIALS_OK")
+
+
+main()
