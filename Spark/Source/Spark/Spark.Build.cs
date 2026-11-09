@@ -7,7 +7,7 @@ public class Spark : ModuleRules
 		PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
-			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "PhysicsCore", "Json", "ProceduralMeshComponent", "RHI", "RenderCore", "Slate", "SlateCore"
+			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "PhysicsCore", "Json", "ProceduralMeshComponent", "RHI", "RenderCore", "Slate", "SlateCore", "AudioMixer"
 		});
 	}
 }

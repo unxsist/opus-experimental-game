@@ -1,0 +1,84 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/SynthComponent.h"
+#include "GameFramework/Actor.h"
+#include "SparkAudioDsp.h"
+#include "SparkEvents.h"
+#include <atomic>
+#include "SparkAudio.generated.h"
+
+/**
+ * Everything you hear, synthesized live (SparkAudioDsp.h): the hall, the music and the robot.
+ * Not spatialized: the listener rides with the robot. Levels are set from the game thread through
+ * atomics; cues go through a lock-free queue. Nothing here allocates on the audio thread.
+ */
+UCLASS()
+class SPARK_API USparkSynth : public USynthComponent
+{
+	GENERATED_BODY()
+
+public:
+	USparkSynth(const FObjectInitializer& ObjectInitializer);
+
+	/** Game thread: the levels the sound follows. */
+	void SetParams(const SparkDsp::FParams& InParams);
+
+	/** Game thread: a one-shot. */
+	void Cue(SparkDsp::ECue Type, float A = 0.0f, float B = 0.0f);
+
+protected:
+	virtual bool Init(int32& SampleRate) override;
+	virtual int32 OnGenerateAudio(float* OutAudio, int32 NumSamples) override;
+
+private:
+	std::atomic<float> Speed{ 0.0f };
+	std::atomic<float> Slide{ 0.0f };
+	std::atomic<float> Barrier{ 0.0f };
+	std::atomic<float> Dead{ 0.0f };
+	std::atomic<float> Amber{ 0.0f };
+	std::atomic<float> Richness{ 0.0f };
+	std::atomic<float> Lamps{ 0.0f };
+	std::atomic<float> Finished{ 0.0f };
+	std::atomic<float> Volume{ 1.0f };
+
+	SparkDsp::FEventQueue Queue;
+
+	/** Audio-thread state. Created in Init (before the first render), only touched by the render callback. */
+	TUniquePtr<SparkDsp::FProcessor> Processor;
+};
+
+/**
+ * Listens to the game and plays it: turns FSparkEvents into cues and the robot's state into levels.
+ * Spawned by the game mode; "spark.Volume 0.5" sets the overall level, -nosparkaudio turns it off.
+ */
+UCLASS()
+class SPARK_API ASparkAudio : public AActor
+{
+	GENERATED_BODY()
+
+public:
+	ASparkAudio();
+
+	virtual void Tick(float DeltaSeconds) override;
+
+protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+private:
+	void OnSparkEvent(ESparkEvent Type, float Value, const FVector& Where);
+
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<USparkSynth> Synth;
+
+	FDelegateHandle EventHandle;
+	FVector ListenerLocation = FVector::ZeroVector;
+	bool bHadDash = true;
+	float QuietRefill = 0.0f;      // seconds during which a returning dash makes no ping (respawn, crystal)
+	float SlideHold = 0.0f;        // seconds the wall slide stays on after its last event
+	float BarrierHold = 0.0f;
+	float SinceMote = 100.0f;
+	int32 MoteStreak = 0;
+	int32 LampsWoken = 0;
+};

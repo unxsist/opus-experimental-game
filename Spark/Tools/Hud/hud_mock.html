@@ -1,0 +1,255 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+/* Roboto as shipped with the engine: copy Engine/Content/Slate/Fonts/Roboto-{Light,Regular,Medium,Bold}.ttf next to this file. */
+@font-face { font-family: RLight; src: url(Roboto-Light.ttf); }
+@font-face { font-family: RRegular; src: url(Roboto-Regular.ttf); }
+@font-face { font-family: RMedium; src: url(Roboto-Medium.ttf); }
+@font-face { font-family: RBold; src: url(Roboto-Bold.ttf); }
+html,body { margin:0; background:#000; overflow:hidden; }
+canvas { display:block; }
+</style></head><body><canvas id="c"></canvas>
+<script>
+// Canvas copy of SSparkHud's paint code. Same layout math, same helper names; state is injected.
+const q = new URLSearchParams(location.search);
+const PW = +(q.get('w') || 1920), PH = +(q.get('h') || 1080);
+const Scale = Math.min(PH / 1080, PW / 1920 * 16 / 9 >= PH / 1080 ? PH / 1080 : PW / 1920); // engine DPI curve: by short side
+const W = PW / Scale, H = PH / Scale;   // local size
+const view = q.get('view') || 'play';
+const amber = q.get('amber') === '1';
+const cv = document.getElementById('c'); cv.width = PW; cv.height = PH;
+const g = cv.getContext('2d');
+
+const Cyan = [0x2c, 0xc6, 0xff], Amber = [0xff, 0x8a, 0x2a], WhiteC = [255, 255, 255];
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const css = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(0, Math.min(1, a))})`;
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// ---- faux scene ----
+function scene() {
+  const bg = g.createLinearGradient(0, 0, 0, PH); bg.addColorStop(0, '#05070b'); bg.addColorStop(1, '#0a0e15');
+  g.fillStyle = bg; g.fillRect(0, 0, PW, PH);
+  const L = amber ? Amber : Cyan;
+  const blob = (x, y, r, c, a) => { const rg = g.createRadialGradient(x * Scale, y * Scale, 0, x * Scale, y * Scale, r * Scale); rg.addColorStop(0, css(c, a)); rg.addColorStop(1, css(c, 0)); g.fillStyle = rg; g.fillRect(0, 0, PW, PH); };
+  blob(W * 0.5, H * 0.56, 420, L, 0.5); blob(W * 0.5, H * 0.56, 60, [255, 255, 255], 0.9);
+  blob(W * 0.2, H * 0.3, 260, [255, 190, 120], 0.35); blob(W * 0.82, H * 0.24, 300, [255, 190, 120], 0.3);
+  g.fillStyle = '#0c1118'; g.fillRect(0, H * 0.64 * Scale, PW, PH); g.fillStyle = '#111823'; g.fillRect(0, H * 0.64 * Scale, PW, 6 * Scale);
+  for (let i = 0; i < 9; i++) { g.fillStyle = '#080b10'; g.fillRect((i * 240 + 60) * Scale, 0, 34 * Scale, H * 0.64 * Scale); }
+  if (q.get('bright') === '1') { g.fillStyle = 'rgba(255,230,190,0.85)'; g.fillRect(0, 0, PW, PH * 0.3); }
+}
+
+// ---- painter ----
+const Fonts = { Light: 'RLight', Regular: 'RRegular', Medium: 'RMedium', Bold: 'RBold' };
+const P = {
+  px(size) { return size * 96 / 72; },
+  setFont(f) { g.font = `${P.px(f.size) * Scale}px ${Fonts[f.face]}`; },
+  // Text is laid out per character with manual tracking (em/1000), pen snapped to whole pixels.
+  measure(str, f) { P.setFont(f); let w = 0; const tr = f.track / 1000 * P.px(f.size); for (let i = 0; i < str.length; i++) { w += g.measureText(str[i]).width / Scale; if (i < str.length - 1) w += tr; } return w; },
+  text(str, f, x, baseline, col, a, align = 0, spread = 0) {
+    if (a <= 0.002) return 0; P.setFont(f); const w = P.measure(str, f) + spread * (str.length - 1);
+    let pen = x - w * align; const tr = f.track / 1000 * P.px(f.size) + spread;
+    g.fillStyle = css(col, a); g.textBaseline = 'alphabetic';
+    for (let i = 0; i < str.length; i++) { g.fillText(str[i], Math.round(pen * Scale), Math.round(baseline * Scale)); pen += g.measureText(str[i]).width / Scale + tr; }
+    return w;
+  },
+  glow(x, y, r, col, a) { if (a <= 0.002) return; const rg = g.createRadialGradient(x * Scale, y * Scale, 0, x * Scale, y * Scale, r * Scale);
+    [[0, 1], [0.12, 0.72], [0.3, 0.36], [0.55, 0.12], [0.8, 0.03], [1, 0]].forEach(s => rg.addColorStop(s[0], css(col, a * s[1])));
+    g.fillStyle = rg; g.beginPath(); g.ellipse(x * Scale, y * Scale, r * Scale, r * Scale, 0, 0, 7); g.fill(); },
+  glowE(x, y, rx, ry, col, a) { g.save(); g.translate(x * Scale, y * Scale); g.scale(1, ry / rx); g.translate(-x * Scale, -y * Scale); P.glow(x, y, rx, col, a); g.restore(); },
+  disc(x, y, r, col, a) { g.fillStyle = css(col, a); g.beginPath(); g.arc(x * Scale, y * Scale, r * Scale, 0, 7); g.fill(); },
+  ring(x, y, r, th, col, a, a0 = 0, a1 = 1) { if (a <= 0.002 || a1 <= a0) return; g.strokeStyle = css(col, a); g.lineWidth = th * Scale; g.beginPath(); g.arc(x * Scale, y * Scale, r * Scale, -Math.PI / 2 + a0 * 2 * Math.PI, -Math.PI / 2 + a1 * 2 * Math.PI); g.stroke(); },
+  line(x0, y0, x1, y1, th, col, a0, a1, colB) { const px = Math.max(Math.round(th * Scale), 1), snap = v => (Math.round(v * Scale - px / 2) + px / 2) / Scale;
+    if (Math.abs(y1 - y0) < 1e-3) y0 = y1 = snap(y0); else if (Math.abs(x1 - x0) < 1e-3) x0 = x1 = snap(x0);
+    const lg = g.createLinearGradient(x0 * Scale, y0 * Scale, x1 * Scale, y1 * Scale); lg.addColorStop(0, css(col, a0)); lg.addColorStop(1, css(colB || col, a1)); g.strokeStyle = lg; g.lineWidth = th * Scale; g.beginPath(); g.moveTo(x0 * Scale, y0 * Scale); g.lineTo(x1 * Scale, y1 * Scale); g.stroke(); },
+  // A line that is brightest in the middle and fades to nothing at both ends.
+  fadeLine(cx, y, half, th, col, a) { if (half <= 0.2) return; P.line(cx - half, y, cx, y, th, col, 0, a); P.line(cx, y, cx + half, y, th, col, a, 0); },
+  diamond(x, y, r, col, a, filled, th = 1.25) { g.beginPath(); g.moveTo(x * Scale, (y - r) * Scale); g.lineTo((x + r) * Scale, y * Scale); g.lineTo(x * Scale, (y + r) * Scale); g.lineTo((x - r) * Scale, y * Scale); g.closePath();
+    if (filled) { g.fillStyle = css(col, a); g.fill(); } else { g.strokeStyle = css(col, a); g.lineWidth = th * Scale; g.stroke(); } },
+  // Four-point spark: two crossed needles.
+  spark(x, y, r, col, a, rot = 0) { g.save(); g.translate(x * Scale, y * Scale); g.rotate(rot); g.fillStyle = css(col, a); const w = r * 0.2 * Scale, R = r * Scale;
+    g.beginPath(); g.moveTo(0, -R); g.lineTo(w, 0); g.lineTo(0, R); g.lineTo(-w, 0); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(-R * 0.7, 0); g.lineTo(0, w); g.lineTo(R * 0.7, 0); g.lineTo(0, -w); g.closePath(); g.fill(); g.restore(); },
+  rect(x, y, w, h, col, a) { g.fillStyle = css(col, a); g.fillRect(x * Scale, y * Scale, w * Scale, h * Scale); },
+  cap(x, y, w, h, radius, col, aFill, aLine) { g.beginPath(); g.roundRect(x * Scale, y * Scale, w * Scale, h * Scale, radius * Scale); g.fillStyle = css([8, 12, 18], aFill); g.fill(); g.strokeStyle = css(col, aLine); g.lineWidth = 1 * Scale; g.stroke(); },
+  vignette(col, a, inner) { const rg = g.createRadialGradient(PW / 2, PH / 2, Math.hypot(PW, PH) / 2 * inner, PW / 2, PH / 2, Math.hypot(PW, PH) / 2); rg.addColorStop(0, css(col, 0)); rg.addColorStop(0.55, css(col, a * 0.3)); rg.addColorStop(1, css(col, a)); g.fillStyle = rg; g.fillRect(0, 0, PW, PH); },
+};
+
+// ---- fonts (face, pt size, tracking in em/1000) ----
+const F = {
+  Title: { face: 'Light', size: 80, track: 520 },
+  Sub: { face: 'Regular', size: 11, track: 620 },
+  Count: { face: 'Light', size: 30, track: 20 },
+  CountTotal: { face: 'Regular', size: 13, track: 40 },
+  Label: { face: 'Bold', size: 8, track: 460 },
+  Timer: { face: 'Light', size: 22, track: 30 },
+  Notice: { face: 'Medium', size: 12, track: 640 },
+  HintCap: { face: 'Bold', size: 8, track: 460 },
+  Key: { face: 'Medium', size: 10, track: 80 },
+  Kicker: { face: 'Bold', size: 10, track: 700 },
+  Hero: { face: 'Light', size: 92, track: 10 },
+  Stat: { face: 'Light', size: 32, track: 20 },
+  StatSmall: { face: 'Regular', size: 15, track: 40 },
+  Rating: { face: 'Light', size: 24, track: 560 },
+  Goal: { face: 'Bold', size: 8, track: 380 },
+  Prompt: { face: 'Bold', size: 9, track: 420 },
+};
+const capH = size => size * 96 / 72 * 0.711;
+
+// ---- state ----
+const S = {
+  light: amber ? Amber : Cyan, polarity: amber ? 1 : 0,
+  motes: 7, moteTotal: 24, time: 83.4, deaths: 3,
+  hudAlpha: 1, hudTime: 4.2,
+  titleIn: 1, titleOut: 0,
+  hint: [1, 1, 1, 1],
+  dash: 1, dashFlash: 0, dashRipple: 1, switchBloom: 0,
+  motePulse: 0, fly: null,
+  notice: null, noticeT: 0,
+  death: 0,
+  finish: 0,
+  playerX: W * 0.5, playerY: H * 0.56,
+};
+
+function paintLive() {
+  const A = S.hudAlpha; if (A <= 0.002) return;
+  const L = S.light, Lt = mix(L, WhiteC, 0.45);
+  // --- motes, top left ---
+  { const x = 56, y = 52; const pulse = 0.5 + 0.5 * Math.sin(S.hudTime * 2.1);
+    const ix = x + 12, iy = y + 16;
+    P.glowE(x + 70, y + 30, 190, 90, [0, 0, 0], 0.45 * A);
+    P.glow(ix, iy, 22 + 16 * S.motePulse, L, A * (0.30 + 0.10 * pulse + 0.5 * S.motePulse));
+    P.spark(ix, iy, 11 + 4 * S.motePulse, WhiteC, A);
+    const num = String(S.motes).padStart(2, '0');
+    const w = P.text(num, F.Count, x + 36, y + 30 - 3 * S.motePulse, WhiteC, A * 0.96);
+    P.text('/ ' + String(S.moteTotal).padStart(2, '0'), F.CountTotal, x + 36 + w + 10, y + 30, WhiteC, A * 0.5);
+    const lw = 168, ly = y + 48, frac = S.moteTotal ? S.motes / S.moteTotal : 0;
+    P.line(x, ly, x + lw, ly, 1, WhiteC, A * 0.2, A * 0.05);
+    P.line(x, ly, x + lw * frac, ly, 1.5, L, A * 0.55, A * 1.0);
+    P.glow(x + lw * frac, ly, 9 + 8 * S.motePulse, L, A * (0.7 + 0.3 * S.motePulse)); P.disc(x + lw * frac, ly, 1.6, WhiteC, A);
+    P.text('MOTES', F.Label, x, ly + 19, WhiteC, A * 0.46);
+  }
+  // --- timer, top right ---
+  { const x = W - 56, y = 52; const t = S.time; const str = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${Math.floor(t * 10 % 10)}`;
+    P.glowE(x - 70, y + 30, 190, 90, [0, 0, 0], 0.45 * A);
+    P.text(str, F.Timer, x, y + 30, WhiteC, A * 0.86, 1);
+    P.line(x - 168, y + 48, x, y + 48, 1, WhiteC, A * 0.05, A * 0.2);
+    P.text('TIME', F.Label, x, y + 67, WhiteC, A * 0.46, 1);
+  }
+  // --- dash and light, bottom center ---
+  { const cx = W / 2, cy = H - 62; const d = S.dash;
+    P.glowE(cx, cy, 150, 60, [0, 0, 0], 0.45 * A);
+    P.glow(cx, cy, 30 + 14 * S.dashFlash, L, A * Math.min(0.42 * d + 0.6 * S.dashFlash, 1));
+    P.ring(cx, cy, 13, 1.5, WhiteC, A * 0.22);
+    P.ring(cx, cy, 13, 1.5, Lt, A * 0.95, 0, d);
+    P.disc(cx, cy, 4.5 * d + 3 * S.dashFlash, WhiteC, A * d);
+    if (S.dashRipple < 1) P.ring(cx, cy, 13 + 24 * S.dashRipple, 1.2, Lt, A * 0.7 * (1 - S.dashRipple));
+    for (const side of [-1, 1]) {
+      const pc = side < 0 ? Cyan : Amber, on = (side < 0) === (S.polarity === 0);
+      const px = cx + side * 52;
+      P.line(cx + side * 21, cy, px - side * 10, cy, 1, WhiteC, A * 0.26, A * 0.06);
+      if (on) { P.glow(px, cy, 20 + 26 * S.switchBloom, pc, A * (0.6 + 0.4 * S.switchBloom)); P.diamond(px, cy, 5.5, mix(pc, WhiteC, 0.55), A, true); }
+      else P.diamond(px, cy, 4.5, pc, A * 0.5, false);
+    }
+  }
+  // --- controls hint ---
+  { const cy = H - 150, cols = [['MOVE', ['A', 'D'], 'L'], ['JUMP', ['SPACE'], 'A'], ['DASH', ['SHIFT'], 'X'], ['LIGHT', ['E'], 'Y']];
+    const pitch = 196, x0 = W / 2 - pitch * 1.5;
+    cols.forEach((c, i) => { const a = A * S.hint[i]; if (a <= 0.002) return; const cx = x0 + i * pitch;
+      P.glowE(cx, cy - 6, 110, 50, [0, 0, 0], 0.3 * a);
+      P.text(c[0], F.HintCap, cx, cy - 20, Lt, a * 0.8, 0.5);
+      // measure the row: key caps, a dot, the pad button
+      const ws = c[1].map(k => Math.max(26, P.measure(k, F.Key) + 18)); const total = ws.reduce((s, w) => s + w + 5, 0) + 12 + 24;
+      let x = cx - total / 2;
+      c[1].forEach((k, j) => { P.cap(x, cy - 12, ws[j], 24, 5, WhiteC, a * 0.35, a * 0.5); P.text(k, F.Key, x + ws[j] / 2, cy + capH(F.Key.size) / 2, WhiteC, a * 0.92, 0.5); x += ws[j] + 5; });
+      P.disc(x + 3.5, cy, 1.2, WhiteC, a * 0.4); x += 12;
+      P.cap(x, cy - 12, 24, 24, 12, WhiteC, a * 0.35, a * 0.5); P.text(c[2], F.Key, x + 12, cy + capH(F.Key.size) / 2, WhiteC, a * 0.92, 0.5);
+    });
+  }
+  // --- flying spark ---
+  if (S.fly) { const f = S.fly, tx = 68, ty = 68; const e = f.t * f.t * (3 - 2 * f.t);
+    const bx = lerp(f.x, tx, 0.5) - 120, by = lerp(f.y, ty, 0.5) - 160;   // control point
+    const at = t => [(1 - t) * (1 - t) * f.x + 2 * (1 - t) * t * bx + t * t * tx, (1 - t) * (1 - t) * f.y + 2 * (1 - t) * t * by + t * t * ty];
+    const p = at(e); for (let k = 8; k >= 1; k--) { const p0 = at(Math.max(0, e - k * 0.025)), p1 = at(Math.max(0, e - (k - 1) * 0.025)); P.line(p0[0], p0[1], p1[0], p1[1], 2.2 * (1 - k / 9), S.light, 0.7 * (1 - k / 9), 0.7 * (1 - (k - 1) / 9)); }
+    P.glow(p[0], p[1], 20, S.light, 0.8); P.spark(p[0], p[1], 8, WhiteC, 1, e * 3); }
+}
+
+function paintNotice() {
+  if (!S.notice) return; const t = S.noticeT, y = H * 0.235;
+  const inn = clamp01(t / 0.35), out = clamp01((t - 1.9) / 0.5); const a = (1 - Math.pow(1 - inn, 3)) * (1 - out);
+  const w = P.measure(S.notice, F.Notice); const half = w / 2 + 22;
+  P.glowE(W / 2, y - 5, half + 120, 46, [0, 0, 0], 0.5 * a);
+  P.text(S.notice, F.Notice, W / 2, y, WhiteC, a, 0.5, 6 * (1 - inn) + 8 * out);
+  const len = 96 * (1 - Math.pow(1 - inn, 3));
+  P.line(W / 2 - half - len, y - 4.5, W / 2 - half, y - 4.5, 1, S.light, 0, a * 0.9);
+  P.line(W / 2 + half, y - 4.5, W / 2 + half + len, y - 4.5, 1, S.light, a * 0.9, 0);
+  P.diamond(W / 2 - half, y - 4.5, 2.5, WhiteC, a, true); P.diamond(W / 2 + half, y - 4.5, 2.5, WhiteC, a, true);
+}
+
+function paintTitle() {
+  const a = S.titleIn * (1 - S.titleOut); if (a <= 0.002) return;
+  const cx = W / 2, base = H * 0.36;
+  P.glowE(cx, base - 30, 520, 190, [0, 0, 0], 0.55 * a);
+  P.glowE(cx, base - 36, 400, 110, S.light, 0.13 * a);
+  const str = 'SPARK'; const spread = 40 * (1 - S.titleIn) * (1 - S.titleIn) + 60 * S.titleOut * S.titleOut;
+  P.text(str, F.Title, cx, base, WhiteC, a, 0.5, spread);
+  const half = 230 * (1 - Math.pow(1 - S.titleIn, 3)) * (1 - S.titleOut);
+  P.fadeLine(cx, base + 34, half, 1, WhiteC, 0.75 * a);
+  P.glow(cx, base + 34, 16, S.light, 0.9 * a); P.spark(cx, base + 34, 6, WhiteC, a);
+  P.text('A SMALL LIGHT IN A VAST DARK MACHINE', F.Sub, cx, base + 68, WhiteC, 0.72 * a * clamp01(S.titleIn * 2 - 1), 0.5);
+}
+
+function paintDeath() { if (S.death <= 0.002) return; P.vignette(S.light, 0.55 * S.death, 0.35); P.rect(0, 0, W, H, S.light, 0.07 * S.death); }
+
+function paintFinish() {
+  const f = S.finish; if (f <= 0.002) return; const ph = (s, d) => clamp01((f * 3.2 - s) / d), eo = t => 1 - Math.pow(1 - t, 3);
+  const L = S.light, Lt = mix(L, WhiteC, 0.45), cx = W / 2, cy = H / 2 - 16;
+  P.rect(0, 0, W, H, [3, 5, 9], 0.66 * ph(0, 0.6)); P.vignette([0, 0, 0], 0.6 * ph(0, 0.6), 0.3);
+  P.glowE(cx, cy - 110, 620, 240, L, 0.10 * ph(0.2, 0.8));
+  let a = eo(ph(0.3, 0.5));
+  P.text('THE LIGHT IS HOME', F.Kicker, cx, cy - 232 + 10 * (1 - a), Lt, a, 0.5);
+  a = eo(ph(0.5, 0.6)); const t = S.time * eo(ph(0.5, 1.0));
+  P.text(`${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${Math.floor(t * 10 % 10)}`, F.Hero, cx, cy - 96, WhiteC, a, 0.5);
+  a = eo(ph(0.8, 0.6)); P.fadeLine(cx, cy - 56, 300 * a, 1, WhiteC, 0.7 * a); P.glow(cx, cy - 56, 16, L, 0.9 * a); P.spark(cx, cy - 56, 6, WhiteC, a);
+  // stats
+  a = eo(ph(1.1, 0.5));
+  { const x = cx - 170, y = cy + 6; const w1 = P.measure(String(S.motes), F.Stat), w2 = P.measure(' / ' + S.moteTotal, F.StatSmall);
+    P.text(String(S.motes), F.Stat, x - (w1 + w2) / 2, y, WhiteC, a); P.text(' / ' + S.moteTotal, F.StatSmall, x - (w1 + w2) / 2 + w1, y, WhiteC, a * 0.55);
+    P.text('MOTES', F.Label, x, y + 32, WhiteC, a * 0.5, 0.5); }
+  a = eo(ph(1.25, 0.5));
+  { const x = cx + 170, y = cy + 6; P.text(String(S.deaths), F.Stat, x, y, WhiteC, a, 0.5); P.text(S.deaths === 1 ? 'DEATH' : 'DEATHS', F.Label, x, y + 32, WhiteC, a * 0.5, 0.5); }
+  a = eo(ph(1.2, 0.5)); P.line(cx, cy - 26, cx, cy + 34, 1, WhiteC, 0.0, 0.22 * a);
+  // mote dots
+  { const n = S.moteTotal, pitch = Math.min(15, 560 / Math.max(n, 1)), y = cy + 80; const x0 = cx - pitch * (n - 1) / 2;
+    for (let i = 0; i < n; i++) { const ai = eo(ph(1.4 + i * 0.03, 0.3)); const x = x0 + i * pitch;
+      if (i < S.motes) { P.glow(x, y, 8, L, 0.6 * ai); P.disc(x, y, 2, WhiteC, ai); } else P.ring(x, y, 2, 1, WhiteC, 0.3 * ai); } }
+  // rating
+  const goals = [['EVERY MOTE', S.motes >= S.moteTotal], ['UNDER 2:00', S.time < 120], ['3 DEATHS OR FEWER', S.deaths <= 3]];
+  const lit = goals.filter(x => x[1]).length; const word = ['A FLICKER', 'GLOWING', 'BRILLIANT', 'RADIANT'][lit];
+  a = eo(ph(2.0, 0.6));
+  P.glowE(cx, cy + 150, 260, 60, L, 0.16 * a);
+  P.text(word, F.Rating, cx, cy + 160, Lt, a, 0.5, 14 * (1 - a));
+  { const ws = goals.map(gl => 20 + P.measure(gl[0], F.Goal)); const gap = 44; const total = ws.reduce((s, w) => s + w, 0) + gap * 2; let x = cx - total / 2; const y = cy + 204;
+    goals.forEach((gl, i) => { const ai = eo(ph(2.3 + i * 0.15, 0.4));
+      if (gl[1]) { P.glow(x + 5, y - 4, 14, L, 0.8 * ai); P.diamond(x + 5, y - 4, 4.5, WhiteC, ai, true); } else P.diamond(x + 5, y - 4, 4, WhiteC, 0.4 * ai, false);
+      P.text(gl[0], F.Goal, x + 20, y, WhiteC, ai * (gl[1] ? 0.92 : 0.4)); x += ws[i] + gap; }); }
+  // prompt
+  a = eo(ph(2.9, 0.5)) * (0.78 + 0.22 * Math.sin(S.hudTime * 2.4));
+  { const y = cy + 290; const items = [['R', 'RUN AGAIN'], ['ESC', 'QUIT']]; const ws = items.map(it => Math.max(26, P.measure(it[0], F.Key) + 18) + 12 + P.measure(it[1], F.Prompt)); const gap = 56; const total = ws[0] + ws[1] + gap; let x = cx - total / 2;
+    items.forEach((it, i) => { const kw = Math.max(26, P.measure(it[0], F.Key) + 18); P.cap(x, y - 12, kw, 24, 5, WhiteC, a * 0.35, a * 0.55); P.text(it[0], F.Key, x + kw / 2, y + capH(F.Key.size) / 2, WhiteC, a * 0.95, 0.5);
+      P.text(it[1], F.Prompt, x + kw + 12, y + capH(F.Prompt.size) / 2, WhiteC, a * 0.7); x += ws[i] + gap; }); }
+}
+
+function apply() {
+  if (view === 'title') { S.hudAlpha = 0.0; S.hint = [0, 0, 0, 0]; S.titleIn = +(q.get('t') || 1); S.motes = 0; S.time = 0; }
+  if (view === 'titleout') { S.titleOut = 0.5; S.motes = 0; S.time = 1.2; S.hint = [0.6, 0.6, 0.6, 0.6]; }
+  if (view === 'play') { S.hint = [0, 0.4, 1, 1]; S.notice = 'CHECKPOINT'; S.noticeT = 1.0; S.fly = { x: W * 0.55, y: H * 0.5, t: 0.55 }; S.dash = 0.6; S.dashFlash = 0; S.dashRipple = 0.4; S.switchBloom = 0.6; S.titleIn = 0; }
+  if (view === 'plain') { S.hint = [0, 0, 0, 0]; S.titleIn = 0; S.dash = 0; S.motePulse = 0.8; S.motes = 8; }
+  if (view === 'death') { S.hint = [0, 0, 0, 0]; S.titleIn = 0; S.death = 1; }
+  if (view === 'finish') { S.hudAlpha = 0; S.hint = [0, 0, 0, 0]; S.titleIn = 0; S.finish = +(q.get('t') || 1.2); S.motes = +(q.get('motes') || 21); S.hudTime = 0.6; }
+}
+
+document.fonts.load('10px RLight').then(() => Promise.all(['RRegular', 'RMedium', 'RBold'].map(f => document.fonts.load('10px ' + f)))).then(() => {
+  apply(); scene(); paintDeath(); paintLive(); paintNotice(); paintTitle(); paintFinish(); document.title = 'done';
+});
+</script></body></html>

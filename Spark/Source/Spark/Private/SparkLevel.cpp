@@ -9,6 +9,7 @@
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "SparkCharacter.h"
+#include "SparkEvents.h"
 #include "SparkFx.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogSparkLevel, Log, All);
@@ -979,6 +980,7 @@ void ASparkLevel::UpdateThing(FSparkThing& T, ASparkCharacter* Player, const FBo
 		}
 		else if (bTouch && Fx)
 		{
+			FSparkEvents::Send(ESparkEvent::BarrierPassed, 0.0f, Player->GetActorLocation());
 			Fx->Burst(Player->GetActorLocation(), 2, 100.0f, 500.0f, 0.4f, 5.0f, Spark::Color(T.Polarity) * 20.0f, 0.0f);
 		}
 		break;
@@ -1155,6 +1157,7 @@ void ASparkLevel::Tick(float DeltaTime)
 		if (L.Target == 0.0f && FVector::Dist2D(FVector(L.Location.X, 0, 0), FVector(P.X, 0, 0)) < 550.0f && FMath::Abs(L.Location.Z - P.Z) < 900.0f)
 		{
 			L.Target = 1.0f;
+			FSparkEvents::Send(ESparkEvent::LampWoke, 0.0f, L.Location);
 			L.Light->SetLightColor(FMath::Lerp(FLinearColor(1.0f, 0.75f, 0.5f), Glow, 0.35f));
 			if (ASparkFx* Fx = ASparkFx::Get(this))
 			{
