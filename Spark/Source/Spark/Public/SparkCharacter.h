@@ -32,6 +32,7 @@ public:
 	void CollectMote();
 	void SetCheckpoint(const FVector& Location);
 	void Finish();
+	void Shake(float Amount) { Trauma = FMath::Max(Trauma, Amount); }
 
 	bool IsDead() const { return bDead; }
 	bool IsFinished() const { return bFinished; }

@@ -13,7 +13,7 @@ class UPointLightComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 
-enum class ESparkThing : uint8 { Spike, Barrier, Mote, Crystal, Checkpoint, Goal, PolarityBlock };
+enum class ESparkThing : uint8 { Spike, Barrier, Mote, Crystal, Checkpoint, Goal, PolarityBlock, Piston };
 
 /** One interactive piece of the level. */
 struct FSparkThing
@@ -29,6 +29,11 @@ struct FSparkThing
 	float Timer = 0.0f;
 	float Phase = 0.0f;
 	FVector Base = FVector::ZeroVector;
+	// Pistons
+	USceneComponent* Visual = nullptr;
+	float Travel = 0.0f;
+	float Drop = 0.0f;       // current distance below the rest position
+	int32 State = 0;         // 0 waiting up, 1 slamming, 2 held down, 3 rising
 };
 
 /**
@@ -37,6 +42,7 @@ struct FSparkThing
  *   ^  spikes          a/b  amber/cyan light barrier (deadly unless you match)
  *   o  light mote      *    dash crystal          C  checkpoint
  *   S  start           E    exit
+ *   -  catwalk         P    piston (bottom-left cell of a 2x2 head that slams down to the floor)
  *   j d u x            autopilot hints: jump, dash right, dash up-right, switch color
  */
 UCLASS()
@@ -61,6 +67,9 @@ public:
 	int32 GetMoteCount() const { return MoteCount; }
 
 	void SetPolarity(ESparkPolarity NewPolarity);
+
+	/** For the autopilot: is it safe to walk under the pistons over these columns right now? */
+	bool PistonsSafe(int32 X0, int32 X1, float Z) const;
 
 private:
 	UStaticMeshComponent* AddMesh(UStaticMesh* Mesh, const FTransform& Transform, UMaterialInterface* Material, bool bCollide, bool bShadow = true);

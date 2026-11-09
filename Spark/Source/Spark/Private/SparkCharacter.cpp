@@ -766,6 +766,12 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 			default: break;
 			}
 		}
+		// Wait for pistons: never walk under one that is about to fall.
+		if (!Level->PistonsSafe(CellXY.X + 1, CellXY.X + 3, P.Z) && Level->PistonsSafe(CellXY.X, CellXY.X, P.Z))
+		{
+			MoveInput = FVector2D::ZeroVector;
+			StuckTime = 0.0f;
+		}
 		if (Move->IsMovingOnGround())
 		{
 			// Jump at walls and ledges without being told.
@@ -773,7 +779,7 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 			const TCHAR Below = Level->Cell(CellXY.X + 1, CellXY.Y - 1);
 			const TCHAR Mine = Polarity == ESparkPolarity::Amber ? 'A' : 'B';
 			const bool bWall = Ahead == '#' || Ahead == '^';
-			const bool bGap = Below != '#' && Below != Mine;
+			const bool bGap = Below != '#' && Below != '-' && Below != Mine;
 			const float InCell = FMath::Fmod(P.X, Spark::Cell);
 			if ((bWall && InCell > 20.0f) || (bGap && InCell > 55.0f))
 			{

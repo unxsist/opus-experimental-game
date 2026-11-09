@@ -6,11 +6,15 @@ Jump reach: about 2 cells up, 4-5 cells across; a dash adds about 4 cells.
 """
 import os
 
-W, H = 250, 24
+W, H = 330, 30
 g = [[" "] * W for _ in range(H)]
 
 
+OFF = 0  # horizontal offset applied to everything drawn (set per section)
+
+
 def put(x, y, ch):
+    x += OFF
     if 0 <= x < W and 0 <= y < H:
         g[y][x] = ch
 
@@ -75,7 +79,24 @@ put(104, F, "x")                    # turn cyan
 col(107, F, F + 4, "b")             # cyan barrier
 put(110, F, "C")
 
-# --- 5. The climb: stepping up through the machine ------------------------------------------
+# --- 5. The piston hall: time your run under three hammers -------------------------------------
+fill(113, 0, 138, F - 1)
+fill(113, F + 9, 138, H - 1)        # the hall's roof, where the pistons hang
+for px in (118, 124, 130):
+    put(px, F + 3, "P")             # heads rest at F+3..F+4 and slam to the floor
+motes(120, 122, F + 1, 1)
+motes(126, 128, F + 1, 1)
+put(135, F, "C")
+
+# --- 6. Catwalks over the pit, then the long climb -----------------------------------------------
+row(141, 144, F - 1, "-")
+row(147, 150, F, "-")
+row(153, 156, F + 1, "-")
+motes(142, 155, F + 3, 3)
+OX = 46                             # everything below was drawn for the old layout; shift it right
+
+OFF = OX
+# --- 7. The climb: stepping up through the machine ------------------------------------------
 fill(113, 0, 150, F - 1)
 fill(116, F, 150, F + 1)            # up 2
 fill(121, F + 2, 150, F + 3)        # up 2
@@ -109,9 +130,9 @@ col(202, T + 2, T + 6, "b")
 put(204, T + 2, "x")
 col(207, T + 2, T + 6, "a")
 motes(208, 212, T + 3, 2)
-fill(216, 0, W - 1, T + 1)
+fill(216, 0, W - 1 - OX, T + 1)
 put(224, T + 2, "E")
-fill(W - 2, T + 2, W - 1, H - 1)
+fill(W - 2 - OX, T + 2, W - 1 - OX, H - 1)
 
 rows = ["".join(r).rstrip() for r in reversed(g)]
 out = os.path.join(os.path.dirname(__file__), "..", "Source", "Spark", "Private", "Levels", "Level01.inl")

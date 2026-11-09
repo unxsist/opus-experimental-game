@@ -460,6 +460,73 @@ void ASparkLevel::BuildThings()
 				break;
 			}
 
+			case '-':
+			{
+				// Catwalk: a thin grating you can stand on. Merge a horizontal run.
+				int32 W = 1;
+				while (Cell(X + W, Y) == Ch)
+				{
+					Used[Y * Width + X + W] = true;
+					++W;
+				}
+				const float Top = (Y + 1) * Spark::Cell;
+				UStaticMeshComponent* Box = AddMesh(Cube, FTransform(FQuat::Identity, FVector((X + W * 0.5f) * Spark::Cell, 0.0f, Top - 15.0f), FVector(W, 2.0f, 0.3f)), Dark, true);
+				if (HasKit(TEXT("platform_grate_2")))
+				{
+					Box->SetVisibility(false);
+					Box->SetHiddenInGame(true);
+					Box->bCastHiddenShadow = true;
+					// Cover the run with 4, 3 and 2 m pieces.
+					int32 Left = W;
+					float PX = X * Spark::Cell;
+					while (Left > 0)
+					{
+						const int32 Piece = Left >= 4 && Left != 5 ? 4 : (Left >= 3 ? 3 : 2);
+						const TCHAR* Name = Piece == 4 ? TEXT("platform_grate_4") : (Piece == 3 ? TEXT("platform_grate_3") : TEXT("platform_grate_2"));
+						const float Scale = Left == 1 ? 0.5f : 1.0f;
+						AddKit(Name, FTransform(FQuat::Identity, FVector(PX, 0.0f, Top), FVector(Scale, 1.0f, 1.0f)));
+						PX += Piece * Spark::Cell * Scale;
+						Left -= Left == 1 ? 1 : Piece;
+					}
+				}
+				break;
+			}
+
+			case 'P':
+			{
+				// Piston: a 2x2 head that slams down until it meets the hull below.
+				T.Type = ESparkThing::Piston;
+				int32 Below = Y - 1;
+				while (Below >= 0 && !IsHull(X, Below))
+				{
+					--Below;
+				}
+				T.Travel = (Y - (Below + 1)) * Spark::Cell;
+				T.Base = FVector(X * Spark::Cell, 0.0f, Y * Spark::Cell);
+				T.Phase = X * 0.11f;
+				T.Timer = 0.6f + FMath::Fmod(X * 0.37f, 1.0f);
+				// Solid head (invisible box) with the modeled block and a shaft riding on it.
+				T.Mesh = AddMesh(Cube, FTransform(FQuat::Identity, T.Base + FVector(100.0f, -100.0f, 100.0f), FVector(2.0f, 4.0f, 2.0f)), Dark, true);
+				if (USceneComponent* Head = AddKit(TEXT("hull_block_2x2_b"), FTransform(T.Base)))
+				{
+					T.Visual = Head;
+					T.Mesh->SetVisibility(false);
+					T.Mesh->SetHiddenInGame(true);
+					T.Mesh->bCastHiddenShadow = true;
+					for (int32 i = 0; i < 2; ++i)
+					{
+						if (USceneComponent* Shaft = AddKit(TEXT("pillar_8"), FTransform(FQuat::Identity, T.Base + FVector(100.0f, -100.0f, 200.0f + i * 800.0f), FVector(0.9f, 0.9f, 1.0f))))
+						{
+							Shaft->AttachToComponent(Head, FAttachmentTransformRules::KeepWorldTransform);
+						}
+					}
+				}
+				T.Light = AddLight(T.Base + FVector(100.0f, 160.0f, 20.0f), FLinearColor(1.0f, 0.25f, 0.1f), 0.0f, 600.0f);
+				T.Bounds = FBox(T.Base + FVector(0, -200, 0), T.Base + FVector(200, 200, 200));
+				Things.Add(T);
+				break;
+			}
+
 			case 'o':
 			{
 				T.Type = ESparkThing::Mote;
@@ -734,6 +801,29 @@ void ASparkLevel::SetPolarity(ESparkPolarity NewPolarity)
 	Polarity = NewPolarity;
 }
 
+bool ASparkLevel::PistonsSafe(int32 X0, int32 X1, float Z) const
+{
+	for (const FSparkThing& T : Things)
+	{
+		if (T.Type != ESparkThing::Piston)
+		{
+			continue;
+		}
+		const int32 PX = FMath::RoundToInt(T.Base.X / Spark::Cell);
+		if (PX + 1 < X0 || PX > X1 || Z > T.Base.Z + 200.0f || Z < T.Base.Z - T.Travel - 50.0f)
+		{
+			continue;
+		}
+		// Safe only while it is rising, or resting with time to spare.
+		const bool bSafe = (T.State == 3 && T.Drop < T.Travel * 0.2f) || (T.State == 0 && T.Timer > 0.6f);
+		if (!bSafe)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
 void ASparkLevel::UpdateThing(FSparkThing& T, ASparkCharacter* Player, const FBox& PlayerBox, float DeltaTime)
 {
 	const bool bTouch = T.Bounds.Intersect(PlayerBox);
@@ -850,6 +940,61 @@ void ASparkLevel::UpdateThing(FSparkThing& T, ASparkCharacter* Player, const FBo
 			T.Light->SetIntensity(140.0f + T.Timer * 500.0f);
 		}
 		break;
+	case ESparkThing::Piston:
+	{
+		// Wait, slam, hold, rise. The slam is what kills.
+		const float SlamTime = 0.16f;
+		const float PrevDrop = T.Drop;
+		T.Timer -= DeltaTime;
+		switch (T.State)
+		{
+		case 0:
+			// A warning glow builds just before it falls.
+			T.Light->SetIntensity(T.Timer < 0.45f ? 60.0f * (1.0f - T.Timer / 0.45f) : 0.0f);
+			if (T.Timer <= 0.0f) { T.State = 1; T.Timer = SlamTime; }
+			break;
+		case 1:
+			T.Drop = T.Travel * FMath::Square(1.0f - FMath::Max(T.Timer, 0.0f) / SlamTime);
+			if (T.Timer <= 0.0f)
+			{
+				T.Drop = T.Travel;
+				T.State = 2;
+				T.Timer = 0.5f;
+				const FVector Hit = T.Base + FVector(100.0f, 0.0f, -T.Travel);
+				if (Fx)
+				{
+					Fx->Burst(Hit + FVector(-90.0f, 0, 0), 26, 200.0f, 1100.0f, 0.5f, 5.0f, FLinearColor(1.0f, 0.55f, 0.2f) * 28.0f, -900.0f, FVector(-400.0f, 0, 250.0f));
+					Fx->Burst(Hit + FVector(90.0f, 0, 0), 26, 200.0f, 1100.0f, 0.5f, 5.0f, FLinearColor(1.0f, 0.55f, 0.2f) * 28.0f, -900.0f, FVector(400.0f, 0, 250.0f));
+				}
+				const float Dist = FVector::Dist(Hit, Player->GetActorLocation());
+				Player->Shake(FMath::Clamp(1.0f - Dist / 2200.0f, 0.0f, 1.0f) * 0.6f);
+			}
+			break;
+		case 2:
+			T.Light->SetIntensity(120.0f * T.Timer);
+			if (T.Timer <= 0.0f) { T.State = 3; T.Timer = 1.1f; }
+			break;
+		default:
+			T.Drop = T.Travel * FMath::SmoothStep(0.0f, 1.0f, FMath::Max(T.Timer, 0.0f) / 1.1f);
+			if (T.Timer <= 0.0f) { T.Drop = 0.0f; T.State = 0; T.Timer = 1.25f; }
+			break;
+		}
+		const FVector Loc = T.Base - FVector(0, 0, T.Drop);
+		T.Bounds = FBox(Loc + FVector(0, -200, 0), Loc + FVector(200, 200, 200));
+		// Crushed: caught under the head while it comes down.
+		const FBox Swept(Loc + FVector(8, -200, -4), T.Base - FVector(-192, -200, PrevDrop - 12.0f));
+		if (T.State == 1 && Swept.Intersect(PlayerBox))
+		{
+			Player->Die();
+		}
+		T.Mesh->SetCollisionEnabled(T.State == 1 ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
+		T.Mesh->SetWorldLocation(Loc + FVector(100.0f, -100.0f, 100.0f));
+		if (T.Visual)
+		{
+			T.Visual->SetWorldLocation(Loc);
+		}
+		break;
+	}
 	case ESparkThing::Goal:
 		if (T.bActive && bTouch)
 		{
