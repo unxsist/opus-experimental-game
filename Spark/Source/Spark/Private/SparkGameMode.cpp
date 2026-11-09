@@ -5,11 +5,13 @@
 #include "SparkCharacter.h"
 #include "SparkEnvironment.h"
 #include "SparkFx.h"
+#include "SparkHUD.h"
 #include "SparkLevel.h"
 
 ASparkGameMode::ASparkGameMode()
 {
 	DefaultPawnClass = ASparkCharacter::StaticClass();
+	HUDClass = ASparkHUD::StaticClass();
 }
 
 void ASparkGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)

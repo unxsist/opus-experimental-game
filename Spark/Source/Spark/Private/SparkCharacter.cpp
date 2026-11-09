@@ -19,6 +19,7 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "SparkEvents.h"
 #include "SparkFx.h"
 #include "SparkLevel.h"
 #include "UnrealClient.h"
@@ -218,6 +219,7 @@ void ASparkCharacter::SwitchPolarity()
 	Flash = 1.0f;
 	Trauma = FMath::Max(Trauma, 0.25f);
 	ApplyPolarity(true);
+	FSparkEvents::Send(ESparkEvent::Switch, Polarity == ESparkPolarity::Amber ? 1.0f : 0.0f);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -233,6 +235,7 @@ void ASparkCharacter::DoJump()
 		Move->Velocity.Z = Tune::JumpSpeed;
 		Move->SetMovementMode(MOVE_Falling);
 		Squash = -0.35f;
+		FSparkEvents::Send(ESparkEvent::Jump);
 		if (Fx)
 		{
 			Fx->Burst(Feet, 12, 80.0f, 380.0f, 0.35f, 4.0f, GlowColor * 18.0f, -200.0f, FVector(0, 0, -150.0f));
@@ -246,6 +249,7 @@ void ASparkCharacter::DoJump()
 		WallJumpLock = Tune::WallJumpLock;
 		Facing = -WallSide;
 		Squash = -0.3f;
+		FSparkEvents::Send(ESparkEvent::WallJump, WallSide);
 		if (Fx)
 		{
 			Fx->Burst(GetActorLocation() + FVector(WallSide * 30.0f, 0, 0), 16, 100.0f, 520.0f, 0.4f, 4.0f, GlowColor * 22.0f, -300.0f, FVector(-WallSide * 250.0f, 0, 100.0f));
@@ -281,6 +285,7 @@ void ASparkCharacter::StartDash()
 	}
 	GetCharacterMovement()->SetMovementMode(MOVE_Flying);
 	GetCharacterMovement()->Velocity = DashDir * Tune::DashSpeed;
+	FSparkEvents::Send(ESparkEvent::DashStart, 0.0f, DashDir);
 	if (ASparkFx* Fx = ASparkFx::Get(this))
 	{
 		Fx->Burst(GetActorLocation(), 45, 200.0f, 1100.0f, 0.45f, 6.0f, GlowColor * 30.0f, 0.0f, -DashDir * 500.0f);
@@ -313,6 +318,7 @@ void ASparkCharacter::UpdateDash(float DeltaTime)
 	{
 		bDashing = false;
 		DashCooldown = Tune::DashCooldown;
+		FSparkEvents::Send(ESparkEvent::DashEnd);
 		Move->SetMovementMode(MOVE_Falling);
 		FVector Exit = DashDir * Tune::DashExitSpeed;
 		if (Exit.Z > 0.0f)
@@ -347,6 +353,7 @@ void ASparkCharacter::UpdateWalls(float DeltaTime)
 			if (MoveInput.X * Side > 0.3f && Move->Velocity.Z < -Tune::WallSlideSpeed)
 			{
 				Move->Velocity.Z = -Tune::WallSlideSpeed;
+				FSparkEvents::Send(ESparkEvent::WallSlide, Side);
 				if (ASparkFx* Fx = ASparkFx::Get(this))
 				{
 					Fx->Emit(P + FVector(Side * 30.0f, 0, FMath::FRandRange(-30.0f, 20.0f)), FVector(-Side * FMath::FRandRange(40.0f, 200.0f), 0, FMath::FRandRange(50.0f, 300.0f)),
@@ -363,6 +370,7 @@ void ASparkCharacter::Landed(const FHitResult& Hit)
 	const float Impact = FMath::Clamp(-GetCharacterMovement()->Velocity.Z / 1800.0f, 0.0f, 1.0f);
 	Squash = 0.2f + 0.3f * Impact;
 	Trauma = FMath::Max(Trauma, Impact * 0.3f);
+	FSparkEvents::Send(ESparkEvent::Land, Impact);
 	if (ASparkFx* Fx = ASparkFx::Get(this))
 	{
 		Fx->Burst(GetActorLocation() - FVector(0, 0, 36.0f), 6 + int32(Impact * 26.0f), 80.0f, 300.0f + 500.0f * Impact, 0.4f, 4.0f, GlowColor * 16.0f, -300.0f, FVector(0, 0, 120.0f));
@@ -380,6 +388,7 @@ void ASparkCharacter::Die()
 	}
 	bDead = true;
 	DeadTime = 0.55f;
+	FSparkEvents::Send(ESparkEvent::Die, 0.0f, GetActorLocation());
 	++Deaths;
 	bDashing = false;
 	Trauma = 0.8f;
@@ -403,6 +412,7 @@ void ASparkCharacter::Respawn()
 	Visual->SetVisibility(true, true);
 	bDashAvailable = true;
 	Flash = 1.0f;
+	FSparkEvents::Send(ESparkEvent::Respawn);
 	LastHintCell = FIntPoint(-1, -1);
 	LastProgressX = Checkpoint.X;
 	StuckTime = 0.0f;
@@ -420,12 +430,14 @@ bool ASparkCharacter::RefillDash()
 	}
 	bDashAvailable = true;
 	Flash = 0.6f;
+	FSparkEvents::Send(ESparkEvent::CrystalUsed, 0.0f, GetActorLocation());
 	return true;
 }
 
 void ASparkCharacter::CollectMote()
 {
 	++Motes;
+	FSparkEvents::Send(ESparkEvent::MoteCollected, static_cast<float>(Motes), GetActorLocation());
 	Flash = FMath::Max(Flash, 0.35f);
 }
 
@@ -433,6 +445,7 @@ void ASparkCharacter::SetCheckpoint(const FVector& Location)
 {
 	Checkpoint = Location;
 	Flash = 1.0f;
+	FSparkEvents::Send(ESparkEvent::CheckpointLit, 0.0f, Location);
 }
 
 void ASparkCharacter::Finish()
@@ -443,6 +456,7 @@ void ASparkCharacter::Finish()
 	}
 	bFinished = true;
 	Flash = 1.0f;
+	FSparkEvents::Send(ESparkEvent::Finish);
 	UE_LOG(LogSparkPlayer, Display, TEXT("LogSpark: finished in %.1f s, %d deaths, %d motes"), RunTime, Deaths, Motes);
 }
 
