@@ -2,6 +2,7 @@
 
 #include "Engine/Engine.h"
 #include "Misc/CommandLine.h"
+#include "SparkAudio.h"
 #include "SparkCharacter.h"
 #include "SparkEnvironment.h"
 #include "SparkFx.h"
@@ -24,6 +25,7 @@ void ASparkGameMode::InitGame(const FString& MapName, const FString& Options, FS
 	}
 	UWorld* World = GetWorld();
 	World->SpawnActor<ASparkFx>(ASparkFx::StaticClass(), FTransform::Identity);
+	World->SpawnActor<ASparkAudio>(ASparkAudio::StaticClass(), FTransform::Identity);
 	ASparkLevel* Level = World->SpawnActor<ASparkLevel>(ASparkLevel::StaticClass(), FTransform::Identity);
 	Level->Build();
 	World->SpawnActor<ASparkEnvironment>(ASparkEnvironment::StaticClass(), FTransform::Identity);
