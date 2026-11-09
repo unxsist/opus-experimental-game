@@ -302,6 +302,17 @@ namespace SparkHud
 			{
 				return;
 			}
+			// A level or upright hairline has to sit on whole pixels, or it smears over two rows and dims.
+			FVector2f Shift = FVector2f::ZeroVector;
+			const float Pixels = FMath::Max(FMath::RoundToFloat(Thickness * Scale), 1.0f);
+			if (FMath::Abs(Along.Y) < 1.e-3f)
+			{
+				Shift.Y = (FMath::RoundToFloat(A.Y * Scale - 0.5f * Pixels) + 0.5f * Pixels) / Scale - A.Y;
+			}
+			else if (FMath::Abs(Along.X) < 1.e-3f)
+			{
+				Shift.X = (FMath::RoundToFloat(A.X * Scale - 0.5f * Pixels) + 0.5f * Pixels) / Scale - A.X;
+			}
 			Along /= Len;
 			const FVector2f Side(-Along.Y, Along.X);
 			const float Half = FMath::Max(0.5f * (Thickness - Feather), 0.0f);
@@ -313,8 +324,8 @@ namespace SparkHud
 			for (int32 r = 0; r < 4; ++r)
 			{
 				const bool bCore = r == 1 || r == 2;
-				Vert(A + Side * Offsets[r], bCore ? CA : WithAlpha(CA, 0.0f));
-				Vert(B + Side * Offsets[r], bCore ? CB : WithAlpha(CB, 0.0f));
+				Vert(A + Shift + Side * Offsets[r], bCore ? CA : WithAlpha(CA, 0.0f));
+				Vert(B + Shift + Side * Offsets[r], bCore ? CB : WithAlpha(CB, 0.0f));
 			}
 			for (int32 r = 0; r < 3; ++r)
 			{

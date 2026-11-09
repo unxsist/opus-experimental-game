@@ -997,6 +997,7 @@ namespace SparkDsp
 				FPadVoice& Voice = Pad[v];
 				Voice.SwellPhase = Random.Unipolar();
 				Voice.SwellRate = 1.0f / Random.Range(9.0f, 17.0f);
+				Voice.Beat = Random.Range(0.45f, 1.1f);
 				for (int32_t h = 0; h < PadHarmonics; ++h)
 				{
 					Voice.HarmPhase[h] = Random.Unipolar();
@@ -1010,6 +1011,7 @@ namespace SparkDsp
 			}
 			ControlCountdown = 0;
 			MasterFade = 0.0f;
+			PendingIntro = 0.7f;
 		}
 
 		void SetParams(const FParams& InParams) { Params = InParams; }
@@ -1025,19 +1027,21 @@ namespace SparkDsp
 			case ECue::WallJump:
 			{
 				const bool bWall = Event.Cue == ECue::WallJump;
-				// A small rising chirp, a fifth and its octave; off a wall it starts on the root above.
+				// A small rising chirp: mostly a puff of air with a tone inside it, the fifth rising an
+				// octave (A4 to A5); off a wall it starts on the root above (D5).
 				FSweepSpec Chirp;
-				Chirp.Tone = 0.2f;
-				Chirp.ToneEdge = 0.25f;
-				Chirp.F0 = MidiToHz(bWall ? 74.0f : 69.0f);
+				Chirp.Tone = 0.115f;
+				Chirp.ToneEdge = 0.12f;
+				Chirp.ToneRatio = 0.4f;
+				Chirp.F0 = MidiToHz(bWall ? 74.0f : 69.0f) * 2.5f;
 				Chirp.F1 = Chirp.F0 * 2.0f;
 				Chirp.Time = 0.085f;
 				Chirp.Curve = 0.8f;
-				Chirp.Noise = 0.07f;
-				Chirp.Q = 1.2f;
-				Chirp.Attack = 0.004f;
-				Chirp.Hold = 0.03f;
-				Chirp.Decay = 0.16f;
+				Chirp.Noise = 0.2f;
+				Chirp.Q = 1.3f;
+				Chirp.Attack = 0.005f;
+				Chirp.Hold = 0.025f;
+				Chirp.Decay = 0.14f;
 				Chirp.Send = 0.22f;
 				Chirp.Echo = 0.1f;
 				Play(Chirp);
@@ -1352,11 +1356,11 @@ namespace SparkDsp
 				}
 				// ...and the light runs out.
 				FSweepSpec Fall;
-				Fall.Tone = 0.22f;
-				Fall.ToneEdge = 0.5f;
-				Fall.Fm = 0.05f;
-				Fall.F0 = MidiToHz(RootMidi + 12.0f);
-				Fall.F1 = 62.0f;
+				Fall.Tone = 0.15f;
+				Fall.ToneEdge = 0.2f;
+				Fall.Fm = 0.03f;
+				Fall.F0 = MidiToHz(RootMidi);
+				Fall.F1 = 55.0f;
 				Fall.Time = 0.5f;
 				Fall.Curve = 0.8f;
 				Fall.Attack = 0.004f;
@@ -1381,7 +1385,7 @@ namespace SparkDsp
 			{
 				// Re-forming: a quick rise that lands on an open fifth.
 				FSweepSpec Rise;
-				Rise.Tone = 0.15f;
+				Rise.Tone = 0.1f;
 				Rise.ToneEdge = 0.3f;
 				Rise.F0 = MidiToHz(RootMidi - 12.0f);
 				Rise.F1 = MidiToHz(RootMidi + 12.0f);
@@ -1679,6 +1683,14 @@ namespace SparkDsp
 					}
 				}
 			}
+			if (PendingIntro > 0.0f)
+			{
+				PendingIntro -= Dt;
+				if (PendingIntro <= 0.0f)
+				{
+					PlayIntro();
+				}
+			}
 			if (PendingHome > 0.0f)
 			{
 				PendingHome -= Dt;
@@ -1922,6 +1934,7 @@ namespace SparkDsp
 			float Phase[2][2] = {};
 			float Gain = 0.0f, GainTarget = 0.0f;
 			float SwellPhase = 0.0f, SwellRate = 0.1f, Swell = 1.0f;
+			float Beat = 0.8f;                      // Hz between the two detuned stacks
 			float HarmPhase[PadHarmonics] = {};
 			float HarmRate[PadHarmonics] = {};
 			float Harm[PadHarmonics] = {};
@@ -2087,12 +2100,13 @@ namespace SparkDsp
 						continue;
 					}
 					const float Inc = Voice.Freq[k] / SampleRate;
+					const float Detune = Voice.Beat / (2.0f * Voice.Freq[k]);   // the two stacks beat about once a second
 					const int32_t Harmonics = Voice.Freq[k] * static_cast<float>(PadHarmonics) < 5200.0f ? PadHarmonics : (Voice.Freq[k] * 3.0f < 5200.0f ? 3 : 2);
 					float Stack[2];
 					for (int32_t s = 0; s < 2; ++s)
 					{
 						float& P = Voice.Phase[k][s];
-						P += Inc * (s == 0 ? 0.9976f : 1.0024f);
+						P += Inc * (s == 0 ? 1.0f - Detune : 1.0f + Detune);
 						if (P >= 1.0f)
 						{
 							P -= 1.0f;
@@ -2115,6 +2129,41 @@ namespace SparkDsp
 			Bus.DryR += R;
 			Bus.RevL += 0.8f * L;
 			Bus.RevR += 0.8f * R;
+		}
+
+		/** The title: an open fifth rising out of the dark, and one bell. */
+		void PlayIntro()
+		{
+			FSwellSpec Open;
+			static const float Notes[5] = { -24.0f, -17.0f, -12.0f, -5.0f, 2.0f };
+			Open.Count = 5;
+			for (int32_t i = 0; i < 5; ++i)
+			{
+				Open.Freq[i] = MidiToHz(RootMidi + Notes[i]);
+			}
+			Open.Bus = Bus_Music;
+			Open.Amp = 0.03f;
+			Open.Attack = 1.8f;
+			Open.Hold = 1.2f;
+			Open.Release = 6.0f;
+			Open.Strum = 0.12f;
+			Open.Bright = 0.4f;
+			Open.Send = 0.8f;
+			Play(Open);
+			FBellSpec Bell;
+			Bell.Bus = Bus_Music;
+			Bell.Timbre = Timbre_Glass;
+			Bell.Freq = MidiToHz(RootMidi + 19.0f);
+			Bell.Amp = 0.07f;
+			Bell.Decay = 4.0f;
+			Bell.Pan = 0.15f;
+			Bell.Send = 0.9f;
+			Bell.Echo = 0.35f;
+			Play(Bell, 1.1f);
+			Bell.Freq = MidiToHz(RootMidi + 26.0f);
+			Bell.Amp = 0.04f;
+			Bell.Pan = -0.3f;
+			Play(Bell, 1.75f);
 		}
 
 		void PlayHome()
@@ -2269,6 +2318,7 @@ namespace SparkDsp
 		float NextBell = 4.0f;
 		int32_t BellDegree = 3;
 		float PendingHome = 0.0f;
+		float PendingIntro = 0.0f;
 
 		// Robot
 		FNoise HumNoise, ScrapeNoise, HissNoise;

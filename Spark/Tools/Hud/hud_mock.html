@@ -59,7 +59,9 @@ const P = {
   glowE(x, y, rx, ry, col, a) { g.save(); g.translate(x * Scale, y * Scale); g.scale(1, ry / rx); g.translate(-x * Scale, -y * Scale); P.glow(x, y, rx, col, a); g.restore(); },
   disc(x, y, r, col, a) { g.fillStyle = css(col, a); g.beginPath(); g.arc(x * Scale, y * Scale, r * Scale, 0, 7); g.fill(); },
   ring(x, y, r, th, col, a, a0 = 0, a1 = 1) { if (a <= 0.002 || a1 <= a0) return; g.strokeStyle = css(col, a); g.lineWidth = th * Scale; g.beginPath(); g.arc(x * Scale, y * Scale, r * Scale, -Math.PI / 2 + a0 * 2 * Math.PI, -Math.PI / 2 + a1 * 2 * Math.PI); g.stroke(); },
-  line(x0, y0, x1, y1, th, col, a0, a1, colB) { const lg = g.createLinearGradient(x0 * Scale, y0 * Scale, x1 * Scale, y1 * Scale); lg.addColorStop(0, css(col, a0)); lg.addColorStop(1, css(colB || col, a1)); g.strokeStyle = lg; g.lineWidth = th * Scale; g.beginPath(); g.moveTo(x0 * Scale, y0 * Scale); g.lineTo(x1 * Scale, y1 * Scale); g.stroke(); },
+  line(x0, y0, x1, y1, th, col, a0, a1, colB) { const px = Math.max(Math.round(th * Scale), 1), snap = v => (Math.round(v * Scale - px / 2) + px / 2) / Scale;
+    if (Math.abs(y1 - y0) < 1e-3) y0 = y1 = snap(y0); else if (Math.abs(x1 - x0) < 1e-3) x0 = x1 = snap(x0);
+    const lg = g.createLinearGradient(x0 * Scale, y0 * Scale, x1 * Scale, y1 * Scale); lg.addColorStop(0, css(col, a0)); lg.addColorStop(1, css(colB || col, a1)); g.strokeStyle = lg; g.lineWidth = th * Scale; g.beginPath(); g.moveTo(x0 * Scale, y0 * Scale); g.lineTo(x1 * Scale, y1 * Scale); g.stroke(); },
   // A line that is brightest in the middle and fades to nothing at both ends.
   fadeLine(cx, y, half, th, col, a) { if (half <= 0.2) return; P.line(cx - half, y, cx, y, th, col, 0, a); P.line(cx, y, cx + half, y, th, col, a, 0); },
   diamond(x, y, r, col, a, filled, th = 1.25) { g.beginPath(); g.moveTo(x * Scale, (y - r) * Scale); g.lineTo((x + r) * Scale, y * Scale); g.lineTo(x * Scale, (y + r) * Scale); g.lineTo((x - r) * Scale, y * Scale); g.closePath();
