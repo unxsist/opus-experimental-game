@@ -36,7 +36,7 @@ MATERIALS = {
     "Emissive_Core": ((0.30, 0.90, 1.00), 0.4, 0.0, {"emit": 7.0}),
     "Emissive_Lamp": ((1.00, 0.74, 0.40), 0.4, 0.0, {"emit": 9.0}),
     "Emissive_Line": ((0.35, 0.88, 1.00), 0.4, 0.0, {"emit": 5.0}),
-    "Crystal": ((0.45, 0.88, 1.00), 0.08, 0.0, {"emit": 1.6}),
+    "Crystal": ((0.45, 0.88, 1.00), 0.08, 0.0, {"emit": 0.35}),
     "Moss": ((0.20, 0.33, 0.10), 0.95, 0.0, {}),
     "Leaf_Fern": ((0.15, 0.38, 0.12), 0.55, 0.0, {}),
     "Vine": ((0.22, 0.25, 0.11), 0.70, 0.0, {}),
@@ -782,20 +782,76 @@ def finalize(b, sharp_angle=50.0, origin="keep", weld=0.0, weighted=True):
     me.validate(verbose=False)
     me.update()
     if weighted:
-        md = obj.modifiers.new("WN", "WEIGHTED_NORMAL")
-        md.mode = "FACE_AREA"
-        md.weight = 50
-        md.keep_sharp = True
-        dg = bpy.context.evaluated_depsgraph_get()
-        me2 = bpy.data.meshes.new_from_object(obj.evaluated_get(dg), preserve_all_data_layers=True,
-                                              depsgraph=dg)
-        obj.modifiers.clear()
-        obj.data = me2
-        bpy.data.meshes.remove(me)
-        me2.name = b.name
+        weighted_normals(me)
     if b.col is not None and obj.data.color_attributes:
         obj.data.color_attributes.active_color = obj.data.color_attributes[0]
     return obj
+
+
+def weighted_normals(me):
+    """Custom split normals: every smooth fan around a vertex takes the normals of the faces in it,
+    weighted by the area of the whole flat region each face belongs to. Large flat areas stay
+    perfectly flat however they are triangulated, and chamfers blend between them."""
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.faces.ensure_lookup_table()
+    nf = len(bm.faces)
+    parent = list(range(nf))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for e in bm.edges:
+        if len(e.link_faces) == 2:
+            f0, f1 = e.link_faces
+            if f0.normal.dot(f1.normal) > 0.99995:
+                a, c = find(f0.index), find(f1.index)
+                if a != c:
+                    parent[a] = c
+    area = [0.0] * nf
+    for f in bm.faces:
+        area[find(f.index)] += f.calc_area()
+    normals = [None] * sum(len(f.loops) for f in bm.faces)
+    for v in bm.verts:
+        loops = list(v.link_loops)
+        if not loops:
+            continue
+        # group the faces around v into smooth fans
+        gid = {l.face.index: i for i, l in enumerate(loops)}
+        gp = list(range(len(loops)))
+
+        def gfind(i):
+            while gp[i] != i:
+                gp[i] = gp[gp[i]]
+                i = gp[i]
+            return i
+
+        for e in v.link_edges:
+            if e.smooth and len(e.link_faces) == 2:
+                a, c = gfind(gid[e.link_faces[0].index]), gfind(gid[e.link_faces[1].index])
+                if a != c:
+                    gp[a] = c
+        acc = {}
+        for i, l in enumerate(loops):
+            g = gfind(i)
+            d = acc.setdefault(g, {})
+            r = find(l.face.index)
+            if r not in d:
+                d[r] = l.face.normal * area[r]
+        for i, l in enumerate(loops):
+            n = Vector((0, 0, 0))
+            for vec in acc[gfind(i)].values():
+                n += vec
+            if n.length < 1e-12:
+                n = l.face.normal.copy()
+            n.normalize()
+            normals[l.index] = n
+    bm.free()
+    me.normals_split_custom_set([tuple(n) for n in normals])
+    me.update()
 
 
 def bbox(obj):

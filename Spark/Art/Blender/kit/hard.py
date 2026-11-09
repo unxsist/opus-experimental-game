@@ -88,7 +88,13 @@ def cbox_c(b, center, size, mat, ch=0.01, m=None):
 def lathe(b, profile, origin, axis, mat, seg=16, ref=None, a0=0.0, a1=2 * math.pi):
     """Revolve [(r, h), ...] around `axis` through `origin`. Author profiles from the low end up
     the outside (outward normals); run them downward for inside surfaces."""
-    return b.lathe(profile, mat, segments=seg, m=axis_matrix(origin, axis, ref), a0=a0, a1=a1)
+    faces = b.lathe(profile, mat, segments=seg, m=axis_matrix(origin, axis, ref), a0=a0, a1=a1)
+    # the revolve UVs are true scale on walls; discs and domes get the box projection instead
+    ax = V(axis).normalized()
+    flat = [f for f in faces if abs(f.normal.dot(ax)) > 0.6]
+    if flat:
+        b.uv_box(flat)
+    return faces
 
 
 def lathe_mats(b, parts, origin, axis, seg=16, ref=None):
@@ -272,33 +278,26 @@ def rrect(x0, y0, x1, y1, r, seg=4):
 
 
 # ----------------------------------------------------------------------------------------------
+# face key -> (normal axis, sign, u axis, v axis)
 FACES = {"+x": (0, 1, 1, 2), "-x": (0, -1, 1, 2), "+y": (1, 1, 0, 2), "-y": (1, -1, 0, 2),
          "+z": (2, 1, 0, 1), "-z": (2, -1, 0, 1)}
 
 
-def relief_box(b, mn, mx, mat, rec=None, ch=0.02, wall_mat=None, face_mat=None, skip=()):
-    """Chamfered box whose faces carry rectangular recesses.
-    rec: {"+y": [(u0, u1, v0, v1, depth[, mat]), ...], ...} in absolute coordinates; face axes are
-    +-y: (x, z), +-x: (y, z), +-z: (x, y). Later rects override earlier ones. Negative depth raises.
-    face_mat: {"+z": "Metal_Bare"} overrides the base material per face. skip: faces to omit."""
+def relief_box(b, mn, mx, mat, rec=None, ch=0.015, wall_mat=None, face_mat=None, edge_mat=None, bevel=0.025):
+    """Chamfered box whose faces carry rectangular recesses with bevelled walls.
+    rec: {"+y": [(u0, u1, v0, v1, depth[, mat[, bevel]]), ...], ...} in absolute coordinates; face
+    axes are +-y: (x, z), +-x: (y, z), +-z: (x, y). Later rects override earlier ones; negative
+    depth raises; depth 0 with a material just repaints. Walls slope over min(step, bevel).
+    Keep different rect edges on one face either equal or a few cm apart.
+    face_mat: {"+z": "Metal_Bare"} base material per face. edge_mat: {("+y", "+z"): mat} for the
+    chamfer strip between two faces. wall_mat: recess walls (default: the deeper cell's material)."""
     mn, mx = V(mn), V(mx)
     rec = rec or {}
     face_mat = face_mat or {}
+    edge_mat = edge_mat or {}
     lo = [mn[i] + ch for i in range(3)]
     hi = [mx[i] - ch for i in range(3)]
-    cuts = [set([lo[i], hi[i]]) for i in range(3)]
-    for key, rects in rec.items():
-        _, _, ua, va = FACES[key]
-        for r in rects:
-            for val, ax in ((r[0], ua), (r[1], ua), (r[2], va), (r[3], va)):
-                cuts[ax].add(clamp(val, lo[ax], hi[ax]))
-    cuts = [sorted(c) for c in cuts]
-    for i in range(3):   # drop near-duplicates
-        c = [cuts[i][0]]
-        for v in cuts[i][1:]:
-            if v - c[-1] > 1e-5:
-                c.append(v)
-        cuts[i] = c
+    ext = [(mn[i], mx[i]) for i in range(3)]
     weld = {}
     faces = []
 
@@ -310,7 +309,7 @@ def relief_box(b, mn, mx, mat, rec=None, ch=0.02, wall_mat=None, face_mat=None, 
             weld[key] = v
         return v
 
-    def quad(pts, want, m):
+    def poly(pts, want, m):
         vs = []
         for p in pts:
             v = vert(p)
@@ -326,18 +325,40 @@ def relief_box(b, mn, mx, mat, rec=None, ch=0.02, wall_mat=None, face_mat=None, 
         except ValueError:
             pass
 
+    def dedupe(vals):
+        vals = sorted(vals)
+        out = [vals[0]]
+        for v in vals[1:]:
+            if v - out[-1] > 1e-5:
+                out.append(v)
+        return out
+
+    face_cuts = {}
+    eps = 1e-6
     for key, (a, s, ua, va) in FACES.items():
-        if key in skip:
-            continue
-        base = mx[a] if s > 0 else mn[a]
-        us, vs_ = cuts[ua], cuts[va]
+        rects = rec.get(key, ())
+        m_ = 0.012   # recesses never touch the box chamfer
+        cu = {lo[ua], hi[ua]}
+        cv = {lo[va], hi[va]}
+        rr = []
+        for r in rects:
+            mm = m_ if abs(r[4]) > 1e-9 else 0.0     # repaint-only rects may run to the edge
+            u0, u1 = clamp(r[0], lo[ua] + mm, hi[ua] - mm), clamp(r[1], lo[ua] + mm, hi[ua] - mm)
+            v0, v1 = clamp(r[2], lo[va] + mm, hi[va] - mm), clamp(r[3], lo[va] + mm, hi[va] - mm)
+            cu.update((u0, u1))
+            cv.update((v0, v1))
+            rr.append((u0, u1, v0, v1) + tuple(r[4:]))
+        us, vs_ = dedupe(cu), dedupe(cv)
+        face_cuts[key] = (us, vs_)
         nu, nv = len(us) - 1, len(vs_) - 1
         fm = face_mat.get(key, mat)
+        base = mx[a] if s > 0 else mn[a]
         nrm = V((0, 0, 0))
         nrm[a] = s
         depth = [[0.0] * nv for _ in range(nu)]
         cmat = [[fm] * nv for _ in range(nu)]
-        for r in rec.get(key, ()):
+        cbev = [[bevel] * nv for _ in range(nu)]
+        for r in rr:
             for i in range(nu):
                 uc = (us[i] + us[i + 1]) / 2
                 if not (r[0] < uc < r[1]):
@@ -348,6 +369,8 @@ def relief_box(b, mn, mx, mat, rec=None, ch=0.02, wall_mat=None, face_mat=None, 
                         depth[i][j] = r[4]
                         if len(r) > 5 and r[5]:
                             cmat[i][j] = r[5]
+                        if len(r) > 6 and r[6] is not None:
+                            cbev[i][j] = r[6]
 
         def P(u, v, d):
             p = [0.0, 0.0, 0.0]
@@ -361,33 +384,65 @@ def relief_box(b, mn, mx, mat, rec=None, ch=0.02, wall_mat=None, face_mat=None, 
                 return 0.0
             return depth[i][j]
 
-        wm = wall_mat or fm
+        def inset(i, j, di, dj):
+            """Bevel inset of cell (i, j) on the side toward (di, dj); 0 when no descending wall."""
+            d, dn = depth[i][j], D(i + di, j + dj)
+            if dn < d - eps:
+                size = (us[i + 1] - us[i]) if di else (vs_[j + 1] - vs_[j])
+                return min(d - dn, cbev[i][j], 0.45 * size)
+            return 0.0
+
+        def dirv(du, dv):
+            w = V((0, 0, 0))
+            w[ua] = du
+            w[va] = dv
+            return w
+
         for i in range(nu):
             for j in range(nv):
                 d = depth[i][j]
-                quad([P(us[i], vs_[j], d), P(us[i + 1], vs_[j], d), P(us[i + 1], vs_[j + 1], d),
-                      P(us[i], vs_[j + 1], d)], nrm, cmat[i][j])
-                # walls toward +u and +v neighbours (and the outer boundary on the low sides)
-                for (di, dj, e0, e1) in ((1, 0, (us[i + 1], vs_[j]), (us[i + 1], vs_[j + 1])),
-                                         (0, 1, (us[i], vs_[j + 1]), (us[i + 1], vs_[j + 1])),
-                                         (-1, 0, (us[i], vs_[j]), (us[i], vs_[j + 1])),
-                                         (0, -1, (us[i], vs_[j]), (us[i + 1], vs_[j]))):
-                    ni, nj = i + di, j + dj
-                    inside = 0 <= ni < nu and 0 <= nj < nv
-                    if inside and (di < 0 or dj < 0):
+                sW, sE, sS, sN = inset(i, j, -1, 0), inset(i, j, 1, 0), inset(i, j, 0, -1), inset(i, j, 0, 1)
+                u0, u1, v0, v1 = us[i], us[i + 1], vs_[j], vs_[j + 1]
+                f00, f10, f11, f01 = (u0 + sW, v0 + sS), (u1 - sE, v0 + sS), (u1 - sE, v1 - sN), (u0 + sW, v1 - sN)
+                poly([P(*f00, d), P(*f10, d), P(*f11, d), P(*f01, d)], nrm, cmat[i][j])
+                wm = wall_mat or cmat[i][j]
+                # walls: (di, dj, inset, top edge a, top edge b, floor a, floor b)
+                for (di, dj, sI, ta, tb, fa, fb) in ((-1, 0, sW, (u0, v0), (u0, v1), f00, f01),
+                                                     (1, 0, sE, (u1, v0), (u1, v1), f10, f11),
+                                                     (0, -1, sS, (u0, v0), (u1, v0), f00, f10),
+                                                     (0, 1, sN, (u0, v1), (u1, v1), f01, f11)):
+                    dn = D(i + di, j + dj)
+                    if not dn < d - eps:
                         continue
-                    d2 = D(ni, nj)
-                    if abs(d2 - d) < 1e-6:
-                        continue
-                    want = V((0, 0, 0))
-                    # wall faces from the shallower cell toward the deeper one
-                    sgn = 1 if d > d2 else -1   # d deeper: wall belongs to neighbour side, faces back to us
-                    want[ua] = -di * sgn
-                    want[va] = -dj * sgn
-                    quad([P(e0[0], e0[1], d), P(e1[0], e1[1], d), P(e1[0], e1[1], d2), P(e0[0], e0[1], d2)],
-                         want, wm)
-    # chamfer strips and corners
-    ext = [(mn[i], mx[i]) for i in range(3)]
+                    want = dirv(-di, -dj) + nrm * 0.5
+                    poly([P(*ta, dn), P(*tb, dn), P(*fb, d), P(*fa, d)], want, wm)
+                    # end caps where the wall stops against a recess that carries on past it
+                    for (end_top, end_floor, pi, pj) in ((ta, fa, -abs(dj), -abs(di)), (tb, fb, abs(dj), abs(di))):
+                        ni, nj = i + pi, j + pj
+                        perp_inset = inset(i, j, pi, pj)
+                        if perp_inset > 0:
+                            continue      # mitred with the wall on that side
+                        dp = D(ni, nj)
+                        if 0 <= ni < nu and 0 <= nj < nv and abs(dp - d) < eps and \
+                                D(ni + di, nj + dj) < dp - eps and abs(D(ni + di, nj + dj) - dn) < eps:
+                            continue      # the neighbour continues the same wall
+                        if dp < d - eps:
+                            continue
+                        poly([P(*end_top, dn), P(*end_floor, d), P(*end_top, d)], dirv(pi, pj), wm)
+
+    # chamfer strips (zippered between the two faces' own subdivisions) and corners
+    def boundary(key, c_axis, other_axis, other_side):
+        a, s, ua, va = FACES[key]
+        vals = face_cuts[key][0] if ua == c_axis else face_cuts[key][1]
+        pts = []
+        for cval in vals:
+            p = [0.0, 0.0, 0.0]
+            p[a] = ext[a][1 if s > 0 else 0]
+            p[other_axis] = hi[other_axis] if other_side else lo[other_axis]
+            p[c_axis] = cval
+            pts.append(p)
+        return pts
+
     for a in range(3):
         for bx in range(a + 1, 3):
             cx = 3 - a - bx
@@ -395,36 +450,35 @@ def relief_box(b, mn, mx, mat, rec=None, ch=0.02, wall_mat=None, face_mat=None, 
                 for sb in (0, 1):
                     ka = ("+" if sa else "-") + "xyz"[a]
                     kb = ("+" if sb else "-") + "xyz"[bx]
-                    if ka in skip or kb in skip:
-                        continue
                     want = V((0, 0, 0))
                     want[a] = 1 if sa else -1
                     want[bx] = 1 if sb else -1
-                    cs = cuts[cx]
-                    for k in range(len(cs) - 1):
-                        pts = []
-                        for (onA, cval) in ((True, cs[k]), (True, cs[k + 1]), (False, cs[k + 1]), (False, cs[k])):
-                            p = [0.0, 0.0, 0.0]
-                            p[cx] = cval
-                            if onA:
-                                p[a] = ext[a][sa]
-                                p[bx] = hi[bx] if sb else lo[bx]
-                            else:
-                                p[a] = hi[a] if sa else lo[a]
-                                p[bx] = ext[bx][sb]
-                            pts.append(p)
-                        quad(pts, want, face_mat.get(ka, mat))
-    if not skip:
-        for sx in (0, 1):
-            for sy in (0, 1):
-                for sz in (0, 1):
-                    sg = (sx, sy, sz)
-                    pts = []
-                    for a in range(3):
-                        p = [hi[i] if sg[i] else lo[i] for i in range(3)]
-                        p[a] = ext[a][sg[a]]
-                        pts.append(p)
-                    quad(pts, V([1 if q else -1 for q in sg]), mat)
+                    em = edge_mat.get((ka, kb), edge_mat.get((kb, ka), face_mat.get(ka, mat)))
+                    LA = boundary(ka, cx, bx, sb)
+                    LB = boundary(kb, cx, a, sa)
+                    i = j = 0
+                    while i < len(LA) - 1 or j < len(LB) - 1:
+                        can_a, can_b = i < len(LA) - 1, j < len(LB) - 1
+                        if can_a and can_b and abs(LA[i + 1][cx] - LB[j + 1][cx]) < 1e-5:
+                            poly([LA[i], LA[i + 1], LB[j + 1], LB[j]], want, em)
+                            i += 1
+                            j += 1
+                        elif can_a and (not can_b or LA[i + 1][cx] < LB[j + 1][cx]):
+                            poly([LA[i], LA[i + 1], LB[j]], want, em)
+                            i += 1
+                        else:
+                            poly([LA[i], LB[j + 1], LB[j]], want, em)
+                            j += 1
+    for sx in (0, 1):
+        for sy in (0, 1):
+            for sz in (0, 1):
+                sg = (sx, sy, sz)
+                pts = []
+                for a in range(3):
+                    p = [hi[i] if sg[i] else lo[i] for i in range(3)]
+                    p[a] = ext[a][sg[a]]
+                    pts.append(p)
+                poly(pts, V([1 if q else -1 for q in sg]), mat)
     for f in faces:
         f.normal_update()
     b.uv_box(faces)
@@ -479,7 +533,9 @@ def arc_solid(b, profile, origin, axis, a0, a1, mat, seg=12, ref=None):
 
 def grating(b, x0, x1, y0, y1, z_top, depth, mat="Metal_Bare", pitch=0.05, bar=0.008, cross=0.15,
             along="y"):
-    """Bar grating: bearing bars every `pitch`, flat cross bars every `cross` just below the top."""
+    """Bar grating: bearing bars every `pitch`, flat cross bars every `cross` just below the top.
+    Cross bars stop inside the outer bearing bars so no end faces coincide."""
+    e = bar * 0.3
     if along == "y":
         n = max(1, int(round((x1 - x0) / pitch)))
         for i in range(n + 1):
@@ -487,8 +543,8 @@ def grating(b, x0, x1, y0, y1, z_top, depth, mat="Metal_Bare", pitch=0.05, bar=0
             b.box((x - bar / 2, y0, z_top - depth), (x + bar / 2, y1, z_top), mat, uv="box")
         m = max(1, int(round((y1 - y0) / cross)))
         for j in range(m + 1):
-            y = lerp(y0 + bar, y1 - bar, j / m)
-            b.box((x0, y - bar * 0.8, z_top - depth * 0.55), (x1, y + bar * 0.8, z_top - 0.004), mat, uv="box")
+            y = lerp(y0 + bar * 2, y1 - bar * 2, j / m)
+            b.box((x0 + e, y - bar * 0.8, z_top - depth * 0.55), (x1 - e, y + bar * 0.8, z_top - 0.004), mat, uv="box")
     else:
         n = max(1, int(round((y1 - y0) / pitch)))
         for i in range(n + 1):
@@ -496,8 +552,8 @@ def grating(b, x0, x1, y0, y1, z_top, depth, mat="Metal_Bare", pitch=0.05, bar=0
             b.box((x0, y - bar / 2, z_top - depth), (x1, y + bar / 2, z_top), mat, uv="box")
         m = max(1, int(round((x1 - x0) / cross)))
         for j in range(m + 1):
-            x = lerp(x0 + bar, x1 - bar, j / m)
-            b.box((x - bar * 0.8, y0, z_top - depth * 0.55), (x + bar * 0.8, y1, z_top - 0.004), mat, uv="box")
+            x = lerp(x0 + bar * 2, x1 - bar * 2, j / m)
+            b.box((x - bar * 0.8, y0 + e, z_top - depth * 0.55), (x + bar * 0.8, y1 - e, z_top - 0.004), mat, uv="box")
 
 
 def transform_new(b, fn, mark):
@@ -523,3 +579,19 @@ def round_poly(poly, r, seg=4):
             q = a * (1 - t) ** 2 + p1 * (2 * t * (1 - t)) + c * t * t
             out.append((q.x, q.y))
     return out
+
+
+def handwheel(b, base, axis, R=0.09, stem=0.07, mat="Metal_Bare", spokes=5, ref=None, rim=None, stem_mat=None):
+    """Valve handwheel on a stem standing off `base` along `axis`."""
+    m = axis_matrix(base, axis, ref)
+    rr = rim or R * 0.12
+    lathe(b, [(0, -0.01), (R * 0.2, -0.01), (R * 0.2, stem * 0.55), (R * 0.14, stem * 0.62), (R * 0.14, stem - rr),
+              (R * 0.3, stem - rr * 0.6), (R * 0.3, stem + rr * 0.9), (R * 0.2, stem + rr * 1.5), (0, stem + rr * 1.5)],
+          base, axis, stem_mat or mat, 14, ref)
+    n = 28
+    pts = [m @ V((R * math.cos(2 * math.pi * k / n), R * math.sin(2 * math.pi * k / n), stem)) for k in range(n)]
+    b.tube(pts + [pts[0]], rr, mat, sides=10, caps=False)
+    for k in range(spokes):
+        a = 2 * math.pi * (k + 0.5) / spokes
+        b.tube([m @ V((R * 0.2 * math.cos(a), R * 0.2 * math.sin(a), stem + rr * 0.2)),
+                m @ V((R * math.cos(a), R * math.sin(a), stem))], rr * 0.72, mat, sides=8)

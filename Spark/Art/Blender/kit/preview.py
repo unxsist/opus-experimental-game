@@ -153,6 +153,29 @@ def _render(path):
     print("[preview] wrote", path)
 
 
+def _wire_vertex_color(objs):
+    """Preview only: multiply the grey vertex shade of foliage into its base color."""
+    for o in objs:
+        if not o.data.color_attributes:
+            continue
+        for mat in o.data.materials:
+            if mat is None or mat.get("_pv_vc"):
+                continue
+            mat["_pv_vc"] = 1
+            nt = mat.node_tree
+            bsdf = nt.nodes.get("Principled BSDF")
+            base = tuple(bsdf.inputs["Base Color"].default_value)
+            vc = nt.nodes.new("ShaderNodeVertexColor")
+            vc.layer_name = o.data.color_attributes[0].name
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type = "RGBA"
+            mix.blend_type = "MULTIPLY"
+            mix.inputs[0].default_value = 1.0
+            mix.inputs[6].default_value = base
+            nt.links.new(vc.outputs["Color"], mix.inputs[7])
+            nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+
+
 def shots(objs, args, name, color="cyan", lit_az=72.0, lit_el=7.0, day_az=52.0, day_el=18.0, lens=50.0,
           light_pos=None, light_power=1.0, ground=True, margin=0.84, lit=True, day=True, key=True,
           backdrop=True, exposure=0.0):
@@ -163,6 +186,7 @@ def shots(objs, args, name, color="cyan", lit_az=72.0, lit_el=7.0, day_az=52.0, 
     if not isinstance(objs, (list, tuple)):
         objs = [objs]
     sc = _scene(args)
+    _wire_vertex_color(objs)
     keep = {o.name for o in objs}
     for o in sc.objects:
         o.hide_render = o.name not in keep

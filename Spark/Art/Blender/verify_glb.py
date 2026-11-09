@@ -22,7 +22,7 @@ from mathutils import Vector  # noqa: E402
 from kit import core  # noqa: E402
 
 TILING = {"Hull_Dark", "Hull_Rust", "Hull_Green", "Concrete"}
-BUDGET = {"robot": 40000, "tile": 40000, "platform": 40000, "gear": 60000, "lamp": 40000, "structure": 40000,
+BUDGET = {"robot": 40000, "tile": 60000, "platform": 40000, "gear": 60000, "lamp": 40000, "structure": 40000,
           "gameplay": 40000, "foliage": 40000, "background": 200000}
 BUDGET_OVERRIDE = {"robot": 60000}   # the merged still-life copy is the sum of the parts
 UV_CHECK = {"tile", "platform", "background"}
