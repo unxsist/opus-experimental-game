@@ -398,8 +398,9 @@ void AStormPawn::UpdateCamera(float DeltaTime)
 	const FVector Target = GetActorLocation() + FVector(0.0f, 0.0f, GetFunnelHeight() * 0.3f);
 	const FVector Back = -FRotator(0.0f, GetControlRotation().Yaw, 0.0f).Vector();
 	const FVector CamGuess = GetActorLocation() + Back * CameraArm->TargetArmLength + FVector(0.0f, 0.0f, 600.0f + CameraArm->TargetArmLength * 0.025f + CameraLift);
-	const float Obstacle = ObstructionHeight(Target, CamGuess);
-	const float WantLift = FMath::Max(0.0f, Obstacle + 500.0f - (600.0f + CameraArm->TargetArmLength * 0.025f));
+	const FVector CamNow = Camera->GetComponentLocation();
+	const float Obstacle = FMath::Max(ObstructionHeight(Target, CamGuess), ObstructionHeight(Target, CamNow));
+	const float WantLift = FMath::Max(0.0f, Obstacle + 700.0f - (600.0f + CameraArm->TargetArmLength * 0.025f));
 	CameraLift = FMath::FInterpTo(CameraLift, WantLift, DeltaTime, WantLift > CameraLift ? 3.0f : 0.6f);
 	// During the opening shot the camera starts high above the fields, looking down at the storm.
 	const float CameraHeight = 600.0f + CameraArm->TargetArmLength * 0.025f + CameraLift + Intro * 8500.0f;
@@ -418,13 +419,24 @@ float AStormPawn::ObstructionHeight(const FVector& From, const FVector& To) cons
 	FCollisionQueryParams Params(SCENE_QUERY_STAT(StormCamera), false, this);
 	GetWorld()->SweepMultiByObjectType(Hits, To, From, FQuat::Identity, Objects, FCollisionShape::MakeSphere(150.0f), Params);
 	float Top = -TNumericLimits<float>::Max();
-	for (const FHitResult& Hit : Hits)
+	auto Consider = [&Top](const AActor* Actor)
 	{
-		const AStormProp* Prop = Cast<AStormProp>(Hit.GetActor());
+		const AStormProp* Prop = Cast<AStormProp>(Actor);
 		if (Prop && !Prop->IsAwake() && Prop->MassKg > 200.0f)
 		{
 			Top = FMath::Max(Top, Prop->GetComponentsBoundingBox().Max.Z);
 		}
+	};
+	for (const FHitResult& Hit : Hits)
+	{
+		Consider(Hit.GetActor());
+	}
+	// Anything big right next to the camera counts too, not only what's on the line of sight.
+	TArray<FOverlapResult> Near;
+	GetWorld()->OverlapMultiByObjectType(Near, To, FQuat::Identity, Objects, FCollisionShape::MakeSphere(700.0f), Params);
+	for (const FOverlapResult& O : Near)
+	{
+		Consider(O.GetActor());
 	}
 	return Top == -TNumericLimits<float>::Max() ? 0.0f : Top - GetActorLocation().Z;
 }
