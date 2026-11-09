@@ -38,6 +38,8 @@ private:
 	void Scatter(FName Kind, int32 Count, const FBox2D& Area, float MinYaw = 0.0f, float MaxYaw = 360.0f);
 	void Row(FName Kind, const FVector& Start, const FVector& Step, int32 Count, float Yaw, float Jitter = 0.0f);
 	void TulipField(const FVector& Center, const FVector2D& Size, int32 Palette);
+	UMaterialInterface* PetalMaterial(const FLinearColor& Color);
+	TMap<uint32, UMaterialInterface*> PetalMaterials;
 
 	FVector ParcelCenter(int32 X, int32 Y) const;
 	FBox2D ParcelBox(int32 X, int32 Y, float Inset) const;

@@ -4,6 +4,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "PropCatalog.h"
 #include "StormFodderField.h"
 #include "StormProp.h"
@@ -82,6 +83,22 @@ void ABollenstreek::Row(FName Kind, const FVector& Start, const FVector& Step, i
 	}
 }
 
+UMaterialInterface* ABollenstreek::PetalMaterial(const FLinearColor& Color)
+{
+	const uint32 Key = Color.ToFColor(false).ToPackedARGB();
+	if (UMaterialInterface** Found = PetalMaterials.Find(Key))
+	{
+		return *Found;
+	}
+	UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(PropCatalog::LoadMaterial(TEXT("MI_Ground_Soil")), this);
+	// Soil carpeted with petals: mostly the flower color, some earth showing through.
+	Mid->SetVectorParameterValue(TEXT("Tint"), FLinearColor(0.35f, 0.3f, 0.28f) + Color * 2.6f);
+	Mid->SetScalarParameterValue(TEXT("MacroStrength"), 0.45f);
+	PetalMaterials.Add(Key, Mid);
+	Materials.Add(Mid);
+	return Mid;
+}
+
 void ABollenstreek::TulipField(const FVector& Center, const FVector2D& Size, int32 Palette)
 {
 	static const FLinearColor Red(0.55f, 0.012f, 0.01f), Yellow(0.85f, 0.55f, 0.01f), Pink(0.8f, 0.12f, 0.3f),
@@ -126,6 +143,17 @@ void ABollenstreek::TulipField(const FVector& Center, const FVector2D& Size, int
 	{
 		Field->PlantRows(Variants, nullptr, FVector::OneVector, 0.0f,
 			Size, 28.0f, 26.0f, Palettes[Palette % Palettes.Num()], 12, 5.0f, 1.1f, 1.4f, Random.RandHelper(1 << 30));
+	}
+
+	// Petal-strewn bands under each stripe, so the fields read as ribbons of color from the air.
+	const TArray<FLinearColor>& Colors = Palettes[Palette % Palettes.Num()];
+	const float StripeWidth = 12 * 28.0f;
+	const int32 Stripes = FMath::CeilToInt(Size.Y / StripeWidth);
+	for (int32 i = 0; i < Stripes; ++i)
+	{
+		const float Y0 = -Size.Y * 0.5f + i * StripeWidth;
+		const float W = FMath::Min(StripeWidth, Size.Y * 0.5f - Y0);
+		Slab(Center + FVector(0.0f, Y0 + W * 0.5f, 0.6f), FVector(Size.X, W, 1.0f), PetalMaterial(Colors[i % Colors.Num()]), false);
 	}
 }
 
