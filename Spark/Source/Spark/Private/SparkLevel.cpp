@@ -205,7 +205,7 @@ void ASparkLevel::BuildHull()
 			if (!IsHull(X, Y + 1) && Cell(X, Y + 1) != 'A' && Cell(X, Y + 1) != 'B')
 			{
 				// Walkable top: a lip that catches the light.
-				AddMesh(Cube, FTransform(FQuat::Identity, FVector(C.X, Spark::FrontY + 6.0f, C.Z + 46.0f), FVector(1.0f, 0.14f, 0.08f)), Bare, false, false);
+				AddMesh(Cube, FTransform(FQuat::Identity, FVector(C.X, Spark::FrontY + 6.0f, C.Z + 46.0f), FVector(1.0f, 0.1f, 0.05f)), Bare, false, false);
 			}
 		}
 	}
@@ -332,7 +332,7 @@ void ASparkLevel::BuildThings()
 			case 'o':
 			{
 				T.Type = ESparkThing::Mote;
-				T.Mid = MakeMid(Glow, FLinearColor(1.0f, 0.9f, 0.6f), 40.0f);
+				T.Mid = MakeMid(Glow, FLinearColor(1.0f, 0.85f, 0.5f), 14.0f);
 				T.Mesh = AddMesh(Sphere, FTransform(FQuat::Identity, C, FVector(0.2f)), T.Mid, false, false);
 				T.Bounds = FBox::BuildAABB(C, FVector(38.0f, 200.0f, 38.0f));
 				++MoteCount;
@@ -397,37 +397,39 @@ void ASparkLevel::BuildBackdrop()
 	const float LevelW = Width * Spark::Cell;
 	const float LevelH = Height * Spark::Cell;
 
-	// The wall right behind the path: panels at slightly different depths, with gaps into the deep.
+	// The wall behind the path, set well back so the walkways stand free of it:
+	// big panels at different depths, with tall openings into the deep.
+	const float WallY = -900.0f;
+	UMaterialInterface* WallMat = Spark::Material(TEXT("MI_Wall"));
 	UInstancedStaticMeshComponent* Wall = NewObject<UInstancedStaticMeshComponent>(this);
 	Wall->SetStaticMesh(Cube);
-	Wall->SetMaterial(0, Hull[0]);
+	Wall->SetMaterial(0, WallMat ? WallMat : Hull[0]);
 	Wall->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Wall->SetMobility(EComponentMobility::Movable);
 	Wall->SetupAttachment(GetRootComponent());
 	Wall->RegisterComponent();
 	TArray<FTransform> WallXf;
-	for (float X = -1600.0f; X < LevelW + 1600.0f; X += 200.0f)
+	for (float X = -2400.0f; X < LevelW + 2400.0f; X += 400.0f)
 	{
-		// Openings a few panels wide, every so often.
-		const bool bOpening = FMath::Fmod(FMath::Abs(X) / 200.0f + 3.0f, 17.0f) < 4.0f;
-		for (float Z = -400.0f; Z < LevelH + 1200.0f; Z += 200.0f)
+		const bool bOpening = FMath::Fmod(FMath::Abs(X) / 400.0f + 2.0f, 9.0f) < 3.0f;
+		for (float Z = -800.0f; Z < LevelH + 1600.0f; Z += 400.0f)
 		{
-			if (bOpening && Z > 500.0f && Z < LevelH)
+			if (bOpening && Z > 300.0f && Z < LevelH - 200.0f)
 			{
 				continue;
 			}
-			const float Push = Random.FRandRange(0.0f, 1.0f) < 0.25f ? Random.FRandRange(10.0f, 45.0f) : 0.0f;
-			WallXf.Add(FTransform(FQuat::Identity, FVector(X + 100.0f, Spark::BackY - 30.0f + Push, Z + 100.0f), FVector(1.96f, 0.6f, 1.96f)));
+			const float Push = Random.FRand() < 0.35f ? Random.FRandRange(30.0f, 160.0f) : 0.0f;
+			WallXf.Add(FTransform(FQuat::Identity, FVector(X + 200.0f, WallY - 60.0f + Push, Z + 200.0f), FVector(3.94f, 1.2f, 3.94f)));
 		}
 	}
 	Wall->AddInstances(WallXf, false, true);
 
-	// Pipes running along the wall.
-	for (int32 i = 0; i < 7; ++i)
+	// Pipes between the wall and the walkways.
+	for (int32 i = 0; i < 5; ++i)
 	{
-		const float Z = 300.0f + i * (LevelH / 7.0f) + Random.FRandRange(-60.0f, 60.0f);
-		const float R = Random.FRandRange(0.18f, 0.5f);
-		AddMesh(Cylinder, FTransform(FRotator(90.0f, 0.0f, 0.0f), FVector(LevelW * 0.5f, Spark::BackY + 40.0f + R * 50.0f, Z), FVector(R, R, (LevelW + 3000.0f) / 100.0f)), i % 2 ? Brass : Hull[1], false);
+		const float Z = 250.0f + i * (LevelH / 5.0f) + Random.FRandRange(-80.0f, 80.0f);
+		const float R = Random.FRandRange(0.25f, 0.7f);
+		AddMesh(Cylinder, FTransform(FRotator(90.0f, 0.0f, 0.0f), FVector(LevelW * 0.5f, WallY + 90.0f + i * 70.0f, Z), FVector(R, R, (LevelW + 5000.0f) / 100.0f)), i % 2 ? Brass : Hull[1], false);
 	}
 
 	// Lamps that wake when the light comes near.
@@ -440,7 +442,7 @@ void ASparkLevel::BuildBackdrop()
 		{
 			--Top;
 		}
-		const FVector Loc(X, Spark::BackY + 60.0f, (Top + 1) * Spark::Cell + Random.FRandRange(280.0f, 520.0f));
+		const FVector Loc(X, -900.0f + 150.0f, (Top + 1) * Spark::Cell + Random.FRandRange(260.0f, 520.0f));
 		UMaterialInstanceDynamic* Mid = Glow ? UMaterialInstanceDynamic::Create(Glow, this) : nullptr;
 		if (Mid)
 		{
@@ -463,7 +465,7 @@ void ASparkLevel::BuildBackdrop()
 	// The deep: pillars, slow giant gears and far lights, fading into fog.
 	for (float X = -3000.0f; X < LevelW + 3000.0f; X += Random.FRandRange(700.0f, 1500.0f))
 	{
-		const float Y = Random.FRandRange(-5200.0f, -1100.0f);
+		const float Y = Random.FRandRange(-6000.0f, -1700.0f);
 		const float W = Random.FRandRange(1.5f, 4.5f);
 		AddMesh(Cube, FTransform(FQuat::Identity, FVector(X, Y, LevelH * 0.5f), FVector(W, W, (LevelH + 6000.0f) / 100.0f)), Hull[Random.RandRange(0, 2)], false);
 		if (Random.FRand() < 0.6f)

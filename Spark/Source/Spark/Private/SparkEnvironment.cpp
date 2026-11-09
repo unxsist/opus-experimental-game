@@ -38,7 +38,7 @@ void ASparkEnvironment::BeginPlay()
 	{
 		F->SetFogDensity(0.035f);
 		F->SetFogHeightFalloff(0.02f);
-		F->SetFogInscatteringColor(FLinearColor(0.05f, 0.09f, 0.16f));
+		F->SetFogInscatteringColor(FLinearColor(0.02f, 0.035f, 0.065f));
 		F->SetVolumetricFog(true);
 		F->SetVolumetricFogScatteringDistribution(0.5f);
 		F->SetVolumetricFogExtinctionScale(1.4f);

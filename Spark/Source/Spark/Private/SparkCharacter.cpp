@@ -537,7 +537,7 @@ void ASparkCharacter::UpdateVisual(float DeltaTime)
 	FillLight->SetIntensity(Tune::FillCandelas * (1.0f + Flash));
 	if (GlowMid)
 	{
-		GlowMid->SetScalarParameterValue(TEXT("Intensity"), (bDashAvailable ? 45.0f : 12.0f) * Pulse);
+		GlowMid->SetScalarParameterValue(TEXT("Intensity"), (bDashAvailable ? 7.0f : 1.8f) * Pulse);
 	}
 }
 
