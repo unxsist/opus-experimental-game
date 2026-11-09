@@ -47,6 +47,13 @@ protected:
 private:
 	void BuildVisual();
 	UStaticMeshComponent* AddPart(const TCHAR* KitName, const TCHAR* Fallback, const FVector& Location, const FVector& Scale, UMaterialInterface* Material);
+	bool bKitRobot = false;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> FinL;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> FinR;
 	void ApplyPolarity(bool bBurst);
 	void DoJump();
 	void StartDash();

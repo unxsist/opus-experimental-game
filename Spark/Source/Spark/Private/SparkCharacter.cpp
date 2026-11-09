@@ -115,7 +115,15 @@ UStaticMeshComponent* ASparkCharacter::AddPart(const TCHAR* KitName, const TCHAR
 	}
 	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
 	C->SetStaticMesh(PartMesh);
-	if (Material && !bKit)
+	if (bKit)
+	{
+		// The glowing parts follow the robot's color.
+		if (GlowMid && C->GetMaterialSlotNames().Contains(FName("Emissive_Core")))
+		{
+			C->SetMaterialByName(FName("Emissive_Core"), GlowMid);
+		}
+	}
+	else if (Material)
 	{
 		C->SetMaterial(0, Material);
 	}
@@ -123,8 +131,8 @@ UStaticMeshComponent* ASparkCharacter::AddPart(const TCHAR* KitName, const TCHAR
 	C->SetCastShadow(false);
 	C->SetupAttachment(Visual);
 	C->RegisterComponent();
-	C->SetRelativeLocation(bKit ? FVector::ZeroVector : Location);
-	C->SetRelativeScale3D(bKit ? FVector::OneVector : Scale);
+	C->SetRelativeLocation(Location);
+	C->SetRelativeScale3D(Scale);
 	return C;
 }
 
@@ -135,11 +143,22 @@ void ASparkCharacter::BuildVisual()
 	{
 		GlowMid = UMaterialInstanceDynamic::Create(Glow, this);
 	}
+	bKitRobot = Spark::KitMesh(TEXT("robot_body")) != nullptr;
+	if (bKitRobot)
+	{
+		// The modeled robot: every part shares the core center as origin; pivots from the kit manifest (cm).
+		const FVector One = FVector::OneVector;
+		Body = AddPart(TEXT("robot_body"), TEXT("Sphere"), FVector::ZeroVector, One, nullptr);
+		Core = AddPart(TEXT("robot_core"), TEXT("Sphere"), FVector::ZeroVector, One, nullptr);
+		Ring = AddPart(TEXT("robot_ring"), TEXT("Cylinder"), FVector(-9.02f, 0.0f, -27.77f), One, nullptr);
+		FinL = AddPart(TEXT("robot_fin_l"), TEXT("Cube"), FVector(-18.07f, 10.55f, 10.43f), One, nullptr);
+		FinR = AddPart(TEXT("robot_fin_r"), TEXT("Cube"), FVector(-18.07f, -10.55f, 10.43f), One, nullptr);
+		return;
+	}
 	Body = AddPart(nullptr, TEXT("Sphere"), FVector(0, 0, 0), FVector(0.62f, 0.52f, 0.6f), Shell);
 	Core = AddPart(nullptr, TEXT("Sphere"), FVector(4.0f, 17.0f, -2.0f), FVector(0.3f), GlowMid);
 	Eye = AddPart(nullptr, TEXT("Sphere"), FVector(23.0f, 12.0f, 12.0f), FVector(0.13f), GlowMid);
 	Ring = AddPart(nullptr, TEXT("Cylinder"), FVector(0, 0, -4.0f), FVector(0.86f, 0.86f, 0.025f), GlowMid);
-	// Fins.
 	AddPart(nullptr, TEXT("Cube"), FVector(-22.0f, 0.0f, 22.0f), FVector(0.22f, 0.06f, 0.16f), Shell)->SetRelativeRotation(FRotator(35.0f, 0.0f, 0.0f));
 	AddPart(nullptr, TEXT("Cube"), FVector(-26.0f, 0.0f, -8.0f), FVector(0.2f, 0.06f, 0.12f), Shell)->SetRelativeRotation(FRotator(-20.0f, 0.0f, 0.0f));
 }
@@ -520,15 +539,22 @@ void ASparkCharacter::UpdateVisual(float DeltaTime)
 	const float Lean = FMath::Clamp(V.X / Tune::RunSpeed, -1.5f, 1.5f) * -14.0f * Facing;
 	const float Bob = FMath::Sin(Clock * 3.2f) * 4.0f;
 	const float Stretch = bDashing ? 0.45f : FMath::Clamp(FMath::Abs(V.Z) / 2600.0f, 0.0f, 0.3f) - Squash;
-	Visual->SetRelativeLocation(FVector(0.0f, 0.0f, 6.0f + Bob));
+	Visual->SetRelativeLocation(FVector(0.0f, 0.0f, (bKitRobot ? 14.0f : 6.0f) + Bob));
 	Visual->SetRelativeRotation(FRotator(Lean, -VisualYaw, 0.0f));
 	Visual->SetRelativeScale3D(FVector(1.0f - Stretch * 0.4f, 1.0f - Stretch * 0.4f, 1.0f + Stretch) * 1.2f);
-	if (Ring)
+	if (bKitRobot)
+	{
+		// Halo spins around the leaning body axis; fins flutter harder the faster it flies.
+		const FVector SpinAxis = FVector(0.309f, 0.0f, 0.9511f);
+		Ring->SetRelativeRotation(FQuat(SpinAxis, Clock * 5.0f));
+		const float Flutter = FMath::Sin(Clock * (9.0f + V.Size() * 0.01f)) * (0.12f + FMath::Min(V.Size() / 2500.0f, 0.4f)) + (bDashing ? -0.6f : 0.0f);
+		FinL->SetRelativeRotation(FQuat(FVector(0.608f, -0.1215f, 0.7845f), Flutter));
+		FinR->SetRelativeRotation(FQuat(FVector(0.608f, 0.1215f, 0.7845f), -Flutter));
+		Core->SetRelativeScale3D(FVector(1.0f + 0.06f * FMath::Sin(Clock * 6.0f) + 0.1f * Flash));
+	}
+	else
 	{
 		Ring->SetRelativeRotation(FRotator(18.0f * FMath::Sin(Clock * 1.7f), Clock * 240.0f, 14.0f * FMath::Cos(Clock * 1.3f)));
-	}
-	if (Core)
-	{
 		Core->SetRelativeScale3D(FVector(0.3f * (1.0f + 0.08f * FMath::Sin(Clock * 6.0f) + 0.5f * Flash)));
 	}
 
@@ -537,7 +563,7 @@ void ASparkCharacter::UpdateVisual(float DeltaTime)
 	FillLight->SetIntensity(Tune::FillCandelas * (1.0f + Flash));
 	if (GlowMid)
 	{
-		GlowMid->SetScalarParameterValue(TEXT("Intensity"), (bDashAvailable ? 7.0f : 1.8f) * Pulse);
+		GlowMid->SetScalarParameterValue(TEXT("Intensity"), (bDashAvailable ? 9.0f : 2.0f) * Pulse);
 	}
 }
 

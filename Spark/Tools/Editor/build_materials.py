@@ -103,6 +103,44 @@ def build_hull(default):
     return g.finish()
 
 
+def build_hull_uv(default):
+    """Scanned metal on the mesh's own UVs (kit pieces carry 1 m = 1 UV): stays put on moving parts."""
+    g = Graph(MAT, "M_HullUV", used_with_instanced_static_meshes=True, used_with_nanite=True)
+    uv = g.node(unreal.MaterialExpressionTextureCoordinate)
+    scale = g.scalar("TileMeters", 2.0)
+    uvs = g.custom("return UV / S;", ["UV", "S"], unreal.CustomMaterialOutputType.CMOT_FLOAT2, "UVScale")
+    g.link(uv, "", uvs, "UV"); g.link(scale, "", uvs, "S")
+    S = unreal.MaterialSamplerType
+    base = g.tex_param("BaseColor", default["base"], S.SAMPLERTYPE_COLOR, uvs)
+    nor = g.tex_param("Normal", default["normal"], S.SAMPLERTYPE_LINEAR_COLOR, uvs)
+    arm = g.tex_param("ARM", default["arm"], S.SAMPLERTYPE_MASKS, uvs)
+    tint = g.vector("Tint", (1, 1, 1, 1))
+    col = g.node(unreal.MaterialExpressionMultiply)
+    g.link(base, "RGB", col, "A"); g.link(tint, "", col, "B")
+    g.out(col, "", MP.MP_BASE_COLOR)
+    strength = g.scalar("NormalStrength", 1.0)
+    n = g.custom("float3 t = N * 2.0 - 1.0; t.xy *= S; return normalize(t);", ["N", "S"], description="Unpack")
+    g.link(nor, "RGB", n, "N"); g.link(strength, "", n, "S")
+    g.out(n, "", MP.MP_NORMAL)
+    rs = g.scalar("RoughnessScale", 1.0)
+    rough = g.custom("return saturate(ARM.g * RS);", ["ARM", "RS"], F1, "Rough")
+    g.link(arm, "RGB", rough, "ARM"); g.link(rs, "", rough, "RS")
+    g.out(rough, "", MP.MP_ROUGHNESS)
+    g.out(arm, "R", MP.MP_AMBIENT_OCCLUSION)
+    g.out(g.scalar("Metallic", 0.3), "", MP.MP_METALLIC)
+    return g.finish()
+
+
+def build_leaf():
+    g = Graph(MAT, "M_Leaf", two_sided=True, shading_model=unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE,
+              used_with_instanced_static_meshes=True, used_with_nanite=True)
+    col = g.vector("Color", (0.08, 0.2, 0.06, 1))
+    g.out(col, "", MP.MP_BASE_COLOR)
+    g.out(col, "", MP.MP_SUBSURFACE_COLOR)
+    g.out(g.scalar("Roughness", 0.5), "", MP.MP_ROUGHNESS)
+    return g.finish()
+
+
 def build_flat():
     g = Graph(MAT, "M_Flat", used_with_instanced_static_meshes=True, used_with_nanite=True)
     g.out(g.vector("Color", (0.5, 0.5, 0.5, 1)), "", MP.MP_BASE_COLOR)
@@ -200,6 +238,39 @@ def main():
     make_instance(flat, MAT, "MI_Robot_Shell", scalars={"Roughness": 0.3, "Metallic": 0.5}, vectors={"Color": (0.8, 0.82, 0.86, 1)})
     make_instance(flat, MAT, "MI_Metal_Brass", scalars={"Roughness": 0.32, "Metallic": 1.0}, vectors={"Color": (0.72, 0.45, 0.16, 1)})
     make_instance(flat, MAT, "MI_Rubber_Black", scalars={"Roughness": 0.85, "Metallic": 0.0}, vectors={"Color": (0.02, 0.02, 0.02, 1)})
+
+    # Materials for the Blender kit, by slot name.
+    hull_uv = build_hull_uv(tex["metal_plate"])
+    leaf = build_leaf()
+    glow = unreal.load_asset(f"{MAT}/M_Glow")
+
+    def kit_hull(slot, tex_name, meters, tint, rough=1.0, metal=0.3, normal=1.0):
+        t = tex[tex_name]
+        make_instance(hull_uv, MAT, f"MI_Kit_{slot}", scalars={"TileMeters": meters, "RoughnessScale": rough, "Metallic": metal, "NormalStrength": normal},
+                      vectors={"Tint": tint}, textures={"BaseColor": t["base"], "Normal": t["normal"], "ARM": t["arm"]})
+
+    def kit_flat(slot, color, rough, metal):
+        make_instance(flat, MAT, f"MI_Kit_{slot}", scalars={"Roughness": rough, "Metallic": metal}, vectors={"Color": color})
+
+    def kit_glow(slot, color, intensity):
+        make_instance(glow, MAT, f"MI_Kit_{slot}", scalars={"Intensity": intensity}, vectors={"Color": color})
+
+    kit_hull("Hull_Dark", "metal_plate_02", 1.5, (0.5, 0.56, 0.64, 1), 0.75, 0.4, 1.0)
+    kit_hull("Hull_Rust", "rusty_metal_04", 2.0, (1.0, 0.85, 0.75, 1), 0.85, 0.2, 1.2)
+    kit_hull("Hull_Green", "green_metal_rust", 2.0, (0.8, 1.0, 0.9, 1), 0.8, 0.2, 1.2)
+    kit_hull("Metal_Bare", "metal_plate_02", 1.0, (1.0, 1.0, 1.05, 1), 0.55, 0.8, 0.8)
+    kit_hull("Concrete", "concrete_wall_006", 3.0, (0.7, 0.7, 0.7, 1), 1.0, 0.0, 1.0)
+    kit_flat("Metal_Brass", (0.78, 0.5, 0.18, 1), 0.3, 1.0)
+    kit_flat("Rubber_Black", (0.02, 0.02, 0.022, 1), 0.8, 0.0)
+    kit_flat("Robot_Shell", (0.78, 0.76, 0.7, 1), 0.32, 0.15)
+    kit_flat("Glass_Dark", (0.01, 0.012, 0.015, 1), 0.05, 0.0)
+    kit_glow("Emissive_Core", (0.1, 0.75, 1.0, 1), 8.0)
+    kit_glow("Emissive_Lamp", (1.0, 0.75, 0.45, 1), 0.2)
+    kit_glow("Emissive_Line", (0.3, 0.8, 1.0, 1), 6.0)
+    kit_glow("Crystal", (0.75, 0.5, 1.0, 1), 14.0)
+    make_instance(leaf, MAT, "MI_Kit_Moss", vectors={"Color": (0.05, 0.13, 0.03, 1)}, scalars={"Roughness": 0.9})
+    make_instance(leaf, MAT, "MI_Kit_Leaf_Fern", vectors={"Color": (0.07, 0.2, 0.05, 1)}, scalars={"Roughness": 0.5})
+    make_instance(leaf, MAT, "MI_Kit_Vine", vectors={"Color": (0.06, 0.16, 0.05, 1)}, scalars={"Roughness": 0.6})
     log("BUILD_MATERIALS_OK")
 
 
