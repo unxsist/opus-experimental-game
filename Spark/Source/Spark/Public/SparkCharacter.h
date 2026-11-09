@@ -48,6 +48,7 @@ private:
 	void BuildVisual();
 	UStaticMeshComponent* AddPart(const TCHAR* KitName, const TCHAR* Fallback, const FVector& Location, const FVector& Scale, UMaterialInterface* Material);
 	bool bKitRobot = false;
+	float CameraDistance = 2450.0f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> FinL;

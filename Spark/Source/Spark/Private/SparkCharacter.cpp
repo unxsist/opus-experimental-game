@@ -168,6 +168,8 @@ void ASparkCharacter::BeginPlay()
 	Super::BeginPlay();
 	BuildVisual();
 	ApplyPolarity(false);
+	CameraDistance = Tune::CameraDistance;
+	FParse::Value(FCommandLine::Get(), TEXT("camdist="), CameraDistance);
 	Checkpoint = GetActorLocation();
 	CameraFocus = GetActorLocation();
 	LastProgressX = GetActorLocation().X;
@@ -571,7 +573,8 @@ void ASparkCharacter::UpdateCamera(float DeltaTime)
 {
 	const FVector P = GetActorLocation();
 	LookAhead = FMath::FInterpTo(LookAhead, Facing * 260.0f, DeltaTime, 1.6f);
-	const FVector Target = P + FVector(LookAhead, 0.0f, 130.0f);
+	const float Zoom = CameraDistance / Tune::CameraDistance;
+	const FVector Target = P + FVector(LookAhead * Zoom, 0.0f, 130.0f * Zoom);
 	// Follow tightly sideways, lazily up and down, so jumps don't bounce the view.
 	CameraFocus.X = FMath::FInterpTo(CameraFocus.X, Target.X, DeltaTime, 6.0f);
 	CameraFocus.Z = FMath::FInterpTo(CameraFocus.Z, Target.Z, DeltaTime, 3.0f);
@@ -579,7 +582,7 @@ void ASparkCharacter::UpdateCamera(float DeltaTime)
 	Trauma = FMath::Max(0.0f, Trauma - DeltaTime * 1.8f);
 	const float Shake = Trauma * Trauma * 26.0f;
 	const FVector Jitter(FMath::Sin(Clock * 71.0f) * Shake, 0.0f, FMath::Cos(Clock * 83.0f) * Shake);
-	Camera->SetWorldLocation(FVector(CameraFocus.X, Tune::CameraDistance, CameraFocus.Z + 60.0f) + Jitter);
+	Camera->SetWorldLocation(FVector(CameraFocus.X, CameraDistance, CameraFocus.Z + CameraDistance * 0.025f) + Jitter);
 	Camera->SetWorldRotation(FRotator(-1.2f, -90.0f, FMath::Sin(Clock * 59.0f) * Trauma * Trauma * 0.8f));
 }
 
