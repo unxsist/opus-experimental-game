@@ -107,14 +107,14 @@ ASparkCharacter::ASparkCharacter()
 
 UStaticMeshComponent* ASparkCharacter::AddPart(const TCHAR* KitName, const TCHAR* Fallback, const FVector& Location, const FVector& Scale, UMaterialInterface* Material)
 {
-	UStaticMesh* Mesh = KitName ? Spark::KitMesh(KitName) : nullptr;
-	const bool bKit = Mesh != nullptr;
-	if (!Mesh)
+	UStaticMesh* PartMesh = KitName ? Spark::KitMesh(KitName) : nullptr;
+	const bool bKit = PartMesh != nullptr;
+	if (!PartMesh)
 	{
-		Mesh = Spark::Shape(Fallback);
+		PartMesh = Spark::Shape(Fallback);
 	}
 	UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
-	C->SetStaticMesh(Mesh);
+	C->SetStaticMesh(PartMesh);
 	if (Material && !bKit)
 	{
 		C->SetMaterial(0, Material);
