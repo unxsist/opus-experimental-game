@@ -168,9 +168,9 @@ def build_beam():
     col = g.vector("Color", (1.0, 0.5, 0.1, 1))
     inten = g.scalar("Intensity", 30.0)
     em = g.custom(
-        "float a = 0.55 + 0.45 * sin(WP.z * 0.11 - Time * 14.0) * sin(WP.z * 0.037 + Time * 5.0 + WP.y * 0.02);\n"
-        "float depth = 0.6 + 0.4 * sin(WP.y * 0.05 + Time * 3.0);\n"
-        "return Color * Intensity * a * depth * 0.25;", ["WP", "Time", "Color", "Intensity"], description="Beam")
+        "float streak = 0.6 + 0.4 * sin(WP.y * 0.09 + sin(WP.z * 0.01 + Time * 2.0) * 3.0);\n"
+        "float flow = 0.75 + 0.25 * sin(WP.z * 0.05 - Time * 12.0);\n"
+        "return Color * Intensity * streak * flow * 0.2;", ["WP", "Time", "Color", "Intensity"], description="Beam")
     for a, b in ((wp, "WP"), (t, "Time"), (col, "Color"), (inten, "Intensity")):
         g.link(a, "", em, b)
     g.out(em, "", MP.MP_EMISSIVE_COLOR)
@@ -191,12 +191,12 @@ def main():
         make_instance(hull, MAT, name, scalars={"TileMeters": meters, "RoughnessScale": rough, "Metallic": metal, "NormalStrength": normal},
                       vectors={"Tint": tint}, textures={"BaseColor": t["base"], "Normal": t["normal"], "ARM": t["arm"]})
 
-    hull_mi("MI_Hull_Dark", "metal_plate", 2.0, (0.42, 0.46, 0.52, 1), 0.75, 0.8, 1.3)
-    hull_mi("MI_Hull_Rust", "rusty_metal_04", 2.5, (0.75, 0.62, 0.55, 1), 0.9, 0.5, 1.2)
-    hull_mi("MI_Hull_Green", "green_metal_rust", 2.5, (0.55, 0.7, 0.6, 1), 0.85, 0.5, 1.2)
-    hull_mi("MI_Metal_Bare", "metal_plate_02", 1.5, (1.1, 1.1, 1.15, 1), 0.55, 1.0, 1.0)
+    hull_mi("MI_Hull_Dark", "metal_plate", 2.0, (0.75, 0.82, 0.92, 1), 0.7, 0.3, 1.4)
+    hull_mi("MI_Hull_Rust", "rusty_metal_04", 2.5, (1.0, 0.85, 0.75, 1), 0.85, 0.2, 1.3)
+    hull_mi("MI_Hull_Green", "green_metal_rust", 2.5, (0.8, 1.0, 0.9, 1), 0.8, 0.2, 1.3)
+    hull_mi("MI_Metal_Bare", "metal_plate_02", 1.5, (0.9, 0.9, 0.95, 1), 0.6, 0.6, 1.0)
     hull_mi("MI_Concrete", "concrete_wall_006", 3.0, (0.6, 0.6, 0.6, 1), 1.0, 0.0, 1.0)
-    make_instance(flat, MAT, "MI_Robot_Shell", scalars={"Roughness": 0.28, "Metallic": 0.9}, vectors={"Color": (0.55, 0.57, 0.62, 1)})
+    make_instance(flat, MAT, "MI_Robot_Shell", scalars={"Roughness": 0.3, "Metallic": 0.5}, vectors={"Color": (0.8, 0.82, 0.86, 1)})
     make_instance(flat, MAT, "MI_Metal_Brass", scalars={"Roughness": 0.32, "Metallic": 1.0}, vectors={"Color": (0.72, 0.45, 0.16, 1)})
     make_instance(flat, MAT, "MI_Rubber_Black", scalars={"Roughness": 0.85, "Metallic": 0.0}, vectors={"Color": (0.02, 0.02, 0.02, 1)})
     log("BUILD_MATERIALS_OK")

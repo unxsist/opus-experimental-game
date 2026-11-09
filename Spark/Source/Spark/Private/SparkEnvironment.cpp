@@ -26,7 +26,7 @@ void ASparkEnvironment::BeginPlay()
 	if (UDirectionalLightComponent* L = Cast<UDirectionalLightComponent>(Moon->GetLightComponent()))
 	{
 		L->SetMobility(EComponentMobility::Movable);
-		L->SetIntensity(1.6f);
+		L->SetIntensity(5.0f);
 		L->SetLightColor(FLinearColor(0.45f, 0.62f, 1.0f));
 		L->SetCastShadows(true);
 		L->SetVolumetricScatteringIntensity(3.0f);
@@ -38,7 +38,7 @@ void ASparkEnvironment::BeginPlay()
 	{
 		F->SetFogDensity(0.035f);
 		F->SetFogHeightFalloff(0.02f);
-		F->SetFogInscatteringColor(FLinearColor(0.012f, 0.022f, 0.04f));
+		F->SetFogInscatteringColor(FLinearColor(0.05f, 0.09f, 0.16f));
 		F->SetVolumetricFog(true);
 		F->SetVolumetricFogScatteringDistribution(0.5f);
 		F->SetVolumetricFogExtinctionScale(1.4f);
@@ -46,7 +46,7 @@ void ASparkEnvironment::BeginPlay()
 		F->SetVolumetricFogAlbedo(FColor(200, 215, 235));
 	}
 
-	float Ev = 2.4f;
+	float Ev = 1.2f;
 	FParse::Value(FCommandLine::Get(), TEXT("ev="), Ev);
 	APostProcessVolume* Post = World->SpawnActor<APostProcessVolume>(APostProcessVolume::StaticClass(), FTransform::Identity);
 	Post->bUnbound = true;
@@ -61,7 +61,7 @@ void ASparkEnvironment::BeginPlay()
 	S.bOverride_SceneFringeIntensity = true; S.SceneFringeIntensity = 0.7f;
 	S.bOverride_FilmGrainIntensity = true; S.FilmGrainIntensity = 0.0f;
 	S.bOverride_MotionBlurAmount = true; S.MotionBlurAmount = 0.0f;
-	S.bOverride_LensFlareIntensity = true; S.LensFlareIntensity = 0.25f;
+	S.bOverride_LensFlareIntensity = true; S.LensFlareIntensity = 0.0f;
 	S.bOverride_ColorContrast = true; S.ColorContrast = FVector4(1.06f, 1.06f, 1.06f, 1.0f);
 	S.bOverride_ColorSaturation = true; S.ColorSaturation = FVector4(1.12f, 1.12f, 1.12f, 1.0f);
 	S.bOverride_LumenSceneLightingQuality = true; S.LumenSceneLightingQuality = 2.0f;

@@ -303,7 +303,7 @@ void ASparkLevel::BuildThings()
 				T.Polarity = Ch == 'a' ? ESparkPolarity::Amber : ESparkPolarity::Cyan;
 				const FVector Center(C.X, -100.0f, (Y + H * 0.5f) * Spark::Cell);
 				T.Mid = MakeMid(Beam, Spark::Color(T.Polarity), 30.0f);
-				T.Mesh = AddMesh(Cube, FTransform(FQuat::Identity, Center, FVector(0.16f, 3.6f, H)), T.Mid, false, false);
+				T.Mesh = AddMesh(Cube, FTransform(FQuat::Identity, Center, FVector(0.08f, 3.6f, H)), T.Mid, false, false);
 				T.Bounds = FBox::BuildAABB(Center, FVector(14.0f, 200.0f, H * Spark::Cell * 0.5f));
 				T.Light = AddLight(Center + FVector(0, 150, 0), Spark::Color(T.Polarity), 40.0f, 700.0f);
 				// Emitter blocks above and below.
@@ -495,12 +495,12 @@ void ASparkLevel::BuildBackdrop()
 			if (Mid)
 			{
 				Mid->SetVectorParameterValue(TEXT("Color"), Col);
-				Mid->SetScalarParameterValue(TEXT("Intensity"), 12.0f);
+				Mid->SetScalarParameterValue(TEXT("Intensity"), 40.0f);
 				Mids.Add(Mid);
 			}
 			const FVector Loc(X + W * 50.0f + 20.0f, Y + W * 50.0f + 10.0f, Random.FRandRange(300.0f, LevelH + 600.0f));
 			AddMesh(Cube, FTransform(FQuat::Identity, Loc, FVector(0.25f, 0.1f, Random.FRandRange(0.5f, 3.0f))), Mid, false, false);
-			AddLight(Loc + FVector(0, 80, 0), Col, 30.0f, 1500.0f);
+			AddLight(Loc + FVector(0, 80, 0), Col, 400.0f, 2600.0f);
 		}
 	}
 
@@ -688,7 +688,7 @@ void ASparkLevel::Tick(float DeltaTime)
 			// Stutter to life like an old tube.
 			const float Stutter = L.Level < 0.7f ? (FMath::Sin(L.Flicker * 43.0f) > 0.2f ? 1.0f : 0.25f) : 1.0f;
 			L.Level = FMath::FInterpTo(L.Level, 1.0f, DeltaTime, 1.6f);
-			L.Light->SetIntensity(70.0f * L.Level * Stutter);
+			L.Light->SetIntensity(220.0f * L.Level * Stutter);
 			if (L.Mid)
 			{
 				L.Mid->SetScalarParameterValue(TEXT("Intensity"), 0.05f + 45.0f * L.Level * Stutter);

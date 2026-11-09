@@ -42,10 +42,10 @@ namespace Tune
 	constexpr float DashDuration = 0.15f;
 	constexpr float DashExitSpeed = 760.0f;
 	constexpr float DashCooldown = 0.12f;
-	constexpr float CameraDistance = 3100.0f;
+	constexpr float CameraDistance = 2450.0f;
 	constexpr float CameraFov = 42.0f;
-	constexpr float CoreCandelas = 260.0f;
-	constexpr float FillCandelas = 70.0f;
+	constexpr float CoreCandelas = 700.0f;
+	constexpr float FillCandelas = 260.0f;
 }
 
 ASparkCharacter::ASparkCharacter()
@@ -522,7 +522,7 @@ void ASparkCharacter::UpdateVisual(float DeltaTime)
 	const float Stretch = bDashing ? 0.45f : FMath::Clamp(FMath::Abs(V.Z) / 2600.0f, 0.0f, 0.3f) - Squash;
 	Visual->SetRelativeLocation(FVector(0.0f, 0.0f, 6.0f + Bob));
 	Visual->SetRelativeRotation(FRotator(Lean, -VisualYaw, 0.0f));
-	Visual->SetRelativeScale3D(FVector(1.0f - Stretch * 0.4f, 1.0f - Stretch * 0.4f, 1.0f + Stretch));
+	Visual->SetRelativeScale3D(FVector(1.0f - Stretch * 0.4f, 1.0f - Stretch * 0.4f, 1.0f + Stretch) * 1.2f);
 	if (Ring)
 	{
 		Ring->SetRelativeRotation(FRotator(18.0f * FMath::Sin(Clock * 1.7f), Clock * 240.0f, 14.0f * FMath::Cos(Clock * 1.3f)));
