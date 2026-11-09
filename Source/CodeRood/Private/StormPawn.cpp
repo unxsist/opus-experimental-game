@@ -87,7 +87,14 @@ void AStormPawn::BeginPlay()
 		UpdateTier();
 	}
 	DisplayCoreRadius = TargetCoreRadius();
-	CameraArm->TargetArmLength = 14000.0f;
+	if (FParse::Param(FCommandLine::Get(), TEXT("nointro")))
+	{
+		IntroTime = IntroDuration;
+	}
+	else
+	{
+		CameraArm->TargetArmLength = 14000.0f;
+	}
 	StormMPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_Storm.MPC_Storm"));
 
 	if (FParse::Value(FCommandLine::Get(), TEXT("autopilot="), AutopilotDuration) && AutopilotDuration > 0.0f)
