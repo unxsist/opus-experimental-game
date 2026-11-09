@@ -88,6 +88,10 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UPointLightComponent> FillLight;
 
+	/** Lights only the robot itself, so its own powerful core light doesn't bleach it. */
+	UPROPERTY(VisibleAnywhere)
+	TObjectPtr<UPointLightComponent> SelfLight;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> Body;
 

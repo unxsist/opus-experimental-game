@@ -42,7 +42,7 @@ float2 ux = WP.yz / s; float2 uy = WP.xz / s; float2 uz = WP.xy / s;
 """
 
 HULL_COLOR = TRI + """
-float3 c = Texture2DSample(Tex, TexSampler, ux).rgb * b.x + Texture2DSample(Tex, TexSampler, uy).rgb * b.y + Texture2DSample(Tex, TexSampler, uz).rgb * b.z;
+float3 c = Texture2DSample(Tex, TexSampler, ux).rgb * b.x + Texture2DSample(Tex, TexSampler, uy).rgb * b.y + Texture2DSample(Top, TopSampler, uz).rgb * b.z;
 // Grime gathers low and in big uneven patches.
 float patch = 0.75 + 0.25 * sin(WP.x * 0.004 + sin(WP.z * 0.006) * 2.0) * sin(WP.z * 0.005 + 1.3);
 return c * Tint * patch;
@@ -51,7 +51,7 @@ return c * Tint * patch;
 HULL_NORMAL = TRI + """
 float3 tx = Texture2DSample(Tex, TexSampler, ux).xyz * 2.0 - 1.0;
 float3 ty = Texture2DSample(Tex, TexSampler, uy).xyz * 2.0 - 1.0;
-float3 tz = Texture2DSample(Tex, TexSampler, uz).xyz * 2.0 - 1.0;
+float3 tz = Texture2DSample(Top, TopSampler, uz).xyz * 2.0 - 1.0;
 tx.xy *= Strength; ty.xy *= Strength; tz.xy *= Strength;
 float3 nx = float3(tx.z * sign(N.x), tx.x, -tx.y);
 float3 ny = float3(ty.x, ty.z * sign(N.y), -ty.y);
@@ -60,7 +60,7 @@ return normalize(nx * b.x + ny * b.y + nz * b.z);
 """
 
 HULL_ARM = TRI + """
-return Texture2DSample(Tex, TexSampler, ux).rgb * b.x + Texture2DSample(Tex, TexSampler, uy).rgb * b.y + Texture2DSample(Tex, TexSampler, uz).rgb * b.z;
+return Texture2DSample(Tex, TexSampler, ux).rgb * b.x + Texture2DSample(Tex, TexSampler, uy).rgb * b.y + Texture2DSample(Top, TopSampler, uz).rgb * b.z;
 """
 
 
@@ -78,18 +78,23 @@ def build_hull(default):
     ta = g.node(unreal.MaterialExpressionTextureObjectParameter, parameter_name="ARM", texture=default["arm"],
                 sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_MASKS)
 
-    col = g.custom(HULL_COLOR, ["WP", "N", "Tex", "Scale", "Tint"], description="HullColor")
-    for a, b in ((wp, "WP"), (n, "N"), (td, "Tex"), (scale, "Scale"), (tint, "Tint")):
+    lin = unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR
+    msk = unreal.MaterialSamplerType.SAMPLERTYPE_MASKS
+    pd = g.node(unreal.MaterialExpressionTextureObjectParameter, parameter_name="TopBaseColor", texture=default["base"])
+    pn = g.node(unreal.MaterialExpressionTextureObjectParameter, parameter_name="TopNormal", texture=default["normal"], sampler_type=lin)
+    pa = g.node(unreal.MaterialExpressionTextureObjectParameter, parameter_name="TopARM", texture=default["arm"], sampler_type=msk)
+    col = g.custom(HULL_COLOR, ["WP", "N", "Tex", "Top", "Scale", "Tint"], description="HullColor")
+    for a, b in ((wp, "WP"), (n, "N"), (td, "Tex"), (pd, "Top"), (scale, "Scale"), (tint, "Tint")):
         g.link(a, "", col, b)
     g.out(col, "", MP.MP_BASE_COLOR)
 
-    nor = g.custom(HULL_NORMAL, ["WP", "N", "Tex", "Scale", "Strength"], description="HullNormal")
-    for a, b in ((wp, "WP"), (n, "N"), (tn, "Tex"), (scale, "Scale"), (strength, "Strength")):
+    nor = g.custom(HULL_NORMAL, ["WP", "N", "Tex", "Top", "Scale", "Strength"], description="HullNormal")
+    for a, b in ((wp, "WP"), (n, "N"), (tn, "Tex"), (pn, "Top"), (scale, "Scale"), (strength, "Strength")):
         g.link(a, "", nor, b)
     g.out(nor, "", MP.MP_NORMAL)
 
-    arm = g.custom(HULL_ARM, ["WP", "N", "Tex", "Scale"], description="HullARM")
-    for a, b in ((wp, "WP"), (n, "N"), (ta, "Tex"), (scale, "Scale")):
+    arm = g.custom(HULL_ARM, ["WP", "N", "Tex", "Top", "Scale"], description="HullARM")
+    for a, b in ((wp, "WP"), (n, "N"), (ta, "Tex"), (pa, "Top"), (scale, "Scale")):
         g.link(a, "", arm, b)
     rs = g.scalar("RoughnessScale", 1.0)
     metal = g.scalar("Metallic", 0.7)
@@ -224,17 +229,21 @@ def main():
     build_holo()
     build_beam()
 
-    def hull_mi(name, tex_name, meters, tint, rough=1.0, metal=0.7, normal=1.0):
+    def hull_mi(name, tex_name, meters, tint, rough=1.0, metal=0.7, normal=1.0, top="metal_plate"):
         t = tex[tex_name]
+        p = tex[top]
         make_instance(hull, MAT, name, scalars={"TileMeters": meters, "RoughnessScale": rough, "Metallic": metal, "NormalStrength": normal},
-                      vectors={"Tint": tint}, textures={"BaseColor": t["base"], "Normal": t["normal"], "ARM": t["arm"]})
+                      vectors={"Tint": tint}, textures={"BaseColor": t["base"], "Normal": t["normal"], "ARM": t["arm"],
+                                                        "TopBaseColor": p["base"], "TopNormal": p["normal"], "TopARM": p["arm"]})
 
-    hull_mi("MI_Hull_Dark", "metal_plate", 2.0, (0.75, 0.82, 0.92, 1), 0.7, 0.3, 1.4)
+    # Sides are painted or rusted steel; only the faces you walk on are tread plate.
+    hull_mi("MI_Hull_Dark", "metal_plate_02", 2.0, (0.6, 0.68, 0.8, 1), 0.7, 0.3, 1.2)
     hull_mi("MI_Hull_Rust", "rusty_metal_04", 2.5, (1.0, 0.85, 0.75, 1), 0.85, 0.2, 1.3)
     hull_mi("MI_Hull_Green", "green_metal_rust", 2.5, (0.8, 1.0, 0.9, 1), 0.8, 0.2, 1.3)
-    hull_mi("MI_Metal_Bare", "metal_plate_02", 1.5, (0.9, 0.9, 0.95, 1), 0.6, 0.6, 1.0)
-    hull_mi("MI_Wall", "metal_plate", 4.0, (0.22, 0.26, 0.32, 1), 0.9, 0.2, 1.6)
-    hull_mi("MI_Concrete", "concrete_wall_006", 3.0, (0.6, 0.6, 0.6, 1), 1.0, 0.0, 1.0)
+    hull_mi("MI_Metal_Bare", "metal_plate_02", 1.5, (0.9, 0.9, 0.95, 1), 0.6, 0.6, 1.0, top="metal_plate_02")
+    hull_mi("MI_Wall", "concrete_wall_006", 5.0, (0.3, 0.36, 0.45, 1), 1.0, 0.0, 1.5, top="concrete_wall_006")
+    hull_mi("MI_Pipe", "rusty_metal_04", 2.0, (0.5, 0.42, 0.4, 1), 1.2, 0.1, 1.0, top="rusty_metal_04")
+    hull_mi("MI_Concrete", "concrete_wall_006", 3.0, (0.6, 0.6, 0.6, 1), 1.0, 0.0, 1.0, top="concrete_wall_006")
     make_instance(flat, MAT, "MI_Robot_Shell", scalars={"Roughness": 0.3, "Metallic": 0.5}, vectors={"Color": (0.8, 0.82, 0.86, 1)})
     make_instance(flat, MAT, "MI_Metal_Brass", scalars={"Roughness": 0.32, "Metallic": 1.0}, vectors={"Color": (0.72, 0.45, 0.16, 1)})
     make_instance(flat, MAT, "MI_Rubber_Black", scalars={"Roughness": 0.85, "Metallic": 0.0}, vectors={"Color": (0.02, 0.02, 0.02, 1)})

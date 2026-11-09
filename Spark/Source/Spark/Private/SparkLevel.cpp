@@ -429,7 +429,7 @@ void ASparkLevel::BuildBackdrop()
 	{
 		const float Z = 250.0f + i * (LevelH / 5.0f) + Random.FRandRange(-80.0f, 80.0f);
 		const float R = Random.FRandRange(0.25f, 0.7f);
-		AddMesh(Cylinder, FTransform(FRotator(90.0f, 0.0f, 0.0f), FVector(LevelW * 0.5f, WallY + 90.0f + i * 70.0f, Z), FVector(R, R, (LevelW + 5000.0f) / 100.0f)), i % 2 ? Brass : Hull[1], false);
+		AddMesh(Cylinder, FTransform(FRotator(90.0f, 0.0f, 0.0f), FVector(LevelW * 0.5f, WallY + 90.0f + i * 70.0f, Z), FVector(R, R, (LevelW + 5000.0f) / 100.0f)), Spark::Material(TEXT("MI_Pipe")), false);
 	}
 
 	// Lamps that wake when the light comes near.

@@ -96,6 +96,19 @@ ASparkCharacter::ASparkCharacter()
 	FillLight->SetCastShadows(false);
 	FillLight->SetVolumetricScatteringIntensity(0.0f);
 
+	FillLight->SetLightingChannels(true, true, false);
+
+	SelfLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("SelfLight"));
+	SelfLight->SetupAttachment(GetCapsuleComponent());
+	SelfLight->SetRelativeLocation(FVector(40.0f, 170.0f, 90.0f));
+	SelfLight->SetIntensityUnits(ELightUnits::Candelas);
+	SelfLight->SetIntensity(9.0f);
+	SelfLight->SetAttenuationRadius(500.0f);
+	SelfLight->SetSourceRadius(30.0f);
+	SelfLight->SetCastShadows(false);
+	SelfLight->SetVolumetricScatteringIntensity(0.0f);
+	SelfLight->SetLightingChannels(false, true, false);
+
 	Camera = CreateDefaultSubobject<UCameraComponent>(TEXT("Camera"));
 	Camera->SetupAttachment(GetCapsuleComponent());
 	Camera->SetUsingAbsoluteLocation(true);
@@ -129,6 +142,7 @@ UStaticMeshComponent* ASparkCharacter::AddPart(const TCHAR* KitName, const TCHAR
 	}
 	C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	C->SetCastShadow(false);
+	C->SetLightingChannels(false, true, false);
 	C->SetupAttachment(Visual);
 	C->RegisterComponent();
 	C->SetRelativeLocation(Location);
@@ -190,6 +204,7 @@ void ASparkCharacter::ApplyPolarity(bool bBurst)
 	GlowColor = Spark::Color(Polarity);
 	CoreLight->SetLightColor(GlowColor);
 	FillLight->SetLightColor(FMath::Lerp(GlowColor, FLinearColor::White, 0.35f));
+	SelfLight->SetLightColor(FMath::Lerp(GlowColor, FLinearColor::White, 0.75f));
 	if (GlowMid)
 	{
 		GlowMid->SetVectorParameterValue(TEXT("Color"), GlowColor);

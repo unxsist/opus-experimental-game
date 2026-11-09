@@ -31,6 +31,7 @@ void ASparkEnvironment::BeginPlay()
 		L->SetCastShadows(true);
 		L->SetVolumetricScatteringIntensity(3.0f);
 		L->SetAtmosphereSunLight(false);
+		L->SetLightingChannels(true, true, false);
 	}
 
 	AExponentialHeightFog* Fog = World->SpawnActor<AExponentialHeightFog>(AExponentialHeightFog::StaticClass(), FTransform(FVector(0, 0, 0)));
