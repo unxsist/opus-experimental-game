@@ -3,7 +3,7 @@ string (compiled into the game) and as plain text (for -levelfile=, to try a lev
 
 Coordinates: x to the right, y up from the bottom row. Legend in SparkLevel.h.
 Reach: a jump is about 2.3 cells high and 5 cells across; a dash adds about 3.5 cells; a spring
-pad throws 6 cells high; a stomp bounce is about 3 cells.
+pad throws 7 cells high; a stomp bounce is about 3 cells.
 """
 import os
 

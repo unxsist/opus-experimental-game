@@ -946,6 +946,12 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 			MoveInput = FVector2D::ZeroVector;
 			StuckTime = 0.0f;
 		}
+		// A bolt of the other color coming in: change to match it.
+		ESparkPolarity BoltColor;
+		if (Level->BoltNear(P, 330.0f, BoltColor) && BoltColor != Polarity)
+		{
+			SwitchPolarity();
+		}
 		// Enemies in the way: go through them as a beam.
 		FVector EnemyAt;
 		if (!bWaiting && bDashAvailable && !bDashing && DashCooldown <= 0.0f && Level->EnemyAhead(P, AutoDir, 290.0f, EnemyAt))

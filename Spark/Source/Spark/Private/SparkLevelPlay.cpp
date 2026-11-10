@@ -29,13 +29,13 @@ namespace Play
 	constexpr float SawSpeed = 300.0f;
 	constexpr float LaserOn = 1.2f;
 	constexpr float LaserCycle = 2.4f;
-	constexpr float PadLaunch = 1760.0f;       // about six cells high
+	constexpr float PadLaunch = 1900.0f;       // about seven cells high
 	constexpr float CrumbleDelay = 0.5f;
 	constexpr float CrumbleReturn = 3.0f;
 	constexpr float SocketTime = 7.0f;         // how long a socket stays lit while its group is incomplete
 	constexpr float LiftSpeed = 220.0f;
-	constexpr float SurgeSpeed = 215.0f;
-	constexpr float SurgeNear = 1050.0f;
+	constexpr float SurgeSpeed = 135.0f;
+	constexpr float SurgeNear = 900.0f;
 
 	const FLinearColor Red(1.0f, 0.1f, 0.05f);
 	const FLinearColor Ember(1.0f, 0.42f, 0.1f);
@@ -131,8 +131,13 @@ void ASparkLevel::BuildPlay()
 				{
 					// It patrols its ledge: as far as there is floor and no wall.
 					int32 L = X, R = X;
-					while (!IsHull(L - 1, Y) && IsSolidCell(L - 1, Y - 1) && Cell(L - 1, Y) != '^' && X - L < 12) { --L; }
-					while (!IsHull(R + 1, Y) && IsSolidCell(R + 1, Y - 1) && Cell(R + 1, Y) != '^' && R - X < 12) { ++R; }
+					auto Open = [this, Y](int32 AtX)
+					{
+						const TCHAR At = Cell(AtX, Y);
+						return At != '#' && At != '^' && At != '!' && At != '@' && At != '$' && At != 'C' && At != 'S' && At != '%' && IsSolidCell(AtX, Y - 1);
+					};
+					while (Open(L - 1) && X - L < 10) { --L; }
+					while (Open(R + 1) && R - X < 10) { ++R; }
 					E.MinX = L * Spark::Cell + 45.0f;
 					E.MaxX = (R + 1) * Spark::Cell - 45.0f;
 					E.Home = FVector(C.X, 0.0f, Floor + Play::MiteWheel);
@@ -499,6 +504,24 @@ bool ASparkLevel::LiftUnder(const FVector& Spot, float& OutLeft, float& OutRight
 		}
 	}
 	return false;
+}
+
+bool ASparkLevel::BoltNear(const FVector& From, float Range, ESparkPolarity& OutColor) const
+{
+	float Best = Range * Range;
+	bool bFound = false;
+	for (const FBolt& B : Bolts)
+	{
+		const float D = B.bActive ? FVector::DistSquared(FVector(B.Pos.X, 0, B.Pos.Z), FVector(From.X, 0, From.Z)) : BIG_NUMBER;
+		// Only bolts that are closing in.
+		if (D < Best && FVector::DotProduct(B.Vel, From - B.Pos) > 0.0f)
+		{
+			Best = D;
+			OutColor = B.Color;
+			bFound = true;
+		}
+	}
+	return bFound;
 }
 
 bool ASparkLevel::SawAhead(const FVector& From, float Dir, float Range) const

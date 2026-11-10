@@ -143,6 +143,20 @@ motes(242, 243, T + 3, 1)
 put(258, T + 2, "E")
 fill(W - 2 - OX, T + 2, W - 1 - OX, H - 1)
 
+# --- Company: enemies and traps along the way (final coordinates) -----------------------------
+OFF = 0
+put(7, F + 1, "5")                  # hint: dash through enemies
+put(12, F, "m")                     # the first mite
+put(57, F + 3, "v")                 # a sentry over the long gap, where the crystal was: dash through it
+put(68, F, "O")                     # a saw sweeping the floor
+row(69, 74, F, "=")
+put(141, F, "m")
+put(177, T, "m")                    # the high walkway
+put(182, T, "O")
+row(183, 187, T, "=")
+put(256, T + 3, "8")                # hint: your own color cannot hurt you
+put(262, T + 2, "t")                # a turret guards the foundry
+
 rows = ["".join(r).rstrip() for r in reversed(g)]
 out = os.path.join(os.path.dirname(__file__), "..", "Source", "Spark", "Private", "Levels", "Level01.inl")
 with open(out, "w") as f:

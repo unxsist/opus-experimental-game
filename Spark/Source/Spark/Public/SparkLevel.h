@@ -90,6 +90,8 @@ public:
 	bool LiftUnder(const FVector& Spot, float& OutLeft, float& OutRight) const;
 	/** For the autopilot: a living enemy to dash at, within Range along Dir. */
 	bool EnemyAhead(const FVector& From, float Dir, float Range, FVector& OutAt) const;
+	/** For the autopilot: the nearest incoming bolt within Range. */
+	bool BoltNear(const FVector& From, float Range, ESparkPolarity& OutColor) const;
 	/** For the autopilot: a saw on the floor ahead, to jump over. */
 	bool SawAhead(const FVector& From, float Dir, float Range) const;
 	int32 GetCellCount() const { return Cells.Num(); }
