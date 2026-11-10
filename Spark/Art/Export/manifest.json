@@ -153,6 +153,78 @@
         8
       ]
     },
+    "blade_arc": {
+      "file": "blade_arc.glb",
+      "category": "fx",
+      "size_m": [
+        1.01,
+        0.02,
+        3.172
+      ],
+      "bounds_min": [
+        0.74,
+        -0.01,
+        -1.586
+      ],
+      "bounds_max": [
+        1.75,
+        0.01,
+        1.586
+      ],
+      "origin": "center of the arc's circle; the arc is centered on +X",
+      "triangles": 752,
+      "material_slots": [
+        "Emissive_Core"
+      ],
+      "notes": "The light blade's slash: a crescent in the XZ plane, 130 degrees of arc (-65..+65 from +X toward +Z), outer radius 1.75 m, 0.34 m wide in the middle, tapering to points; lens section 2 cm thick on the centerline, sharp along both edges. One slot (Emissive_Core). UV: U 0..1 along the arc from the lower tip to the upper, V 0 at the inner edge to 1 at the outer; both faces share the layout. Rotate about Y to sweep.",
+      "arc_deg": 130.0,
+      "outer_radius": 1.75,
+      "width_m": 0.34,
+      "thickness_m": 0.02,
+      "sweep_axis": [
+        0,
+        1,
+        0
+      ],
+      "uv": "U along the arc (0 = lower tip at -65 deg, 1 = upper tip), V across (0 = inner edge, 1 = outer edge)"
+    },
+    "bomber_body": {
+      "file": "bomber_body.glb",
+      "category": "enemy",
+      "size_m": [
+        0.8,
+        0.693,
+        0.805
+      ],
+      "bounds_min": [
+        -0.4,
+        -0.346,
+        -0.4
+      ],
+      "bounds_max": [
+        0.4,
+        0.346,
+        0.405
+      ],
+      "origin": "center of the core",
+      "triangles": 8832,
+      "material_slots": [
+        "Emissive_Enemy",
+        "Enemy_Shell",
+        "Metal_Bare",
+        "Hazard_Paint",
+        "Metal_Brass"
+      ],
+      "notes": "Bomber, 0.8 m over the horns: two armored caps with hazard-dashed rims caged by six ribs around a bare red core (Emissive_Enemy, a 0.46 m sphere showing as a 0.26 m band all round the equator; pulse it), 19 steel contact horns on brass seats, a brass arming cap with a lifting eye on top.",
+      "core_radius": 0.228,
+      "attach": {
+        "light": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
     "cable_hanging_6": {
       "file": "cable_hanging_6.glb",
       "category": "structure",
@@ -827,6 +899,57 @@
         "Vine"
       ],
       "notes": "34 folded blades and three seed stalks, about 0.45 m. COLOR_0 is a grey shade (0.3 inside/base .. 1.0 tips) to multiply into the albedo."
+    },
+    "gun_orb": {
+      "file": "gun_orb.glb",
+      "category": "robot",
+      "size_m": [
+        0.34,
+        0.218,
+        0.3
+      ],
+      "bounds_min": [
+        -0.17,
+        -0.109,
+        -0.15
+      ],
+      "bounds_max": [
+        0.17,
+        0.109,
+        0.15
+      ],
+      "origin": "center of the pod; the muzzle points +X",
+      "triangles": 5056,
+      "material_slots": [
+        "Metal_Brass",
+        "Robot_Shell",
+        "Hull_Dark",
+        "Emissive_Core",
+        "Metal_Bare"
+      ],
+      "notes": "The robot's weapon, 0.34 m long: a cream enamel bulb with a threaded brass tail, a ribbed brass muzzle collar around a glowing lens (Emissive_Core), a lit porthole on each side and two swept fins (top and bottom, so it looks right at any aim angle). Rotate about Y to aim; `muzzle` is the lens tip.",
+      "muzzle": [
+        0.17,
+        0.0,
+        0.0
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "aim_axis": [
+        0,
+        1,
+        0
+      ],
+      "attach": {
+        "light": [
+          0.17,
+          0.0,
+          0.0
+        ]
+      }
     },
     "hull_block_1x1": {
       "file": "hull_block_1x1.glb",
@@ -2415,6 +2538,52 @@
       ],
       "max_travel_m": 0.16,
       "deck_top_z": 0.07
+    },
+    "swarmer_body": {
+      "file": "swarmer_body.glb",
+      "category": "enemy",
+      "size_m": [
+        0.495,
+        0.26,
+        0.492
+      ],
+      "bounds_min": [
+        -0.26,
+        -0.13,
+        -0.246
+      ],
+      "bounds_max": [
+        0.235,
+        0.13,
+        0.246
+      ],
+      "origin": "center of the body (on its long axis)",
+      "triangles": 2136,
+      "material_slots": [
+        "Metal_Bare",
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Emissive_Enemy",
+        "Glass_Dark"
+      ],
+      "notes": "Swarmer, faces +X, 0.47 m long, 0.49 m tall: a hornet dart with a hazard-striped abdomen ending in a steel sting, one red eye under a brow, four steel blades swept back in an X. Single mesh, under 3k triangles; bank and wobble it in code.",
+      "attach": {
+        "eye": [
+          0.21,
+          0,
+          0
+        ],
+        "light": [
+          0.21,
+          0,
+          0
+        ],
+        "eye_forward": [
+          1,
+          0,
+          0
+        ]
+      }
     },
     "turret_base": {
       "file": "turret_base.glb",
