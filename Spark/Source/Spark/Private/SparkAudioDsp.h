@@ -997,6 +997,40 @@ namespace SparkDsp
 		}
 	};
 
+	/**
+	 * A slow compressor in front of the limiter, for the fights: when many loud things pile up (a chain
+	 * of barrels, a Nova through a swarm) it leans on the whole mix instead of letting the limiter
+	 * chew on it. Its threshold is above anything the quiet game reaches, so that is left untouched.
+	 */
+	struct FGlue
+	{
+		static constexpr float Threshold = 0.2f;      // RMS, about -14 dBFS
+		static constexpr float Ratio = 2.5f;
+		float MeanSquare = 0.0f, Gain = 1.0f, Target = 1.0f;
+		float LevelCoef = 0.001f, DownCoef = 0.002f, UpCoef = 0.0001f;
+		int32_t Countdown = 0;
+
+		void Init(float SampleRate)
+		{
+			LevelCoef = SlewCoef(0.04f, 1.0f / SampleRate);
+			DownCoef = SlewCoef(0.015f, 1.0f / SampleRate);
+			UpCoef = SlewCoef(0.22f, 1.0f / SampleRate);
+		}
+
+		void Process(float& L, float& R)
+		{
+			MeanSquare += LevelCoef * (0.5f * (L * L + R * R) - MeanSquare);
+			if (--Countdown <= 0)
+			{
+				Countdown = 16;
+				Target = MeanSquare > Threshold * Threshold ? std::pow(Threshold * Threshold / MeanSquare, 0.5f * (1.0f - 1.0f / Ratio)) : 1.0f;
+			}
+			Gain += (Target < Gain ? DownCoef : UpCoef) * (Target - Gain);
+			L *= Gain;
+			R *= Gain;
+		}
+	};
+
 	// ---------------------------------------------------------------------------------------------
 	// Drums and saws for the combat music.
 
@@ -1123,6 +1157,7 @@ namespace SparkDsp
 			Reverb.Init(SampleRate, ReverbSeconds, ReverbDampHz);
 			Echo.Init(SampleRate);
 			Limiter.Init(SampleRate);
+			Glue.Init(SampleRate);
 
 			for (int32_t i = 0; i < 2; ++i)
 			{
@@ -1148,7 +1183,7 @@ namespace SparkDsp
 			SkidNoise.Seed(Seed * 23u + 13u);
 			SkidRough.SetCutoff(SampleRate, 40.0f);
 			SkidBand.Set(SampleRate, 1900.0f, 1.0f);
-			SkidHiss.Set(SampleRate, 5200.0f, 0.8f);
+			SkidHiss.Set(SampleRate, 4600.0f, 0.8f);
 			SeqRandom.Seed(Seed * 29u + 17u);
 			Hat.Random.Seed(Seed * 37u + 19u);
 			Hat.bHigh = true;
@@ -2325,22 +2360,22 @@ namespace SparkDsp
 			{
 				// A fat blast: a wide roar of noise closing down, a punch under it, a bark in the middle.
 				const float Aim = Clamp(Event.A, -1.0f, 1.0f);
-				FSweepSpec Blast = NoiseSweep(0.62f, Filter_Low, 4400.0f, 520.0f, 0.1f, 0.8f, 0.015f, 0.17f);
+				FSweepSpec Blast = NoiseSweep(0.5f, Filter_Low, 4400.0f, 520.0f, 0.1f, 0.8f, 0.015f, 0.17f);
 				Blast.Curve = 0.6f;
 				Blast.Attack = 0.0008f;
 				Blast.Pan0 = Blast.Pan1 = 0.25f * Aim;
 				Blast.Send = 0.25f;
 				Blast.Echo = 0.2f;
 				Play(Blast);
-				FSweepSpec Punch = ToneSweep(0.5f, 165.0f, 48.0f, 0.08f, 0.02f, 0.16f, 0.3f);
+				FSweepSpec Punch = ToneSweep(0.4f, 165.0f, 48.0f, 0.08f, 0.02f, 0.16f, 0.3f);
 				Punch.Attack = 0.0015f;
 				Punch.Send = 0.1f;
 				Play(Punch);
-				FSweepSpec Bark = ToneSweep(0.2f, 520.0f, 150.0f, 0.07f, 0.01f, 0.09f, 1.0f);
+				FSweepSpec Bark = ToneSweep(0.17f, 520.0f, 150.0f, 0.07f, 0.01f, 0.09f, 1.0f);
 				Bark.Fm = 0.2f;
 				Bark.Attack = 0.001f;
 				Play(Bark);
-				FSweepSpec Crack = NoiseSweep(0.36f, Filter_High, 4500.0f, 3000.0f, 0.02f, 0.8f, 0.0f, 0.04f);
+				FSweepSpec Crack = NoiseSweep(0.24f, Filter_High, 4500.0f, 3000.0f, 0.02f, 0.8f, 0.0f, 0.04f);
 				Crack.Attack = 0.0005f;
 				Crack.Send = 0.2f;
 				Play(Crack);
@@ -2360,7 +2395,7 @@ namespace SparkDsp
 				// The charge let go: a crack, a beam searing down four octaves, a deep kick, and the
 				// root and fifth left ringing in the hall.
 				const float Aim = Clamp(Event.A, -1.0f, 1.0f);
-				FSweepSpec Crack = NoiseSweep(0.55f, Filter_High, 5200.0f, 2400.0f, 0.03f, 0.8f, 0.006f, 0.06f);
+				FSweepSpec Crack = NoiseSweep(0.36f, Filter_High, 5200.0f, 2400.0f, 0.03f, 0.8f, 0.006f, 0.06f);
 				Crack.Attack = 0.0005f;
 				Crack.Send = 0.35f;
 				Crack.Echo = 0.4f;
@@ -2374,14 +2409,14 @@ namespace SparkDsp
 				Beam.Send = 0.4f;
 				Beam.Echo = 0.45f;
 				Play(Beam);
-				FSweepSpec Sear = NoiseSweep(0.5f, Filter_Band, 5200.0f, 650.0f, 0.3f, 2.2f, 0.08f, 0.4f);
+				FSweepSpec Sear = NoiseSweep(0.42f, Filter_Band, 5200.0f, 650.0f, 0.3f, 2.2f, 0.08f, 0.4f);
 				Sear.Curve = 0.6f;
 				Sear.Pan0 = 0.0f;
 				Sear.Pan1 = 0.8f * Aim;
 				Sear.Send = 0.45f;
 				Sear.Echo = 0.45f;
 				Play(Sear);
-				FSweepSpec Punch = ToneSweep(0.62f, 140.0f, 36.0f, 0.12f, 0.03f, 0.34f, 0.4f);
+				FSweepSpec Punch = ToneSweep(0.54f, 140.0f, 36.0f, 0.12f, 0.03f, 0.34f, 0.4f);
 				Punch.Send = 0.15f;
 				Play(Punch);
 				for (int32_t i = 0; i < 3; ++i)
@@ -2452,7 +2487,7 @@ namespace SparkDsp
 				// A cut through metal: the edge singing, a sheet of steel ringing short, a chop under it.
 				const float Level = Lerp(0.5f, 1.0f, Clamp01(Event.B));
 				const float Pan = 0.7f * Clamp(Event.A, -1.0f, 1.0f);
-				FSweepSpec Shing = NoiseSweep(0.42f * Level, Filter_High, 5200.0f, 3200.0f, 0.05f, 0.8f, 0.004f, 0.09f);
+				FSweepSpec Shing = NoiseSweep(0.19f * Level, Filter_High, 5200.0f, 3200.0f, 0.05f, 0.8f, 0.004f, 0.09f);
 				Shing.Attack = 0.0006f;
 				Shing.Pan0 = Shing.Pan1 = Pan;
 				Shing.Echo = 0.2f;
@@ -2471,7 +2506,7 @@ namespace SparkDsp
 				Cut.Amp *= 0.5f;
 				Cut.Decay = 0.16f;
 				Play(Cut, 0.006f);
-				FSweepSpec Chop = ToneSweep(0.34f * Level, 250.0f, 85.0f, 0.05f, 0.006f, 0.09f, 0.3f);
+				FSweepSpec Chop = ToneSweep(0.26f * Level, 250.0f, 85.0f, 0.05f, 0.006f, 0.09f, 0.3f);
 				Chop.Attack = 0.001f;
 				Chop.Pan0 = Chop.Pan1 = 0.5f * Pan;
 				Play(Chop);
@@ -2503,7 +2538,7 @@ namespace SparkDsp
 				Ting.Decay = 0.7f;
 				Ting.Pan = 0.0f;
 				Play(Ting, 0.004f);
-				FSweepSpec Spark = NoiseSweep(0.46f, Filter_High, 6000.0f, 3500.0f, 0.02f, 0.8f, 0.0f, 0.035f);
+				FSweepSpec Spark = NoiseSweep(0.26f, Filter_High, 6000.0f, 3500.0f, 0.02f, 0.8f, 0.0f, 0.035f);
 				Spark.Attack = 0.0005f;
 				Spark.Pan0 = Spark.Pan1 = Pan;
 				Spark.Echo = 0.3f;
@@ -2515,7 +2550,7 @@ namespace SparkDsp
 				Zap.Send = 0.3f;
 				Zap.Echo = 0.3f;
 				Play(Zap, 0.01f);
-				FSweepSpec Clank = ToneSweep(0.3f, 310.0f, 120.0f, 0.03f, 0.005f, 0.07f, 0.4f);
+				FSweepSpec Clank = ToneSweep(0.22f, 310.0f, 120.0f, 0.03f, 0.005f, 0.07f, 0.4f);
 				Clank.Attack = 0.001f;
 				Play(Clank);
 				break;
@@ -2550,10 +2585,10 @@ namespace SparkDsp
 				const float Near = Clamp01(Event.B);
 				const float Heat = ShotHeat;
 				ShotHeat += 1.0f;
-				const float Level = Lerp(0.3f, 1.0f, Near) / (1.0f + 0.45f * Heat);
+				const float Level = Lerp(0.3f, 1.0f, Near) / (1.0f + 0.22f * Heat);
 				const float Pan = 0.8f * Clamp(Event.A, -1.0f, 1.0f);
 				const float End = MidiToHz(RootMidi + (bBolt ? 0.0f : 12.0f) + ScaleSemis(bAmber, Random.Int(5)));
-				FSweepSpec Pew = ToneSweep(0.13f * Level, End * 2.5f, End, 0.05f, 0.01f, 0.07f, bBolt ? 0.6f : 0.25f);
+				FSweepSpec Pew = ToneSweep(0.17f * Level, End * 2.5f, End, 0.05f, 0.01f, 0.07f, bBolt ? 0.6f : 0.25f);
 				Pew.Curve = 0.55f;
 				Pew.Pan0 = Pew.Pan1 = Pan;
 				Pew.Send = Lerp(0.5f, 0.25f, Near);
@@ -2573,12 +2608,12 @@ namespace SparkDsp
 				// Unmistakable: everything else ducks, and into the gap a hard crunch, a punch, glass
 				// cracking and a sour buzz falling an octave. On the last point of health it hits lower.
 				const bool bLast = Event.A < 1.5f;
-				FSweepSpec Crunch = NoiseSweep(0.8f, Filter_Band, 1150.0f, 300.0f, 0.09f, 1.1f, 0.02f, 0.16f);
+				FSweepSpec Crunch = NoiseSweep(0.62f, Filter_Band, 1150.0f, 300.0f, 0.09f, 1.1f, 0.02f, 0.16f);
 				Crunch.Bus = Bus_Hit;
 				Crunch.Attack = 0.0006f;
 				Crunch.Send = 0.2f;
 				Play(Crunch);
-				FSweepSpec Punch = ToneSweep(0.62f, 195.0f, 42.0f, 0.09f, 0.025f, bLast ? 0.34f : 0.2f, 0.4f);
+				FSweepSpec Punch = ToneSweep(0.5f, 195.0f, 42.0f, 0.09f, 0.025f, bLast ? 0.34f : 0.2f, 0.4f);
 				Punch.Bus = Bus_Hit;
 				Punch.Attack = 0.001f;
 				Punch.Send = 0.1f;
@@ -2589,7 +2624,7 @@ namespace SparkDsp
 				Buzz.Send = 0.3f;
 				Buzz.Echo = 0.2f;
 				Play(Buzz);
-				FSweepSpec Crack = NoiseSweep(0.45f, Filter_High, 5000.0f, 2500.0f, 0.03f, 0.8f, 0.0f, 0.06f);
+				FSweepSpec Crack = NoiseSweep(0.28f, Filter_High, 5000.0f, 2500.0f, 0.03f, 0.8f, 0.0f, 0.06f);
 				Crack.Bus = Bus_Hit;
 				Crack.Attack = 0.0005f;
 				Play(Crack);
@@ -2615,12 +2650,12 @@ namespace SparkDsp
 				// tuned apart and the later ones carry less sub, so five barrels stay five explosions.
 				const float Size = Clamp01(Event.A);
 				const float Pan = 0.7f * Clamp(Event.B, -1.0f, 1.0f);
-				const float Level = Lerp(0.45f, 1.0f, Clamp01(Event.C));
+				const float Level = Lerp(0.45f, 1.0f, Clamp01(Event.C)) * Lerp(0.5f, 0.8f, Size);
 				const float Heat = BlastHeat;
 				BlastHeat += Size;
-				const float Thin = 1.0f / (1.0f + 0.55f * Heat);
+				const float Thin = 1.0f / (1.0f + 0.8f * Heat);
 				const float Tune = Random.Range(0.85f, 1.18f);
-				FSweepSpec Boom = ToneSweep((0.3f + 0.5f * Size) * Level * Thin, Lerp(520.0f, 400.0f, Size) * Tune, 115.0f * Tune, Lerp(0.1f, 0.28f, Size), 0.03f + 0.03f * Size, Lerp(0.25f, 0.85f, Size), 0.35f);
+				FSweepSpec Boom = ToneSweep((0.3f + 0.5f * Size) * Level * Thin, Lerp(520.0f, 400.0f, Size) * Tune, 115.0f * Tune, Lerp(0.1f, 0.28f, Size), 0.03f + 0.03f * Size, Lerp(0.25f, 0.85f, Size) / (1.0f + 0.3f * Heat), 0.35f);
 				Boom.ToneRatio = 0.27f;
 				Boom.Noise = (0.25f + 0.4f * Size) * Level * Thin;
 				Boom.Filter = Filter_Low;
@@ -2630,7 +2665,7 @@ namespace SparkDsp
 				Boom.Send = 0.3f;
 				Boom.Echo = 0.25f;
 				Play(Boom);
-				FSweepSpec Crack = NoiseSweep((0.35f + 0.3f * Size) * Level, Filter_High, 3800.0f * Tune, 1800.0f, 0.04f, 0.8f, 0.004f, 0.05f + 0.05f * Size);
+				FSweepSpec Crack = NoiseSweep((0.26f + 0.24f * Size) * Level, Filter_High, 3800.0f * Tune, 1800.0f, 0.04f, 0.8f, 0.004f, 0.05f + 0.05f * Size);
 				Crack.Attack = 0.0005f;
 				Crack.Pan0 = Crack.Pan1 = Pan;
 				Crack.Send = 0.35f;
@@ -2756,7 +2791,7 @@ namespace SparkDsp
 			{
 				// The ground pound: a sub drop, a crack, the shock running out along the floor both ways.
 				const float Strength = Clamp01(Event.A);
-				FSweepSpec Drop = ToneSweep(0.45f + 0.3f * Strength, 480.0f + 80.0f * Strength, 100.0f, 0.14f, 0.03f, 0.3f + 0.3f * Strength, 0.4f);
+				FSweepSpec Drop = ToneSweep(0.4f + 0.26f * Strength, 480.0f + 80.0f * Strength, 100.0f, 0.14f, 0.03f, 0.3f + 0.3f * Strength, 0.4f);
 				Drop.ToneRatio = 0.3f;
 				Drop.Noise = 0.3f + 0.3f * Strength;
 				Drop.Filter = Filter_Low;
@@ -2856,18 +2891,18 @@ namespace SparkDsp
 			{
 				// The shockwave: a sub drop, a ring of bright noise opening outwards to both sides, and
 				// the chord of the moment struck in glass, sliding up into tune.
-				FSweepSpec Sub = ToneSweep(0.7f, 112.0f, 27.0f, 0.38f, 0.08f, 0.8f, 0.3f);
+				FSweepSpec Sub = ToneSweep(0.55f, 112.0f, 27.0f, 0.38f, 0.08f, 0.8f, 0.3f);
 				Sub.Curve = 0.7f;
 				Sub.Attack = 0.003f;
 				Sub.Send = 0.2f;
 				Play(Sub);
-				FSweepSpec Crack = NoiseSweep(0.5f, Filter_High, 4000.0f, 2000.0f, 0.03f, 0.8f, 0.004f, 0.05f);
+				FSweepSpec Crack = NoiseSweep(0.32f, Filter_High, 4000.0f, 2000.0f, 0.03f, 0.8f, 0.004f, 0.05f);
 				Crack.Attack = 0.0005f;
 				Crack.Echo = 0.3f;
 				Play(Crack);
 				for (int32_t i = 0; i < 2; ++i)
 				{
-					FSweepSpec Ring = NoiseSweep(0.4f, Filter_Band, 500.0f, 8200.0f, 0.5f, 2.5f, 0.3f, 0.25f);
+					FSweepSpec Ring = NoiseSweep(0.34f, Filter_Band, 500.0f, 8200.0f, 0.5f, 2.5f, 0.3f, 0.25f);
 					Ring.Curve = 0.8f;
 					Ring.Attack = 0.01f;
 					Ring.Pan0 = 0.0f;
@@ -2986,7 +3021,7 @@ namespace SparkDsp
 					FBellSpec Note;
 					Note.Timbre = i < 2 ? Timbre_Glass : Timbre_Pure;
 					Note.Freq = MidiToHz(RootMidi + 12.0f + ScaleSemis(bAmber, Degrees[i] + Step));
-					Note.Amp = i < 2 ? 0.1f : 0.075f;
+					Note.Amp = i < 2 ? 0.14f : 0.1f;
 					Note.Decay = i < 2 ? 0.45f : 0.9f;
 					Note.Attack = 0.002f;
 					Note.Pan = -0.3f + 0.3f * static_cast<float>(i);
@@ -3257,7 +3292,7 @@ namespace SparkDsp
 				// Something enormous arrives: a boom from the floor and a girder ringing, a growl and a
 				// roar of air rising for two seconds, then the second blow and a chord with the half
 				// step above home leaning on it.
-				FSweepSpec Boom = ToneSweep(0.6f, 112.0f, 32.0f, 0.3f, 0.08f, 1.4f, 0.5f);
+				FSweepSpec Boom = ToneSweep(0.5f, 112.0f, 32.0f, 0.3f, 0.08f, 1.4f, 0.5f);
 				Boom.Attack = 0.004f;
 				Boom.Send = 0.5f;
 				Boom.Echo = 0.3f;
@@ -3302,16 +3337,16 @@ namespace SparkDsp
 				Play(Dread);
 				// The second blow.
 				const float Then = 2.4f;
-				FSweepSpec Blow = ToneSweep(0.72f, 135.0f, 30.0f, 0.25f, 0.08f, 1.6f, 0.5f);
+				FSweepSpec Blow = ToneSweep(0.58f, 135.0f, 30.0f, 0.25f, 0.08f, 1.6f, 0.5f);
 				Blow.Attack = 0.003f;
 				Blow.Send = 0.5f;
 				Blow.Echo = 0.3f;
 				Play(Blow, Then);
-				FSweepSpec Snap = NoiseSweep(0.55f, Filter_High, 3500.0f, 1500.0f, 0.05f, 0.8f, 0.006f, 0.1f);
+				FSweepSpec Snap = NoiseSweep(0.36f, Filter_High, 3500.0f, 1500.0f, 0.05f, 0.8f, 0.006f, 0.1f);
 				Snap.Attack = 0.0005f;
 				Snap.Echo = 0.4f;
 				Play(Snap, Then);
-				FSweepSpec Wash = NoiseSweep(0.5f, Filter_Band, 1500.0f, 240.0f, 0.4f, 0.7f, 0.05f, 0.9f);
+				FSweepSpec Wash = NoiseSweep(0.42f, Filter_Band, 1500.0f, 240.0f, 0.4f, 0.7f, 0.05f, 0.9f);
 				Wash.Send = 0.6f;
 				Wash.Echo = 0.4f;
 				Play(Wash, Then);
@@ -3338,16 +3373,16 @@ namespace SparkDsp
 				// It gets worse: a blow, a short hard chord, and a horn climbing (to the fifth; to the
 				// octave for the last phase).
 				const bool bLast = Event.A > 2.5f;
-				FSweepSpec Blow = ToneSweep(0.68f, 140.0f, 32.0f, 0.2f, 0.06f, 0.9f, 0.5f);
+				FSweepSpec Blow = ToneSweep(0.55f, 140.0f, 32.0f, 0.2f, 0.06f, 0.9f, 0.5f);
 				Blow.Attack = 0.003f;
 				Blow.Send = 0.4f;
 				Blow.Echo = 0.3f;
 				Play(Blow);
-				FSweepSpec Snap = NoiseSweep(0.5f, Filter_High, 3500.0f, 1500.0f, 0.05f, 0.8f, 0.006f, 0.09f);
+				FSweepSpec Snap = NoiseSweep(0.34f, Filter_High, 3500.0f, 1500.0f, 0.05f, 0.8f, 0.006f, 0.09f);
 				Snap.Attack = 0.0005f;
 				Snap.Echo = 0.4f;
 				Play(Snap);
-				FSweepSpec Wash = NoiseSweep(0.4f, Filter_Band, 1400.0f, 260.0f, 0.3f, 0.7f, 0.04f, 0.6f);
+				FSweepSpec Wash = NoiseSweep(0.34f, Filter_Band, 1400.0f, 260.0f, 0.3f, 0.7f, 0.04f, 0.6f);
 				Wash.Send = 0.5f;
 				Wash.Echo = 0.4f;
 				Play(Wash);
@@ -3392,15 +3427,15 @@ namespace SparkDsp
 			{
 				// The long fall: it is hit, groans down three octaves while it blows apart from the
 				// inside, one last enormous blast, and then the chord of home, major, with bells climbing.
-				FSweepSpec First = ToneSweep(0.6f, 480.0f, 110.0f, 0.2f, 0.05f, 0.7f, 0.4f);
+				FSweepSpec First = ToneSweep(0.5f, 480.0f, 110.0f, 0.2f, 0.05f, 0.7f, 0.4f);
 				First.ToneRatio = 0.28f;
-				First.Noise = 0.5f;
+				First.Noise = 0.42f;
 				First.Filter = Filter_Low;
 				First.Q = 0.8f;
 				First.Send = 0.4f;
 				First.Echo = 0.3f;
 				Play(First);
-				FSweepSpec Snap = NoiseSweep(0.55f, Filter_High, 3800.0f, 1600.0f, 0.05f, 0.8f, 0.006f, 0.1f);
+				FSweepSpec Snap = NoiseSweep(0.36f, Filter_High, 3800.0f, 1600.0f, 0.05f, 0.8f, 0.006f, 0.1f);
 				Snap.Attack = 0.0005f;
 				Snap.Echo = 0.4f;
 				Play(Snap);
@@ -3429,7 +3464,7 @@ namespace SparkDsp
 					Pop.Send = 0.35f;
 					Pop.Echo = 0.3f;
 					Play(Pop, Blasts[i]);
-					FSweepSpec Spit = NoiseSweep(0.36f, Filter_High, 3600.0f * Tune, 1700.0f, 0.04f, 0.8f, 0.004f, 0.08f);
+					FSweepSpec Spit = NoiseSweep(0.26f, Filter_High, 3600.0f * Tune, 1700.0f, 0.04f, 0.8f, 0.004f, 0.08f);
 					Spit.Attack = 0.0005f;
 					Spit.Pan0 = Spit.Pan1 = Pan;
 					Spit.Send = 0.4f;
@@ -3450,20 +3485,20 @@ namespace SparkDsp
 					Play(Piece, Random.Range(0.3f, 3.2f));
 				}
 				const float Then = 2.15f;
-				FSweepSpec Last = ToneSweep(0.74f, 520.0f, 96.0f, 0.34f, 0.08f, 1.8f, 0.5f);
+				FSweepSpec Last = ToneSweep(0.6f, 520.0f, 96.0f, 0.34f, 0.08f, 1.8f, 0.5f);
 				Last.ToneRatio = 0.29f;
-				Last.Noise = 0.6f;
+				Last.Noise = 0.5f;
 				Last.Filter = Filter_Low;
 				Last.Q = 0.8f;
 				Last.Attack = 0.003f;
 				Last.Send = 0.5f;
 				Last.Echo = 0.3f;
 				Play(Last, Then);
-				FSweepSpec Wash = NoiseSweep(0.6f, Filter_Band, 1600.0f, 200.0f, 0.5f, 0.7f, 0.06f, 0.9f);
+				FSweepSpec Wash = NoiseSweep(0.5f, Filter_Band, 1600.0f, 200.0f, 0.5f, 0.7f, 0.06f, 0.9f);
 				Wash.Send = 0.6f;
 				Wash.Echo = 0.4f;
 				Play(Wash, Then);
-				FSweepSpec Rip = NoiseSweep(0.55f, Filter_High, 4200.0f, 1500.0f, 0.06f, 0.8f, 0.008f, 0.12f);
+				FSweepSpec Rip = NoiseSweep(0.36f, Filter_High, 4200.0f, 1500.0f, 0.06f, 0.8f, 0.008f, 0.12f);
 				Rip.Attack = 0.0005f;
 				Rip.Echo = 0.4f;
 				Play(Rip, Then);
@@ -3541,6 +3576,7 @@ namespace SparkDsp
 				const float Gain = Mix.Master * Volume * MasterFade * MasterGain;
 				L *= Gain;
 				R *= Gain;
+				Glue.Process(L, R);
 				Limiter.Process(L, R);
 				Out[2 * Frame] = L;
 				Out[2 * Frame + 1] = R;
@@ -4323,13 +4359,13 @@ namespace SparkDsp
 		// arpeggio and the snare (0.5), everything doubled up and the stabs (0.9). All of it follows
 		// the pad's chord (taken at each bar line) and the light's scale.
 
-		static constexpr float KickLevel = 0.42f;
-		static constexpr float BassAmp = 0.15f;
-		static constexpr float HatLevel = 0.055f;
-		static constexpr float SnareLevel = 0.16f;
-		static constexpr float ArpLevel = 0.05f;
-		static constexpr float StabAmp = 0.036f;
-		static constexpr float HeartLevel = 0.5f;
+		static constexpr float KickLevel = 0.8f;
+		static constexpr float BassAmp = 0.3f;
+		static constexpr float HatLevel = 0.12f;
+		static constexpr float SnareLevel = 0.32f;
+		static constexpr float ArpLevel = 0.1f;
+		static constexpr float StabAmp = 0.075f;
+		static constexpr float HeartLevel = 1.7f;
 		static constexpr int32_t StabNotes = 4;
 
 		void ControlCombat(float Dt, bool bAmber)
@@ -4350,6 +4386,7 @@ namespace SparkDsp
 			}
 
 			const float C = Combat;
+			CombatGain = 0.8f + 0.4f * C;      // and all of it louder as it grows
 			const float StepLen = 15.0f / Lerp(CombatBpmLow, CombatBpmHigh, C);
 			BassLp.Set(SampleRate, 200.0f + 500.0f * C + BassBite * (500.0f + 1500.0f * C), 1.5f);
 			BassBite -= BassBite * SlewCoef(0.05f, Dt);
@@ -4382,11 +4419,11 @@ namespace SparkDsp
 			{
 				if ((S & 7) == 0)
 				{
-					Heart.Trigger(HeartLevel * HeartGain, SampleRate, 52.0f, 60.0f, 0.24f, 0.05f, 3.0f);
+					Heart.Trigger(HeartLevel * HeartGain, SampleRate, 62.0f, 95.0f, 0.24f, 0.07f, 6.0f);
 				}
 				else if ((S & 7) == 2)
 				{
-					Heart.Trigger(0.7f * HeartLevel * HeartGain, SampleRate, 60.0f, 70.0f, 0.2f, 0.05f, 3.0f);
+					Heart.Trigger(0.7f * HeartLevel * HeartGain, SampleRate, 74.0f, 105.0f, 0.2f, 0.07f, 6.0f);
 				}
 			}
 			if (C < 0.004f)
@@ -4415,7 +4452,7 @@ namespace SparkDsp
 			}
 			if (KickGain * KickHit > 0.01f)
 			{
-				KickDrum.Trigger(KickLevel * KickGain * KickHit, SampleRate, 47.0f, 125.0f, 0.3f, 0.07f, 2.6f);
+				KickDrum.Trigger(KickLevel * CombatGain * KickGain * KickHit, SampleRate, 47.0f, 125.0f, 0.3f, 0.07f, 2.6f);
 				KickDuckTarget = KickGain * KickHit;
 			}
 
@@ -4425,7 +4462,7 @@ namespace SparkDsp
 			if (HatGain * HatHit > 0.01f)
 			{
 				const bool bOpen = (S & 3) == 2 && C > 0.55f;
-				Hat.Trigger(HatLevel * HatGain * HatHit * Vel, bOpen ? 0.16f : 0.04f, SampleRate, (S & 1) != 0 ? 0.3f : -0.2f);
+				Hat.Trigger(HatLevel * CombatGain * HatGain * HatHit * Vel, bOpen ? 0.16f : 0.04f, SampleRate, (S & 1) != 0 ? 0.3f : -0.2f);
 			}
 
 			// Snare on two and four; a roll into the phrase's end when it is a boss.
@@ -4441,8 +4478,8 @@ namespace SparkDsp
 			}
 			if (SnareGain * SnareHit > 0.01f)
 			{
-				Snare.Trigger(SnareLevel * SnareGain * SnareHit * Vel, 0.16f, SampleRate, 0.08f);
-				SnareBody.Trigger(0.8f * SnareLevel * SnareGain * SnareHit, SampleRate, 165.0f, 70.0f, 0.11f, 0.03f, 1.5f);
+				Snare.Trigger(SnareLevel * CombatGain * SnareGain * SnareHit * Vel, 0.16f, SampleRate, 0.08f);
+				SnareBody.Trigger(0.8f * SnareLevel * CombatGain * SnareGain * SnareHit, SampleRate, 165.0f, 70.0f, 0.11f, 0.03f, 1.5f);
 			}
 
 			// Bass: a gated ostinato on the chord's root, reaching for the octave, the fifth and the seventh.
@@ -4454,7 +4491,7 @@ namespace SparkDsp
 			if (BassGain > 0.01f && BassNote != Rest && ((S & 1) == 0 || C > 0.42f))
 			{
 				BassInc = MidiToHz(RootMidi - 24.0f + SeqRoot + ScaleSemis(bAmber, BassNote)) / SampleRate;
-				BassLevel = BassAmp * BassGain * ((S & 3) == 0 ? 1.0f : 0.8f);
+				BassLevel = BassAmp * CombatGain * BassGain * ((S & 3) == 0 ? 1.0f : 0.8f);
 				BassHold = static_cast<int32_t>(0.5f * StepLen * SampleRate);
 				BassBite = 1.0f;
 			}
@@ -4469,7 +4506,7 @@ namespace SparkDsp
 				Note.Bus = Bus_Music;
 				Note.Timbre = bAmber ? Timbre_Warm : Timbre_Glass;
 				Note.Freq = MidiToHz(RootMidi + 12.0f + SeqRoot + ScaleSemis(bAmber, Shape[S & 7] + Lift[Bar]));
-				Note.Amp = ArpLevel * ArpGain * ((S & 3) == 0 ? 1.0f : 0.7f) * Vel;
+				Note.Amp = ArpLevel * CombatGain * ArpGain * ((S & 3) == 0 ? 1.0f : 0.7f) * Vel;
 				Note.Decay = 0.26f;
 				Note.Attack = 0.002f;
 				Note.Pan = (S & 1) != 0 ? 0.45f : -0.45f;
@@ -4489,7 +4526,7 @@ namespace SparkDsp
 				{
 					StabInc[i] = MidiToHz(Notes[i]) * (1.0f + 0.003f * static_cast<float>(i - 1)) / SampleRate;
 				}
-				StabLevel = StabAmp * StabGain * (S == 0 ? 1.0f : 0.8f);
+				StabLevel = StabAmp * CombatGain * StabGain * (S == 0 ? 1.0f : 0.8f);
 				StabHold = static_cast<int32_t>(0.6f * StepLen * SampleRate);
 				StabBite = 1.0f;
 			}
@@ -4718,7 +4755,7 @@ namespace SparkDsp
 				const float Grain = SkidRough.Process(White) * 6.0f;
 				SkidBand.Process(White);
 				SkidHiss.Process(White);
-				Mono += (SkidBand.Band * (0.35f + Grain * Grain) * 0.2f + SkidHiss.High * 0.035f) * SkidGain;
+				Mono += (SkidBand.Band * (0.35f + Grain * Grain) * 0.24f + SkidHiss.Band * 0.025f) * SkidGain;
 			}
 			// The lance charging.
 			if (ChargeGain > 0.001f)
@@ -4811,6 +4848,7 @@ namespace SparkDsp
 		FReverb Reverb;
 		FEcho Echo;
 		FLimiter Limiter;
+		FGlue Glue;
 		FOnePole DcBlock[2];
 
 		// Smoothed parameters
@@ -4865,7 +4903,7 @@ namespace SparkDsp
 		float StabPhase[StabNotes] = {}, StabInc[StabNotes] = {};
 		float StabEnv = 0.0f, StabLevel = 0.0f, StabBite = 0.0f;
 		int32_t StabHold = 0;
-		float HeartGain = 0.0f;
+		float HeartGain = 0.0f, CombatGain = 1.0f;
 
 		// Combat cues
 		bool bShotFlip = false;
