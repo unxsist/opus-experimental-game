@@ -705,10 +705,7 @@ void SSparkHud::HandleEvent(ESparkEvent Type, float Value)
 		ShowNotice(TEXT("POWER CELL"));
 		break;
 	case ESparkEvent::EnemyKilled:
-		if (Value >= 2.5f)
-		{
-			ShowNotice(Value >= 4.5f ? TEXT("UNSTOPPABLE") : TEXT("CHAIN"));
-		}
+		ChainPulse = 1.0f;
 		break;
 	default:
 		break;
@@ -751,6 +748,17 @@ void SSparkHud::Advance(float DeltaTime)
 	SwitchBloom = FMath::Max(0.0f, SwitchBloom - DeltaTime * 2.4f);
 	RespawnFlash = FMath::Max(0.0f, RespawnFlash - DeltaTime * 4.0f);
 	MotePulse = FMath::Max(0.0f, MotePulse - DeltaTime * 2.8f);
+	ChainPulse = FMath::Max(0.0f, ChainPulse - DeltaTime * 3.5f);
+	// The chain counter lingers a moment after the chain ends.
+	if (Frame.Chain >= 2)
+	{
+		ChainShown = Frame.Chain;
+		ChainShow = 1.6f;
+	}
+	else
+	{
+		ChainShow = FMath::Max(0.0f, ChainShow - DeltaTime);
+	}
 
 	// Title: fades in, holds until the player moves, then makes room for the live HUD.
 	TitleIn = Phase(HudTime, 0.25f, TitleFadeIn);
@@ -952,6 +960,37 @@ void SSparkHud::PaintLive(FPainter& P, const FVector2f& Screen) const
 		P.Glow(Tip, 9.0f + 8.0f * MotePulse, Light, A * (0.7f + 0.3f * MotePulse));
 		P.Disc(Tip, 1.6f, White(A));
 		P.Text(TEXT("MOTES"), Font_Label, X, LineY + 19.0f, White(0.46f * A));
+		// Power cells, when the level has them: small lozenges that light as they are found.
+		for (int32 i = 0; i < Frame.CellTotal; ++i)
+		{
+			const FVector2f At(X + 6.0f + 20.0f * i, LineY + 46.0f);
+			const bool bHave = i < Frame.Cells;
+			const FLinearColor Violet(0.75f, 0.5f, 1.0f);
+			if (bHave)
+			{
+				P.Glow(At, 14.0f, Violet, 0.8f * A);
+			}
+			P.Ring(At, 5.0f, 1.2f, bHave ? WithAlpha(Mix(Violet, FLinearColor::White, 0.5f), A) : White(0.3f * A));
+			if (bHave)
+			{
+				P.Disc(At, 2.6f, White(A));
+			}
+		}
+		if (Frame.CellTotal > 0)
+		{
+			P.Text(TEXT("CELLS"), Font_Label, X + 20.0f * Frame.CellTotal + 6.0f, LineY + 49.0f, White(0.46f * A));
+		}
+	}
+
+	// --- chain, beside the robot: kills without touching the ground ---
+	if (ChainShow > 0.0f && ChainShown >= 2)
+	{
+		const float Ac = A * FMath::Clamp(ChainShow / 0.4f, 0.0f, 1.0f);
+		const FVector2f At(Frame.PlayerScreen.X * Screen.X, Frame.PlayerScreen.Y * Screen.Y - 86.0f - 10.0f * ChainPulse);
+		const FLinearColor Hot = Mix(FLinearColor(1.0f, 0.45f, 0.12f), FLinearColor::White, 0.35f + 0.4f * ChainPulse);
+		P.Glow(At - FVector2f(0.0f, 10.0f), 60.0f + 40.0f * ChainPulse, FLinearColor(1.0f, 0.4f, 0.1f), Ac * (0.25f + 0.45f * ChainPulse));
+		P.Text(FString::Printf(TEXT("x%d"), ChainShown), Font_Count, At.X, At.Y, WithAlpha(Hot, Ac), 0.5f);
+		P.Text(TEXT("CHAIN"), Font_Label, At.X, At.Y + 17.0f, White(0.7f * Ac), 0.5f);
 	}
 
 	// --- time, top right ---

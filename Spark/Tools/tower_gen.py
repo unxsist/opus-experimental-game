@@ -42,17 +42,22 @@ g.fill(5, C - 2, R, C - 1)
 g.fill(2, B + 2, 4, C + 1, ">")
 g.put(10, C, "C")
 g.put(12, C + 1, "7")              # hint: light every socket
-g.put(14, C, "1")
-g.put(21, C, "m")
-g.put(28, C, "1")
-g.col(31, C, C + 3, "!")
-g.put(34, C, "C")
+g.put(14, C, "1")                  # the first socket: the clock starts
+g.put(17, C, "m")
+# The second socket waits across a pit, on a bridge of the other color: switch in the air, be quick.
+g.fill(21, C - 2, 31, C - 1, " ")
+g.row(21, 24, C - 1, "B")
+g.col(26, C, C + 3, "x")
+g.row(27, 31, C - 1, "A")
+g.put(29, C, "1")
+g.col(34, C, C + 3, "!")
+g.put(36, C, "C")
 g.fill(38, C, R, C + 5)            # a sheer face, six high
 g.col(37, C + 1, C + 6, "k")
 
 # --- Floor D (y = 20), heading left: a spring, a long glide past a sentry, a power cell, the lift --
 D = 20
-g.fill(L + 3, D - 2, 33, D - 1)
+g.fill(L + 3, D - 2, 34, D - 1)
 g.put(42, D, "<"); g.put(43, D, "<")
 g.put(41, D, "<")
 g.put(31, D, "C")
@@ -72,17 +77,19 @@ g.fill(5, E - 2, R, E - 1)
 for x in (2, 3, 4):
     g.put(x, E, ">")
 g.put(8, E, "C")
-g.put(12, E + 1, "R")              # the surge wakes when the robot rises past here
-g.motes(10, 14, E + 1)
-g.put(16, E, "%")
+g.put(10, E, "W")                  # two lasers, out of step
+g.col(12, E, E + 3, "l")
+g.col(15, E, E + 3, "l")
+g.put(18, E + 2, "R")              # the surge wakes when the robot rises past here
+g.put(19, E, "%")
 
 # --- The shaft: straight up, the surge behind -----------------------------------------------------
 S1 = E + 5                         # ledge 1
-g.fill(19, S1 - 2, 27, S1 - 1)
-g.motes(20, 26, S1 + 1)
-g.put(31, S1 + 1, "v")             # a chain of sentries over the gap
-g.put(35, S1 + 1, "v")
-g.fill(38, S1 - 2, R, S1 - 1)      # ledge 2
+g.fill(22, S1 - 2, 28, S1 - 1)
+g.motes(23, 27, S1 + 1)
+g.put(32, S1 + 1, "v")             # a chain of sentries over the gap
+g.put(36, S1 + 1, "v")
+g.fill(39, S1 - 2, R, S1 - 1)      # ledge 2
 g.put(43, S1, "%")
 S2 = S1 + 5                        # ledge 3, heading left
 g.fill(41, S1 + 2, 43, S2 + 1, "<")

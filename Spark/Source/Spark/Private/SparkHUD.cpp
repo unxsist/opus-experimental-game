@@ -72,6 +72,7 @@ void ASparkHUD::Tick(float DeltaSeconds)
 		Frame.Deaths = Robot->GetDeaths();
 		Frame.RunTime = Robot->GetRunTime();
 		Frame.Speed = static_cast<float>(Robot->GetVelocity().Size());
+		Frame.Chain = Robot->GetChain();
 
 		// Where the robot is on screen, as a fraction of the viewport: sparks fly from there.
 		int32 SizeX = 0;
@@ -92,6 +93,8 @@ void ASparkHUD::Tick(float DeltaSeconds)
 	{
 		Frame.MoteTotal = Level->GetMoteCount();
 		Frame.LevelWidth = Level->GetWidth();
+		Frame.Cells = Level->GetCellsTaken();
+		Frame.CellTotal = Level->GetCellCount();
 	}
 	Widget->SetFrame(Frame);
 

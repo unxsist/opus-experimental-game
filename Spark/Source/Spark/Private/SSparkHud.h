@@ -43,6 +43,9 @@ struct FSparkHudFrame
 	float RunTime = 0.0f;
 	float Speed = 0.0f;
 	int32 LevelWidth = 0;                              // in cells; sets the par time on the end card
+	int32 Chain = 0;                                   // kills since last touching the ground
+	int32 Cells = 0;
+	int32 CellTotal = 0;
 	FVector2f PlayerScreen = FVector2f(0.5f, 0.56f);   // the robot on screen, as a fraction of the viewport
 };
 
@@ -126,6 +129,9 @@ private:
 	FFly Flies[8];
 	int32 ShownMotes = 0;
 	float MotePulse = 0.0f;
+	float ChainPulse = 0.0f;
+	float ChainShow = 0.0f;
+	int32 ChainShown = 0;
 	bool bAllMotesAnnounced = false;
 
 	// Notices

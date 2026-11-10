@@ -112,6 +112,18 @@ fill(262, 0, 264, T4 - 1, " ")
 put(274, T4, "E")
 fill(W - 2, T4, W - 1, H - 1)
 
+# --- Company: enemies and traps along the way -------------------------------------------------------
+put(10, F, "m")                     # at the bottom of the shaft
+put(27, T1, "O")                    # a saw sweeping the floor before the pistons
+row(28, 31, T1, "=")
+put(52, T1, "t")                    # a turret before the light stairs
+put(56, T1, "C")
+put(115, T3, "m")
+put(133, T3, "t")                   # a turret watches the run-up to the leap
+put(179, T4, "m")                   # in the grinder's path: go through them, don't stop
+put(201, T4 + 2, "v")
+put(229, T4, "m")
+
 rows = ["".join(r).rstrip() for r in reversed(g)]
 out = os.path.join(os.path.dirname(__file__), "..", "Source", "Spark", "Private", "Levels", "Level03.inl")
 with open(out, "w") as f:
