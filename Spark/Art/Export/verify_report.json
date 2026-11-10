@@ -281,6 +281,41 @@
       "coplanar_overlaps_back_to_back": 0,
       "has_vertex_color": false
     },
+    "crumble_plate_1": {
+      "file": "crumble_plate_1.glb",
+      "objects": 1,
+      "size_m": [
+        1.0,
+        2.014,
+        0.414
+      ],
+      "min_z": -0.414,
+      "center_xy": [
+        0.5,
+        0.0
+      ],
+      "triangles": 3532,
+      "materials": [
+        "Hull_Rust",
+        "Metal_Bare"
+      ],
+      "bounds_min": [
+        0.0,
+        -1.007,
+        -0.414
+      ],
+      "bounds_max": [
+        1.0,
+        1.007,
+        0.0
+      ],
+      "budget": 9000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
     "crystal_dash": {
       "file": "crystal_dash.glb",
       "objects": 1,
@@ -309,6 +344,162 @@
         0.31
       ],
       "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "door_frame_cap": {
+      "file": "door_frame_cap.glb",
+      "objects": 1,
+      "size_m": [
+        1.215,
+        4.007,
+        0.4
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.997
+      ],
+      "triangles": 6932,
+      "materials": [
+        "Emissive_Line",
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "bounds_min": [
+        -0.607,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        0.607,
+        1.007,
+        0.4
+      ],
+      "budget": 13000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "door_segment_1": {
+      "file": "door_segment_1.glb",
+      "objects": 1,
+      "size_m": [
+        0.615,
+        4.03,
+        1.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.985
+      ],
+      "triangles": 6624,
+      "materials": [
+        "Emissive_Line",
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "bounds_min": [
+        -0.307,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        0.307,
+        1.03,
+        1.0
+      ],
+      "budget": 13000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "drone_body": {
+      "file": "drone_body.glb",
+      "objects": 1,
+      "size_m": [
+        0.636,
+        0.401,
+        0.67
+      ],
+      "min_z": -0.455,
+      "center_xy": [
+        -0.054,
+        0.0
+      ],
+      "triangles": 6908,
+      "materials": [
+        "Emissive_Enemy",
+        "Enemy_Shell",
+        "Glass_Dark",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "bounds_min": [
+        -0.372,
+        -0.201,
+        -0.455
+      ],
+      "bounds_max": [
+        0.264,
+        0.201,
+        0.215
+      ],
+      "budget": 13000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "drone_rotor": {
+      "file": "drone_rotor.glb",
+      "objects": 1,
+      "size_m": [
+        0.771,
+        0.779,
+        0.072
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 1284,
+      "materials": [
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "bounds_min": [
+        -0.386,
+        -0.389,
+        0.0
+      ],
+      "bounds_max": [
+        0.386,
+        0.389,
+        0.072
+      ],
+      "budget": 13000,
       "overlap_examples": [],
       "uv_m_per_unit": {},
       "coplanar_overlaps_same_facing": 0,
@@ -1232,6 +1423,124 @@
       "coplanar_overlaps_back_to_back": 0,
       "has_vertex_color": false
     },
+    "lift_platform_3": {
+      "file": "lift_platform_3.glb",
+      "objects": 1,
+      "size_m": [
+        3.0,
+        2.011,
+        0.41
+      ],
+      "min_z": -0.305,
+      "center_xy": [
+        1.5,
+        -0.005
+      ],
+      "triangles": 8892,
+      "materials": [
+        "Emissive_Line",
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.305
+      ],
+      "bounds_max": [
+        3.0,
+        1.011,
+        0.105
+      ],
+      "budget": 13000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "mite_body": {
+      "file": "mite_body.glb",
+      "objects": 1,
+      "size_m": [
+        0.99,
+        0.5,
+        0.664
+      ],
+      "min_z": -0.104,
+      "center_xy": [
+        -0.017,
+        0.0
+      ],
+      "triangles": 7504,
+      "materials": [
+        "Emissive_Enemy",
+        "Enemy_Shell",
+        "Glass_Dark",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "bounds_min": [
+        -0.512,
+        -0.25,
+        -0.104
+      ],
+      "bounds_max": [
+        0.478,
+        0.25,
+        0.56
+      ],
+      "budget": 13000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "mite_wheel": {
+      "file": "mite_wheel.glb",
+      "objects": 1,
+      "size_m": [
+        0.596,
+        0.335,
+        0.591
+      ],
+      "min_z": -0.291,
+      "center_xy": [
+        0.002,
+        0.0
+      ],
+      "triangles": 4416,
+      "materials": [
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "bounds_min": [
+        -0.296,
+        -0.167,
+        -0.291
+      ],
+      "bounds_max": [
+        0.3,
+        0.167,
+        0.3
+      ],
+      "budget": 13000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
     "moss_clump_a": {
       "file": "moss_clump_a.glb",
       "objects": 1,
@@ -1643,6 +1952,43 @@
       "coplanar_overlaps_back_to_back": 0,
       "has_vertex_color": false
     },
+    "power_cell": {
+      "file": "power_cell.glb",
+      "objects": 1,
+      "size_m": [
+        0.236,
+        0.236,
+        0.5
+      ],
+      "min_z": -0.25,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 2836,
+      "materials": [
+        "Crystal",
+        "Glass_Dark",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "bounds_min": [
+        -0.118,
+        -0.118,
+        -0.25
+      ],
+      "bounds_max": [
+        0.118,
+        0.118,
+        0.25
+      ],
+      "budget": 13000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
     "robot": {
       "file": "robot.glb",
       "objects": 1,
@@ -1870,6 +2216,119 @@
       "coplanar_overlaps_back_to_back": 0,
       "has_vertex_color": false
     },
+    "saw_blade": {
+      "file": "saw_blade.glb",
+      "objects": 1,
+      "size_m": [
+        1.597,
+        0.121,
+        1.597
+      ],
+      "min_z": -0.799,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 6852,
+      "materials": [
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "bounds_min": [
+        -0.799,
+        -0.06,
+        -0.799
+      ],
+      "bounds_max": [
+        0.799,
+        0.06,
+        0.799
+      ],
+      "budget": 9000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "saw_track_1": {
+      "file": "saw_track_1.glb",
+      "objects": 1,
+      "size_m": [
+        1.0,
+        0.405,
+        0.219
+      ],
+      "min_z": -0.109,
+      "center_xy": [
+        0.5,
+        0.098
+      ],
+      "triangles": 3028,
+      "materials": [
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "bounds_min": [
+        0.0,
+        -0.3,
+        -0.109
+      ],
+      "bounds_max": [
+        1.0,
+        0.105,
+        0.109
+      ],
+      "budget": 9000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "socket_lamp": {
+      "file": "socket_lamp.glb",
+      "objects": 1,
+      "size_m": [
+        0.83,
+        0.45,
+        0.83
+      ],
+      "min_z": -0.415,
+      "center_xy": [
+        0.0,
+        0.075
+      ],
+      "triangles": 4650,
+      "materials": [
+        "Emissive_Lamp",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "bounds_min": [
+        -0.415,
+        -0.3,
+        -0.415
+      ],
+      "bounds_max": [
+        0.415,
+        0.15,
+        0.415
+      ],
+      "budget": 13000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
     "spikes_1": {
       "file": "spikes_1.glb",
       "objects": 1,
@@ -1900,6 +2359,164 @@
         0.539
       ],
       "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "spring_base": {
+      "file": "spring_base.glb",
+      "objects": 1,
+      "size_m": [
+        1.0,
+        0.9,
+        0.18
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 3024,
+      "materials": [
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "bounds_min": [
+        -0.5,
+        -0.45,
+        0.0
+      ],
+      "bounds_max": [
+        0.5,
+        0.45,
+        0.18
+      ],
+      "budget": 9000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "spring_top": {
+      "file": "spring_top.glb",
+      "objects": 1,
+      "size_m": [
+        0.96,
+        0.863,
+        0.283
+      ],
+      "min_z": -0.176,
+      "center_xy": [
+        0.0,
+        -0.001
+      ],
+      "triangles": 3456,
+      "materials": [
+        "Emissive_Line",
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "bounds_min": [
+        -0.48,
+        -0.43,
+        -0.176
+      ],
+      "bounds_max": [
+        0.48,
+        0.433,
+        0.106
+      ],
+      "budget": 9000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "turret_base": {
+      "file": "turret_base.glb",
+      "objects": 1,
+      "size_m": [
+        1.0,
+        0.84,
+        0.5
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 3732,
+      "materials": [
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "bounds_min": [
+        -0.5,
+        -0.42,
+        0.0
+      ],
+      "bounds_max": [
+        0.5,
+        0.42,
+        0.5
+      ],
+      "budget": 13000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "turret_head": {
+      "file": "turret_head.glb",
+      "objects": 1,
+      "size_m": [
+        0.636,
+        0.406,
+        0.394
+      ],
+      "min_z": -0.19,
+      "center_xy": [
+        0.127,
+        0.0
+      ],
+      "triangles": 4874,
+      "materials": [
+        "Emissive_Enemy",
+        "Enemy_Shell",
+        "Glass_Dark",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "bounds_min": [
+        -0.191,
+        -0.203,
+        -0.19
+      ],
+      "bounds_max": [
+        0.445,
+        0.203,
+        0.204
+      ],
+      "budget": 13000,
       "overlap_examples": [],
       "uv_m_per_unit": {},
       "coplanar_overlaps_same_facing": 0,

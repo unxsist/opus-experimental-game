@@ -258,27 +258,26 @@
       "category": "trap",
       "size_m": [
         1.0,
-        2.033,
-        0.413
+        2.014,
+        0.414
       ],
       "bounds_min": [
         0.0,
-        -1.016,
-        -0.413
+        -1.007,
+        -0.414
       ],
       "bounds_max": [
         1.0,
-        1.016,
+        1.007,
         0.0
       ],
       "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
-      "triangles": 2560,
+      "triangles": 3532,
       "material_slots": [
         "Hull_Rust",
-        "Metal_Bare",
-        "Metal_Brass"
+        "Metal_Bare"
       ],
-      "notes": "Brittle catwalk tile, 1 m wide, 2 m deep (y -1..+1), same placement as platform_grate_*. Rusted fascias split by a jagged crack with bites out of the lower edge, snapped flanges, missing and broken grating bars, a snapped brace hanging to z = -0.42.",
+      "notes": "Brittle catwalk tile, 1 m wide, 2 m deep (y -1..+1), same placement as platform_grate_*. Rusted fascias split by a jagged crack with bites out of the lower edge, snapped flanges, missing and broken grating bars (three droop from the front edge), a snapped brace hanging to z = -0.42.",
       "tile_size_m": [
         1,
         2,
@@ -403,7 +402,7 @@
         0.215
       ],
       "origin": "pod center",
-      "triangles": 6516,
+      "triangles": 6908,
       "material_slots": [
         "Enemy_Shell",
         "Hazard_Paint",
@@ -1412,17 +1411,17 @@
       "category": "enemy",
       "size_m": [
         0.596,
-        0.379,
+        0.335,
         0.591
       ],
       "bounds_min": [
         -0.296,
-        -0.19,
+        -0.167,
         -0.291
       ],
       "bounds_max": [
         0.3,
-        0.19,
+        0.167,
         0.3
       ],
       "origin": "the axle center (shared with mite_body)",
@@ -1914,14 +1913,14 @@
         0.25
       ],
       "origin": "center",
-      "triangles": 2840,
+      "triangles": 2836,
       "material_slots": [
         "Crystal",
         "Glass_Dark",
         "Metal_Brass",
         "Metal_Bare"
       ],
-      "notes": "Collectible energy cell, 0.5 m tall: a ten-sided glowing column (Crystal slot; it is the glass and the glow in one, so the engine material decides how much it shines) between dark seals and brass end caps, four cage bars, a contact stud on top. Bob it and spin about Z.",
+      "notes": "Collectible energy cell, 0.5 m tall: an eight-sided cut-crystal column (Crystal slot; it is the glass and the glow in one, so the engine material decides how much it shines) between dark seals and brass end caps, four cage bars, a contact stud on top. Bob it and spin about Z.",
       "attach": {
         "light": [
           0,
@@ -2213,12 +2212,13 @@
         0.799
       ],
       "origin": "center, on the spin axis (Y)",
-      "triangles": 5732,
+      "triangles": 6852,
       "material_slots": [
         "Metal_Bare",
         "Metal_Brass",
         "Enemy_Shell",
-        "Hazard_Paint"
+        "Hazard_Paint",
+        "Hull_Dark"
       ],
       "notes": "Circular saw, 1.6 m over the tips of 20 hooked teeth, 28 mm plate with lightening holes and expansion slots, 0.12 m thick at the bolted hub, dashed hazard ring on both faces so the spin reads. Spin about Y; the teeth cut when the top of the blade moves toward -X (negative rotation about +Y, right-handed).",
       "spin_axis": [
@@ -2444,7 +2444,7 @@
         "Metal_Brass",
         "Rubber_Black"
       ],
-      "notes": "Turret base, 1 m wide, 0.84 m deep, 0.5 m tall: hazard-striped plinth, ribbed pedestal, a yoke with brass trunnion caps. The head pivots between the cheeks at attach.head.",
+      "notes": "Turret base, 1 m wide, 0.84 m deep, 0.5 m tall: hazard-striped plinth, ribbed pedestal, a yoke with brass trunnion caps and a chevron on each cheek. The head pivots between the cheeks (0.41 m apart) at attach.head.",
       "attach": {
         "head": [
           0.0,
@@ -2457,22 +2457,22 @@
       "file": "turret_head.glb",
       "category": "enemy",
       "size_m": [
-        0.67,
+        0.636,
         0.406,
-        0.398
+        0.394
       ],
       "bounds_min": [
-        -0.225,
+        -0.191,
         -0.203,
         -0.19
       ],
       "bounds_max": [
         0.445,
         0.203,
-        0.208
+        0.204
       ],
       "origin": "the aim pivot (trunnion axis); the barrel points +X",
-      "triangles": 4322,
+      "triangles": 4874,
       "material_slots": [
         "Enemy_Shell",
         "Emissive_Enemy",
@@ -2482,7 +2482,11 @@
         "Metal_Brass",
         "Hull_Dark"
       ],
-      "notes": "Turret head: an armored ball with one red eye clamped between two emitter jaws that converge on the muzzle, hazard crest, heat sink at the back. Rotate about aim_axis to aim. Total turret height with the head level: 0.61 m.",
+      "notes": "Turret head: an armored ball with one red eye clamped between two emitter jaws that converge on the muzzle, hazard crest, heat sink at the back. Rotate about aim_axis to aim (positive pitch = muzzle up = negative rotation about +Y, right-handed). Everything behind the jaws stays inside 0.205 m of the pivot, so the head clears the base anywhere in aim_range_deg (pitch, 0 = +X, 90 = straight up, 180 = facing -X). Total turret height with the head level: 0.61 m.",
+      "aim_range_deg": [
+        -15,
+        195
+      ],
       "attach_to": "turret_base",
       "pivot_in_base": [
         0.0,
