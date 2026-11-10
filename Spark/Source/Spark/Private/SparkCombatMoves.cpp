@@ -43,10 +43,10 @@ namespace Kit
 void ASparkCharacter::BuildCombatParts()
 {
 	UMaterialInterface* Glow = Spark::Material(TEXT("M_Glow"));
-	auto Make = [this](UStaticMesh* Mesh) -> UStaticMeshComponent*
+	auto Make = [this](UStaticMesh* PartMesh) -> UStaticMeshComponent*
 	{
 		UStaticMeshComponent* C = NewObject<UStaticMeshComponent>(this);
-		C->SetStaticMesh(Mesh);
+		C->SetStaticMesh(PartMesh);
 		C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		C->SetCastShadow(false);
 		C->SetUsingAbsoluteLocation(true);
