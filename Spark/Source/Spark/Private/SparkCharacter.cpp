@@ -903,6 +903,8 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 			{
 			case 'j': JumpBuffer = Tune::JumpBuffer; break;
 			case 'x': SwitchPolarity(); break;
+			case '(': if (Polarity != ESparkPolarity::Cyan) { SwitchPolarity(); } break;
+			case ')': if (Polarity != ESparkPolarity::Amber) { SwitchPolarity(); } break;
 			case '<': AutoDir = -1.0f; break;
 			case '>': AutoDir = 1.0f; break;
 			case 'p': AutoPause = 0.55f; break;

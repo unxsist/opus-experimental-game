@@ -120,7 +120,6 @@ put(52, T1, "t")                    # a turret before the light stairs
 put(56, T1, "C")
 put(115, T3, "m")
 put(133, T3, "t")                   # a turret watches the run-up to the leap
-put(179, T4, "m")                   # in the grinder's path: go through them, don't stop
 put(201, T4 + 2, "v")
 put(229, T4, "m")
 

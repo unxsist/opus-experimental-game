@@ -53,6 +53,7 @@ struct FSparkThing
  *   K  power cell (the exit needs them all)          R  the surge wakes here and rises after you
  *   5 6 7 8 9  HUD hints 1..5
  * Autopilot hints (never shown):
+ *   ( become cyan   ) become amber
  *   j jump   x switch color   k wall-kick zone   g glide zone   p pause   W wait for hazards   L wait for a lift
  *   < > walk left / right     dashes: d right  s left  i up  n down  u up-right  y up-left  c down-right  z down-left
  */
