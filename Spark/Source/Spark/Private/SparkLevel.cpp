@@ -24,6 +24,8 @@ namespace
 #include "Levels/Level02.inl"
 		,
 #include "Levels/Level03.inl"
+		,
+#include "Levels/Level04.inl"
 	};
 
 }
