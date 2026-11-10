@@ -100,6 +100,7 @@ motes(183, 185, T4 + 2, 1)
 row(192, 193, T4, "^")
 fill(200, 0, 203, T4 - 1, " ")       # a wider gap
 motes(200, 203, T4 + 3, 1)
+put(206, T4, "C")                    # halfway: the chase restarts from here
 fill(210, T4, 217, T4 + 1)           # a higher step
 fill(224, 0, 226, T4 - 1, " ")
 row(234, 235, T4, "^")

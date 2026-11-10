@@ -107,6 +107,7 @@ put(126, F + 6, "C")
 T = F + 6                           # the high walkway: stand on y = T
 
 # --- 6. Over the void: switch color in the air, land on the other light --------------------------
+put(148, T, "C")                    # a place to return to: the void takes practice
 row(151, 154, T - 1, "B")           # cyan (you arrive cyan)
 col(156, T, T + 3, "x")             # in the air: turn amber
 row(157, 163, T - 1, "A")
