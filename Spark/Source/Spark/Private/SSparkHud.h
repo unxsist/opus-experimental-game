@@ -46,6 +46,31 @@ struct FSparkHudFrame
 	int32 Chain = 0;                                   // kills since last touching the ground
 	int32 Cells = 0;
 	int32 CellTotal = 0;
+
+	// --- Combat ---
+	int32 Health = 5;
+	int32 MaxHealth = 5;
+	float SinceHurt = 100.0f;                          // seconds since the robot last took a hit
+	float Energy = 0.0f;                               // skill charges, 0..MaxEnergy (fractional while filling)
+	int32 MaxEnergy = 3;
+	int32 Weapon = 0;                                  // 0 pulse, 1 scatter, 2 lance
+	int32 WeaponsOwned = 1;                            // bit mask: bit N set = weapon N found
+	float LanceCharge = 0.0f;                          // 0..1 while the lance charges
+	float GrappleCooldown = 0.0f;                      // 0 = ready, 1 = just used
+	float OverdriveLeft = 0.0f;                        // 0..1 of the time-slow remaining (0 = off)
+	bool bHasAim = false;                              // the robot is aiming somewhere (mouse or stick)
+	FVector2f AimScreen = FVector2f(0.6f, 0.5f);       // where it aims, as a fraction of the viewport
+	bool bGamepadAim = false;                          // aiming with the stick: draw the reticle (the mouse has the OS crosshair)
+	int32 Combo = 0;                                   // kills in a row without a long pause
+	float ComboLeft = 0.0f;                            // 0..1 of the combo's time remaining
+	int32 Score = 0;
+	bool bArena = false;                               // locked in an arena
+	int32 Wave = 0;
+	int32 Waves = 0;
+	int32 EnemiesLeft = 0;                             // in the current wave
+	bool bBoss = false;
+	float BossHealth = 0.0f;                           // 0..1
+	int32 BossPhase = 1;
 	FVector2f PlayerScreen = FVector2f(0.5f, 0.56f);   // the robot on screen, as a fraction of the viewport
 };
 

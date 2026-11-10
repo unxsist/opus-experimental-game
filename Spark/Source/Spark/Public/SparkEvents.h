@@ -34,6 +34,36 @@ enum class ESparkEvent : uint8
 	CellCollected,   // a power cell; Value: cells so far
 	SurgeStart,      // the rising surge wakes below (vertical chase)
 	Hint,            // HUD only. Value: which hint (see SSparkHud)
+
+	// --- Combat ---
+	Shot,            // the robot fires. Value: weapon (0 pulse, 1 scatter, 2 lance); Where: aim direction (unit, X/Z)
+	LanceCharge,     // sent every frame while the lance charges. Value: charge 0..1
+	BladeSwing,      // Value: combo step (1, 2, 3); Where: aim direction
+	BladeHit,        // the blade cut something. Where: world location
+	Deflect,         // the blade sent an enemy bolt back. Where: world location
+	EnemyHit,        // a shot or cut landed but did not kill. Where: world location
+	EnemyShot,       // an enemy fires. Value: bolt color (0 cyan, 1 amber); Where: world location. Can be many per second
+	PlayerHurt,      // the robot took a hit. Value: health left (0 = that was the last one)
+	Explosion,       // Value: size 0..1 (barrel = 1, bomber = 0.7, small = 0.3); Where: world location
+	Break,           // a breakable block shattered. Where: world location
+	DoubleJump,
+	Slide,           // sent every frame while sliding
+	Slam,            // a ground slam lands. Value: strength 0..1
+	GrappleFire,     // the tether shoots out
+	GrappleLatch,    // it caught; the robot is being pulled. Where: the anchor point
+	Nova,            // skill: shockwave
+	Overdrive,       // skill: time slows. Value: 1 at the start, 0 when it ends
+	Swarm,           // skill: homing darts launch
+	EnergyFull,      // one more skill charge is ready. Value: charges now
+	WeaponPickup,    // Value: weapon (1 scatter, 2 lance)
+	WeaponSwitch,    // Value: weapon now selected
+	HealthPickup,    // Value: health now
+	ArenaStart,      // gates slam shut. Value: number of waves
+	WaveStart,       // Value: wave number (1, 2, ...)
+	ArenaClear,      // gates open
+	BossStart,
+	BossPhase,       // Value: the phase beginning (2, 3)
+	BossDown,        // the boss dies: a long, big moment
 };
 
 /**
