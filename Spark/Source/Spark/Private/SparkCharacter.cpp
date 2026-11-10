@@ -616,10 +616,11 @@ void ASparkCharacter::Tick(float DeltaTime)
 	UpdateDash(DeltaTime);
 
 	// Glide: hold jump in the air and the fins spread; the fall slows to a drift.
-	bGliding = !bGrounded && !bDashing && !bFinished && bJumpHeld && Move->Velocity.Z < -Tune::GlideFall;
+	bGliding = !bGrounded && !bDashing && !bFinished && bJumpHeld && Move->Velocity.Z < -Tune::GlideFall * 0.6f;
 	if (bGliding)
 	{
-		Move->Velocity.Z = FMath::FInterpTo(Move->Velocity.Z, -Tune::GlideFall, DeltaTime, 14.0f);
+		// A hard floor on the sink rate (not an ease: that would depend on the frame rate).
+		Move->Velocity.Z = FMath::Max(Move->Velocity.Z, -Tune::GlideFall) + Move->GetGravityZ() * -DeltaTime * 0.85f;
 		FSparkEvents::Send(ESparkEvent::Glide);
 		if (ASparkFx* Fx = ASparkFx::Get(this))
 		{

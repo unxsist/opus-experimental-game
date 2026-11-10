@@ -21,14 +21,12 @@ g.put(22, A, "C")
 g.put(27, A, "O")                  # a saw sweeping the floor: jump it
 g.row(28, 32, A, "=")
 g.motes(27, 32, A + 3, 1)
-g.put(40, A, "%")                  # spring pad: up the right-hand shaft
+g.put(43, A, "%")                  # spring pad against the wall: up the right-hand shaft
 
 # --- Floor B (y = 9), heading left: a brittle bridge under turret fire, a spring up ---------------
 B = 9
-g.fill(L, B - 2, 37, B - 1)
-for x in (39, 40, 41):
-    g.put(x, B, "<")
-    g.put(x, B + 1, "<")
+g.fill(L, B - 2, 40, B - 1)
+g.fill(41, A + 2, 43, B + 1, "<")
 g.put(35, B, "C")
 g.put(33, B + 1, "8")              # hint: your own color cannot hurt you
 g.fill(23, B - 2, 30, B - 1, " ")
@@ -36,21 +34,17 @@ g.row(23, 30, B - 1, "~")
 g.motes(23, 30, B + 1)
 g.put(13, B, "t")
 g.put(8, B, "C")
-g.put(3, B, "%")
+g.put(2, B, "%")
 
 # --- Floor C (y = 14), heading right: two sockets, a door, a face to kick up ----------------------
 C = 14
-g.fill(6, C - 2, R, C - 1)
-for x in (2, 3, 4):
-    g.put(x, C, ">")
-    g.put(x, C + 1, ">")
+g.fill(5, C - 2, R, C - 1)
+g.fill(2, B + 2, 4, C + 1, ">")
 g.put(10, C, "C")
 g.put(12, C + 1, "7")              # hint: light every socket
-g.put(15, C + 1, "1")
-g.put(15, C, "j")
-g.put(20, C, "m")
-g.put(26, C + 1, "1")
-g.put(26, C, "j")
+g.put(14, C, "1")
+g.put(21, C, "m")
+g.put(28, C, "1")
 g.col(31, C, C + 3, "!")
 g.put(34, C, "C")
 g.fill(38, C, R, C + 5)            # a sheer face, six high
@@ -58,15 +52,15 @@ g.col(37, C + 1, C + 6, "k")
 
 # --- Floor D (y = 20), heading left: a spring, a long glide past a sentry, a power cell, the lift --
 D = 20
-g.fill(L + 3, D - 2, 36, D - 1)
-g.put(42, D, "<")
+g.fill(L + 3, D - 2, 33, D - 1)
+g.put(42, D, "<"); g.put(43, D, "<")
 g.put(41, D, "<")
-g.put(35, D, "C")
-g.put(33, D + 1, "6")              # hint: hold jump to glide
-g.put(32, D, "%")
-g.fill(12, D - 2, 28, D - 1, " ")  # the chasm (falls back to floor C)
-g.fill(12, D + 1, 31, D + 5, "g")  # glide here
-g.put(22, D + 4, "v")
+g.put(31, D, "C")
+g.put(30, D + 1, "6")              # hint: hold jump to glide
+g.put(29, D, "%")
+g.fill(16, D - 2, 26, D - 1, " ")  # the chasm (falls back to floor C)
+g.fill(12, D + 1, 28, D + 5, "g")  # glide here
+g.put(20, D + 4, "v")
 g.put(8, D, "K")
 g.put(5, D, "L")
 g.put(2, D - 1, "V")
@@ -89,12 +83,10 @@ g.motes(20, 26, S1 + 1)
 g.put(31, S1 + 1, "v")             # a chain of sentries over the gap
 g.put(35, S1 + 1, "v")
 g.fill(38, S1 - 2, R, S1 - 1)      # ledge 2
-g.put(41, S1, "%")
+g.put(43, S1, "%")
 S2 = S1 + 5                        # ledge 3, heading left
-for x in (41, 42, 43):
-    g.put(x, S2, "<")
-    g.put(x, S2 + 1, "<")
-g.fill(34, S2 - 2, 39, S2 - 1)
+g.fill(41, S1 + 2, 43, S2 + 1, "<")
+g.fill(34, S2 - 2, 40, S2 - 1)
 g.row(28, 33, S2 - 1, "~")         # brittle plates
 g.motes(28, 33, S2 + 1)
 g.fill(18, S2, 27, S2 + 5)         # a face to kick up
