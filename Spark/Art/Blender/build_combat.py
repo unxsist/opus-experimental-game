@@ -618,6 +618,315 @@ def build_warden_shield():
 
 
 # ----------------------------------------------------------------------------------------------
+# things that explode and things that break
+# ----------------------------------------------------------------------------------------------
+def sub(pts, step=0.045):
+    out = [pts[0]]
+    for p, q in zip(pts, pts[1:]):
+        n = max(1, int(math.ceil(math.hypot(q[0] - p[0], q[1] - p[1]) / step)))
+        out += [(lerp(p[0], q[0], k / n), lerp(p[1], q[1], k / n)) for k in range(1, n + 1)]
+    return out
+
+
+def build_barrel():
+    b = core.Builder("barrel_explosive")
+    R = 0.385
+    mark = len(b.bm.verts)
+    hard.lathe_mats(b, [
+        (BARE, [(0, 0.02), (0.36, 0.02), (0.37, 0.0), (0.392, 0.0), (0.40, 0.008), (0.40, 0.032), (0.388, 0.042)]),
+        (HAZ, sub([(0.388, 0.042), (R, 0.05), (R, 0.33)])),
+        (BARE, [(R, 0.33), (0.40, 0.342), (0.40, 0.368), (R, 0.38)]),
+        (SHELL, sub([(R, 0.38), (R, 0.46)])),
+        (EYE, [(R, 0.46)] + sub([(R - 0.008, 0.468), (R - 0.008, 0.632)]) + [(R, 0.64)]),
+        (SHELL, sub([(R, 0.64), (R, 0.72)])),
+        (BARE, [(R, 0.72), (0.40, 0.732), (0.40, 0.758), (R, 0.77)]),
+        (HAZ, sub([(R, 0.77), (R, 1.0)])),
+        (BARE, [(R, 1.0), (0.392, 1.008), (0.40, 1.018), (0.40, 1.045), (0.392, 1.055), (0.372, 1.055), (0.364, 1.04),
+                (0.364, 1.03)]),
+        (HAZ, [(0.364, 1.03), (0.30, 1.035), (0, 1.035)]),
+    ], O, Z, 40, X)
+    # black warning stripes leaning toward the red band from both sides
+    for (z0, z1, shear) in ((0.795, 0.975, -20.0), (0.075, 0.305, 20.0)):
+        for k in range(8):
+            a0 = k * 45.0 + (10.0 if shear > 0 else 0.0)
+            patch(b, lambda u, v, lev: V(((R - 0.006, R + 0.0025, R + 0.0045)[lev] * cos(rad(a0 + 17 * u + shear * v)),
+                                          (R - 0.006, R + 0.0025, R + 0.0045)[lev] * sin(rad(a0 + 17 * u + shear * v)),
+                                          lerp(z0, z1, v))), 3, 4, SHELL, iu=0.03, iv=0.02)
+    for k in range(8):       # studs on the red band's guards
+        a = rad(k * 45 + 22.5)
+        for z in (0.42, 0.68):
+            hard.rivet(b, (R * cos(a), R * sin(a), z), (cos(a), sin(a), 0), 0.014, BARE, seg=6)
+    dents = [(rad(35), 0.19, 0.18, 0.042), (rad(160), 0.87, 0.16, 0.036), (rad(255), 0.52, 0.14, 0.022),
+             (rad(300), 0.92, 0.11, 0.022), (rad(120), 0.22, 0.10, 0.018)]
+
+    def dent(p):
+        r = math.hypot(p.x, p.y)
+        if r < 0.33:
+            return p
+        a = math.atan2(p.y, p.x)
+        k = 0.0
+        for (da, dz, rr, depth) in dents:
+            dd = math.hypot(0.39 * ((a - da + pi) % (2 * pi) - pi), p.z - dz)
+            if dd < rr:
+                k += depth * (0.5 + 0.5 * cos(pi * dd / rr))
+        return V((p.x * (r - k) / r, p.y * (r - k) / r, p.z))
+    hard.transform_new(b, dent, mark)
+    # lid: a brass pressure cap, a bung
+    hard.lathe(b, [(0.15, 1.03), (0.15, 1.052), (0.135, 1.066), (0.07, 1.076), (0.07, 1.092), (0.055, 1.10), (0, 1.10)], O, Z, BRASS, 24)
+    hard.bolt_circle(b, V((0, 0, 1.035)), Z, 0.20, 6, 0.014, BARE)
+    hard.lathe(b, [(0.05, 1.03), (0.05, 1.048), (0.04, 1.056), (0, 1.056)], (0.27, 0, 0), Z, BARE, 12)
+    return core.finalize(b, sharp_angle=40.0)
+
+
+def clip_convex(poly, clip):
+    """Sutherland-Hodgman: clip a polygon to a convex CCW polygon."""
+    out = list(poly)
+    for i in range(len(clip)):
+        a, c = clip[i], clip[(i + 1) % len(clip)]
+        ex, ey = c[0] - a[0], c[1] - a[1]
+        inp, out = out, []
+        for j in range(len(inp)):
+            p, q = inp[j - 1], inp[j]
+            sp = ex * (p[1] - a[1]) - ey * (p[0] - a[0])
+            sq = ex * (q[1] - a[1]) - ey * (q[0] - a[0])
+            if (sp >= 0) != (sq >= 0):
+                t = sp / (sp - sq)
+                out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+            if sq >= 0:
+                out.append(q)
+        if len(out) < 3:
+            return []
+    clean = []
+    for p in out:
+        if not clean or math.hypot(p[0] - clean[-1][0], p[1] - clean[-1][1]) > 2e-3:
+            clean.append(p)
+    if len(clean) > 2 and math.hypot(clean[0][0] - clean[-1][0], clean[0][1] - clean[-1][1]) < 2e-3:
+        clean.pop()
+    return clean if len(clean) >= 3 and abs(hard.poly_area(clean)) > 3e-4 else []
+
+
+def build_block_breakable():
+    """The hull tile gone brittle: a rusted frame around a plate that has already shattered once.
+    Five shards radiate from the impact point, each sitting at its own height and tilt with dark
+    gaps between them; the hazard chevrons painted across them no longer line up."""
+    b = core.Builder("block_breakable")
+    blk = Block(b, (0, -3.0, 0), (1, 1.0, 1), mat=RUST)
+    blk.edge_mat[("+y", "+z")] = BARE
+    blk.edge_mat[("+y", "-z")] = BARE
+    top, bot, F = blk["+z"], blk["-z"], blk["+y"]
+    top.recess(0, 1, 0.86, 1.0, 0.0, BARE)
+    for (y0, y1) in ((-2.94, -2.06), (-1.94, -1.06), (-0.94, 0.78)):
+        top.recess(0.06, 0.94, y0, y1, 0.014, DARK, 0.012)
+    for (y0, y1) in ((-2.90, -1.06), (-0.94, 0.90)):
+        bot.recess(0.09, 0.91, y0, y1, 0.08, DARK, 0.03)
+        for key in ("+x", "-x"):
+            blk[key].recess(y0, y1, 0.09, 0.91, 0.05, DARK, 0.025)
+    for key in ("+x", "-x"):
+        for v in (0.045, 0.955):
+            blk[key].rivet_row(0.80, v, -0.85, v, 0.0, 0.33, 0.012)
+    for x in (0.03, 0.97):
+        top.rivet_row(x, 0.70, x, -0.80, 0.0, 0.5, 0.011)
+    F.recess(0.08, 0.92, 0.08, 0.92, 0.11, RUBBER, 0.03)
+    F.recess(0.92, 0.985, 0.288, 0.312, 0.05, RUBBER, 0.004)        # the cracks run on into the frame
+    F.recess(0.248, 0.272, 0.92, 0.985, 0.05, RUBBER, 0.004)
+    blk.build()
+    C = Vector((0.55, 0.46))
+    ends = [Vector(p) for p in ((0.915, 0.30), (0.70, 0.915), (0.26, 0.915), (0.085, 0.52), (0.36, 0.085))]
+    corners = [[(0.915, 0.915)], [], [(0.085, 0.915)], [(0.085, 0.085)], [(0.915, 0.085)]]
+    kinks = []
+    for i, p in enumerate(ends):
+        d = (p - C).normalized()
+        kinks.append(C.lerp(p, 0.55) + Vector((-d.y, d.x)) * (0.04 if i % 2 else -0.04))
+    chev = [chevron(cx, 0.745, 0.19, 0.23, 0.095, up=False) for cx in (0.2, 0.4, 0.6, 0.8)] + \
+        [chevron(cx, 0.245, 0.19, 0.23, 0.095, up=False) for cx in (0.2, 0.4, 0.6, 0.8)]
+    arms = [[c[0], c[1], c[2], c[5]] for c in chev] + [[c[5], c[2], c[3], c[4]] for c in chev]
+    arms = [a if hard.poly_area(a) > 0 else a[::-1] for a in arms]
+    spec = ((DARK, -0.012, 3.0, 20), (RUST, -0.034, -2.5, 140), (DARK, -0.02, 2.0, 250), (RUST, -0.004, -3.0, 60),
+            (DARK, -0.028, 3.5, 330))
+    for i in range(5):
+        j = (i + 1) % 5
+        mat, dtop, tilt, tdir = spec[i]
+        poly = [tuple(C), tuple(kinks[i]), tuple(ends[i])] + corners[i] + [tuple(ends[j]), tuple(kinks[j])]
+        hull = [tuple(C), tuple(ends[i])] + corners[i] + [tuple(ends[j])]
+        cen = Vector((sum(p[0] for p in hull) / len(hull), sum(p[1] for p in hull) / len(hull)))
+        M = F.m @ Matrix.Translation((cen.x, cen.y, dtop)) @ \
+            Matrix.Rotation(rad(tilt), 4, Vector((cos(rad(tdir)), sin(rad(tdir)), 0))) @ Matrix.Translation((-cen.x, -cen.y, 0))
+        hard.plate(b, hard.offset_poly(poly, 0.013), 0.05, mat, m=M, ch=0.008, mat_side=BARE if mat == DARK else RUST, z0=-0.05)
+        inner = hard.offset_poly(hull, 0.03)
+        for arm in arms:
+            cl = clip_convex(arm, inner)
+            if cl:
+                hard.plate(b, cl, 0.011, HAZ, m=M, ch=0.002, z0=-0.004)
+        # what is left of the rivets: two per shard, by the frame
+        for p in corners[i] or [tuple(ends[i].lerp(ends[j], 0.5))]:
+            q = Vector(p).lerp(cen, 0.22)
+            hard.rivet(b, M @ V((q.x, q.y, 0)), M.to_3x3() @ V((0, 0, 1)), 0.016, BARE)
+    # a steel strap bolted across one crack, a cruder patch welded over another
+    for (a, c, size, mat, d) in ((C, ends[3], (0.10, 0.25, 0.04), BARE, -0.014), (C, ends[0], (0.15, 0.17, 0.034), RUST, -0.012)):
+        mid = a.lerp(c, 0.52)
+        ang = math.degrees(math.atan2(c.y - a.y, c.x - a.x))
+        F.rbox(mid.x, mid.y, d, size, mat, 0.006, rot_n=ang)
+        ca, sa = cos(rad(ang)), sin(rad(ang))
+        for (du, dv) in ((0, -0.4), (0, 0.4)) if mat == BARE else ((-0.33, -0.33), (0.33, 0.33), (-0.33, 0.33)):
+            u, v = du * size[0], dv * size[1]
+            F.bolt(mid.x + u * ca - v * sa, mid.y + u * sa + v * ca, d + size[2] / 2, 0.015, BRASS if mat == BARE else BARE)
+    # frame rivets: a third are gone, three hang loose
+    k = 0
+    for (u0, v0, u1, v1) in ((0.045, 0.045, 0.955, 0.045), (0.955, 0.045, 0.955, 0.955), (0.955, 0.955, 0.045, 0.955),
+                             (0.045, 0.955, 0.045, 0.045)):
+        for t in range(7):
+            k += 1
+            u, v = lerp(u0, u1, (t + 0.5) / 7), lerp(v0, v1, (t + 0.5) / 7)
+            if k % 3 == 0 or (0.2 < u < 0.3 and v > 0.9) or (u > 0.9 and 0.25 < v < 0.35):
+                continue
+            if k % 7 == 2:
+                n = (F.N + F.U * 0.35 + F.Vv * (0.3 if k % 2 else -0.3)).normalized()
+                hard.cyl(b, F.P(u, v, -0.01), F.P(u, v, -0.01) + n * 0.03, 0.006, BARE, 6)
+                hard.rivet(b, F.P(u, v, -0.01) + n * 0.03, n, 0.014, BARE)
+            else:
+                F.rivet(u, v, 0.0, 0.014)
+    return core.finalize(b, sharp_angle=50.0)
+
+
+def build_debris(kind):
+    b = core.Builder("debris_" + kind)
+    if kind == "a":       # a torn, buckled shard of plate with two rivets still in it
+        poly = [(-0.16, -0.07), (-0.05, -0.12), (0.04, -0.06), (0.15, -0.10), (0.13, 0.03), (0.17, 0.09), (0.02, 0.07),
+                (-0.03, 0.13), (-0.14, 0.06), (-0.10, 0.0)]
+
+        def bend(p):
+            return V((p.x, p.y, p.z + 0.9 * p.x * p.x - 0.5 * p.x * p.y + 0.25 * p.y))
+        mark = len(b.bm.verts)
+        hard.plate(b, poly, 0.022, DARK, ch=0.005, mat_side=BARE)
+        hard.transform_new(b, bend, mark)
+        for (x, y) in ((-0.085, 0.045), (0.085, 0.02)):
+            hard.rivet(b, bend(V((x, y, 0.022))), (0, 0, 1), 0.016, BARE, seg=5)
+    elif kind == "b":     # a length of pipe ripped out with its flange, one end crushed
+        pts = [V((-0.15, 0, -0.02)), V((-0.05, 0, 0.01)), V((0.06, 0.0, 0.0)), V((0.15, 0.02, -0.05))]
+        b.tube(pts, [0.046, 0.046, 0.046, 0.04], BARE, sides=8, caps=False, scale_xy=[(1, 1), (1, 1), (1, 1), (1.25, 0.5)])
+        for (p, q) in ((pts[0], pts[1]), (pts[3], pts[2])):       # dark plugs just inside the ends read as the bore
+            d = (q - p).normalized()
+            hard.lathe(b, [(0.05, 0.008), (0, 0.008)][::-1], p, d, DARK, 8)
+        d = (pts[1] - pts[0]).normalized()
+        hard.lathe(b, [(0.04, 0.0), (0.078, 0.0), (0.078, 0.03), (0.04, 0.03)], pts[0] + d * 0.085, d, RUST, 8)
+        hard.plate(b, [(-0.02, 0.03), (0.07, 0.035), (0.10, 0.12), (0.03, 0.09)], 0.014, DARK, m=ypl(0.0, 0.014), ch=0.003)
+    else:                 # a corner of rusted frame with a rag of plate hanging in it
+        hard.cbox(b, (-0.13, -0.025, -0.11), (-0.07, 0.025, 0.12), RUST, 0.008)
+        hard.cbox(b, (-0.125, -0.022, 0.065), (0.14, 0.022, 0.118), RUST, 0.008, m=Matrix.Rotation(rad(-7), 4, "Y"))
+        hard.plate(b, [(-0.08, 0.075), (0.085, 0.085), (0.03, -0.01), (-0.01, -0.035), (-0.08, -0.07)], 0.014, DARK,
+                   m=Matrix.Rotation(rad(9), 4, "Z") @ ypl(0.0, 0.014), ch=0.003, mat_side=BARE)
+        hard.rivet(b, (-0.10, 0.025, 0.09), (0, 1, 0), 0.017, BARE, seg=5)
+        hard.rivet(b, (0.09, 0.022, 0.078), (0, 1, 0), 0.015, BARE, seg=5)
+    obj = core.finalize(b, sharp_angle=44.0)
+    center_of_mass(obj)
+    return obj
+
+
+def build_hatch():
+    b = core.Builder("spawner_hatch")
+    hard.lathe(b, [(0, -0.30), (0.80, -0.30), (0.80, -0.262), (0.785, -0.248), (0, -0.248)], O, Y, DARK, 12, X)
+    hard.bolt_circle(b, V((0, -0.248, 0)), Y, 0.75, 12, 0.022, BARE, phase=pi / 12, ref=X)
+    for k in range(12):
+        hard.arc_solid(b, [(0.715, 0.262), (0.785, 0.262), (0.785, 0.24), (0.715, 0.24)], O, (0, -1, 0), rad(k * 30 - 8),
+                       rad(k * 30 + 8), HAZ, seg=3, ref=X)
+    # armored collar, the red ring in its channel, steel bezel, the dark throat
+    hard.lathe(b, [(0.70, -0.26), (0.70, 0.0), (0.68, 0.03), (0.655, 0.045), (0.63, 0.045), (0.63, 0.02)], O, Y, SHELL, 48, X)
+    hard.lathe(b, [(0.63, 0.02), (0.615, 0.032), (0.545, 0.032), (0.53, 0.02)], O, Y, EYE, 48, X)
+    hard.lathe(b, [(0.53, 0.02), (0.53, 0.05), (0.515, 0.064), (0.49, 0.064), (0.478, 0.05), (0.478, -0.11)], O, Y, BARE, 48, X)
+    hard.lathe(b, [(0.49, -0.10), (0, -0.10)], O, Y, RUBBER, 24, X)
+    hard.ring(b, (0, -0.19, 0), Y, 0.69, 0.725, 0.05, BARE, seg=48, ch=0.008, ref=X)
+    # the iris: eight steel leaves, each tucked under the next
+    leaf = [pol(0.50, a) for a in (-8, 4, 16, 28, 40, 52)] + [pol(0.20, 112), pol(0.165, 22)]
+    for k in range(8):
+        M = Matrix.Rotation(-rad(45 * k), 4, "Y") @ Matrix.Rotation(rad(6.5), 4, Vector((cos(rad(22)), 0, sin(rad(22))))) @ \
+            ypl(-0.012, 0.009)
+        hard.plate(b, leaf, 0.009, BARE, m=M, ch=0.003)
+        hard.rivet(b, M @ V((0.44 * cos(rad(22)), 0.44 * sin(rad(22)), 0.0)), -(M.to_3x3() @ V((0, 0, 1))), 0.014, BRASS, seg=6)
+    # four clamps over the ring, hazard wedges between them
+    for k in range(4):
+        m = Matrix.Rotation(-rad(90 * k), 4, "Y")
+        hard.cbox(b, (0.47, -0.02, -0.06), (0.74, 0.105, 0.06), SHELL, 0.016, m=m)
+        hard.cbox(b, (0.60, 0.095, -0.075), (0.70, 0.125, 0.075), BARE, 0.008, m=m)
+        hard.bolt(b, m @ V((0.535, 0.105, 0)), Y, 0.026, BRASS)
+        hard.arc_solid(b, [(0.64, -0.035), (0.672, -0.035), (0.672, -0.052), (0.64, -0.052)], O, (0, -1, 0), rad(90 * k + 24),
+                       rad(90 * k + 66), HAZ, seg=6, ref=X)
+    return core.finalize(b, sharp_angle=44.0)
+
+
+# ----------------------------------------------------------------------------------------------
+# pickups
+# ----------------------------------------------------------------------------------------------
+def build_pickup_scatter():
+    b = core.Builder("pickup_scatter")
+    c = V((-0.10, 0, 0))
+    hard.lathe(b, [(0, -0.07), (0.07, -0.07), (0.10, -0.05), (0.112, -0.02), (0.112, 0.02), (0.10, 0.05), (0.07, 0.07), (0, 0.07)],
+               c, Y, CREAM, 28, X)
+    for s in (1, -1):
+        ax = Y * s
+        hard.lathe(b, [(0.062, 0.06), (0.062, 0.076), (0.054, 0.083), (0.042, 0.083), (0.038, 0.077)], c, ax, BRASS, 24, X)
+        hard.lathe(b, [(0.038, 0.077), (0.02, 0.08), (0, 0.081)], c, ax, GLOW, 24, X)
+    for a in (-25, 0, 25):
+        d = V((cos(rad(a)), 0, sin(rad(a))))
+        hard.lathe_mats(b, [
+            (BRASS, [(0.036, 0.08), (0.036, 0.15)]),
+            (CREAM, [(0.036, 0.15), (0.047, 0.158), (0.047, 0.215), (0.036, 0.223)]),
+            (BRASS, [(0.036, 0.223), (0.036, 0.262), (0.054, 0.275), (0.058, 0.30), (0.054, 0.325), (0.046, 0.33), (0.04, 0.33),
+                     (0.036, 0.322), (0.036, 0.31)]),
+            (GLOW, [(0.036, 0.31), (0.02, 0.318), (0, 0.32)])], c, d, 18, Y)
+    hard.arc_solid(b, [(0.185, -0.016), (0.215, -0.016), (0.215, 0.016), (0.185, 0.016)], c, (0, -1, 0), rad(-27), rad(27), BRASS,
+                   seg=8, ref=X)
+    hard.lathe(b, [(0, 0.10), (0.03, 0.10), (0.03, 0.118), (0.04, 0.122), (0.04, 0.132), (0.03, 0.136), (0.03, 0.142),
+                   (0.022, 0.15), (0, 0.15)][::-1], c, -X, BRASS, 16, Y)
+    return core.finalize(b, sharp_angle=42.0)
+
+
+def build_pickup_lance():
+    b = core.Builder("pickup_lance")
+    hard.lathe_mats(b, [
+        (BRASS, [(0, -0.225), (0.018, -0.225), (0.025, -0.218), (0.025, -0.208), (0.034, -0.204), (0.034, -0.194),
+                 (0.025, -0.19), (0.025, -0.182), (0.034, -0.176)]),
+        (CREAM, [(0.034, -0.176), (0.046, -0.165), (0.05, -0.135), (0.046, -0.10), (0.036, -0.08)]),
+        (BRASS, [(0.036, -0.08), (0.044, -0.075), (0.044, -0.062), (0.036, -0.057), (0.02, -0.057)]),
+        (GLOW, [(0.02, -0.057), (0.02, 0.105)]),
+        (BRASS, [(0.02, 0.105), (0.04, 0.105), (0.044, 0.11), (0.044, 0.12), (0.036, 0.127), (0.03, 0.14)]),
+        (BARE, [(0.03, 0.14), (0.02, 0.17), (0.009, 0.205), (0, 0.225)]),
+    ], O, Z, 24, X)
+    for z in (-0.02, 0.025, 0.07):
+        hard.ring(b, (0, 0, z), Z, 0.016, 0.036, 0.009, BRASS, seg=24, ch=0.0025)
+    for k in range(3):
+        a = 2 * pi * k / 3 + pi / 6
+        b.tube([V((0.036 * cos(a), 0.036 * sin(a), z)) for z in (-0.065, 0.112)], 0.0055, BRASS, sides=6)
+        hard.plate(b, [(0.036, -0.17), (0.085, -0.19), (0.07, -0.14), (0.036, -0.095)], 0.014, CREAM,
+                   m=Matrix.Rotation(a, 4, "Z") @ ypl(0, 0.014), ch=0.004)
+    return core.finalize(b, sharp_angle=42.0)
+
+
+def build_pickup_health():
+    b = core.Builder("pickup_health")
+    hard.sphere(b, O, 0.105, LAMP, seg=24, rings=12)
+    for s in (1, -1):
+        ax = Z * s
+        hard.lathe_mats(b, [
+            (BRASS, [(0.06, 0.066), (0.134, 0.066), (0.14, 0.072), (0.14, 0.086), (0.132, 0.092)]),
+            (CREAM, [(0.132, 0.092), (0.12, 0.125), (0.09, 0.155), (0.05, 0.172), (0.034, 0.175)]),
+            (BRASS, [(0.034, 0.175), (0.034, 0.185), (0.044, 0.19), (0.044, 0.202), (0.034, 0.207), (0.034, 0.214),
+                     (0.024, 0.225), (0, 0.225)])], O, ax, 28, X)
+    for k in range(4):
+        a = 2 * pi * k / 4 + pi / 4
+        d = V((cos(a), sin(a), 0))
+        b.tube([d * (0.127 + 0.02 * cos(z / 0.075 * pi / 2)) + Z * z for z in (-0.075, -0.04, 0.0, 0.04, 0.075)], 0.009, BRASS, sides=8)
+    # a cream cross on each cap's shoulder so it reads as "repair" from the side
+    for k in range(4):
+        a = 2 * pi * k / 4
+        d = V((cos(a), sin(a), 0))
+        for s in (1, -1):
+            n = (d * 0.62 + Z * s * 0.78).normalized()
+            p = d * 0.103 + Z * s * 0.143
+            hard.lathe(b, [(0.024, -0.008), (0.024, 0.006), (0.018, 0.011), (0, 0.011)], p, n, BRASS, 10)
+    return core.finalize(b, sharp_angle=42.0)
+
+
+# ----------------------------------------------------------------------------------------------
 def main():
     args = core.parse_args()
     core.reset_scene()
@@ -744,6 +1053,91 @@ def main():
         ws.rotation_euler = (0, 0, 0)
         for o in extra:
             bpy.data.objects.remove(o)
+
+    # ---------------- things that explode and break ----------------
+    one("barrel_explosive", build_barrel, "gameplay", "floor center",
+        "Explosive drum, 0.8 m across the hoops, 1.1 m tall to the top of its pressure cap: hazard-yellow shell with "
+        "black stripes leaning in from both ends toward a recessed warning band (Emissive_Enemy, z 0.46..0.64, keep "
+        "it a dim red and flash it before it blows) between black guards and steel hoops; five dents; brass "
+        "pressure cap and a bung on the lid.",
+        dict(color="amber", lit_az=62, lit_el=8, day_az=48, day_el=16, lens=70, light_pos=(0.9, 0.5, 0.9), light_power=0.4),
+        band_z=[0.46, 0.64], attach={"light": [0, 0, 0.55]})
+    one("block_breakable", build_block_breakable, "tile",
+        "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+        "Breakable wall block, one level cell, same placement as hull_block_1x1: spans x 0..1, z 0..1, y -3..+1 and "
+        "tiles in X and Z. A rusted frame (Hull_Rust) with a third of its rivets gone and three hanging loose, "
+        "around a plate shattered into five shards at different heights and tilts with dark gaps between them; "
+        "two rows of hazard chevrons painted across the shards, a steel strap bolted over one crack and a rust patch "
+        "over another; two cracks run on into the frame.",
+        dict(color="amber", lit_az=80, lit_el=7, day_az=58, day_el=24, lens=60, light_pos=(0.2, 0.18, 0.75), light_power=0.45),
+        tile_size_m=[1, 4, 1], grid_cells=[1, 1])
+    deb = []
+    for kind, note in (("a", "a torn, buckled shard of plate (Hull_Dark, bright torn edges) with two rivets"),
+                       ("b", "a length of steel pipe with a rust flange and a crushed end"),
+                       ("c", "a corner of rusted frame with a rag of plate")):
+        o = one("debris_" + kind, lambda kind=kind: build_debris(kind), "debris", "center of mass",
+                "Debris chunk: %s. Under 300 triangles; scale 0.7-1.3 and tumble it." % note, None)
+        if o:
+            deb.append(o)
+    if len(deb) == 3:
+        for i, o in enumerate(deb):
+            place(o, ((i - 1) * 0.42, 0, 0))
+        preview.shots(deb, args, "debris", color="amber", lit_az=62, lit_el=14, day_az=48, day_el=24, lens=70,
+                      light_pos=(0.9, 0.5, 0.9), light_power=0.5, ground=False)
+        for o in deb:
+            place(o, O)
+    one("spawner_hatch", build_hatch, "gameplay", "center of the iris on the gameplay plane (y = 0); the hatch faces +Y",
+        "Spawner hatch, 1.6 m across its twelve-sided back plate (y = -0.30 is the wall, front at y = +0.15), mounted "
+        "like socket_lamp: hazard-dashed back plate, armored collar, a ring in the Emissive_Enemy slot (radius "
+        "0.53..0.63; pulse it when a wave is coming), a steel bezel around an eight-leaf iris with a 0.3 m dark "
+        "throat, four clamps over the ring. Enemies appear at attach.spawn.",
+        dict(color="amber", lit_az=64, lit_el=6, day_az=52, day_el=12, lens=70, light_pos=(-0.6, 0.9, 0.9), light_power=0.4,
+             ground=False),
+        attach={"spawn": [0, 0.2, 0], "light": [0, 0.25, 0]}, ring_radius=[0.53, 0.63], throat_radius=0.15)
+
+    # ---------------- pickups ----------------
+    pk = dict(small, color="cyan", light_power=0.35)
+    one("pickup_scatter", build_pickup_scatter, "pickup", "center of the bounding box",
+        "Scatter gun pickup, 0.45 m: three brass barrels with cream sleeves and glowing lenses (Emissive_Core) "
+        "fanned 25 degrees apart in the XZ plane from a cream hub with a lit porthole on each side, a brass brace "
+        "and a threaded tail. Hover it and spin about Z.",
+        pk, spin_axis=[0, 0, 1])
+    one("pickup_lance", build_pickup_lance, "pickup", "center",
+        "Lance pickup, 0.45 m tall and slender: a glowing rod (Emissive_Core) caged by three brass rails and three "
+        "coil rings, a steel spear point, a cream grip with three swept fins and a threaded brass pommel. Stands upright; "
+        "hover it and spin about Z.",
+        pk, spin_axis=[0, 0, 1])
+    one("pickup_health", build_pickup_health, "pickup", "center",
+        "Health pickup, 0.45 m tall: a bright core (Emissive_Lamp, a 0.21 m sphere) between two cream enamel caps "
+        "with brass rims, studs and threaded ends, held by four brass cage bars. Hover it and spin about Z.",
+        dict(small, color="amber", light_power=0.35), spin_axis=[0, 0, 1], attach={"light": [0, 0, 0]})
+
+    # ---------------- the new enemies and the boss next to the hero, for scale ----------------
+    need = ("swarmer_body", "bomber_body", "brute_base", "brute_body", "warden_core", "warden_ring", "warden_shield")
+    if not args.no_preview and all(k in objs for k in need):
+        group = []
+        for name, p in (("swarmer_body", (0.95, 0, 1.25)), ("bomber_body", (1.9, 0, 0.9)), ("brute_base", (3.6, 0, 0)),
+                        ("brute_body", V((3.6, 0, 0)) + BRUTE_PIVOT), ("warden_core", (8.0, 0, 2.7)),
+                        ("warden_ring", (8.0, 0, 2.7)), ("warden_shield", (8.0, 0, 2.7))):
+            place(objs[name], p)
+            group.append(objs[name])
+        for a in (120, 240):
+            o = bpy.data.objects.new("warden_shield_g%d" % a, objs["warden_shield"].data)
+            o.location = core.scene_pos((8.0, 0, 2.7))
+            o.rotation_euler = (0, rad(a), 0)
+            bpy.context.scene.collection.objects.link(o)
+            group.append(o)
+        robot = os.path.join(args.out, "robot.glb")
+        if os.path.exists(robot):
+            before = set(bpy.data.objects)
+            bpy.ops.import_scene.gltf(filepath=robot)
+            for o in set(bpy.data.objects) - before:
+                if o.type == "MESH":
+                    o.location = (0, 0, 0.62)
+                    group.append(o)
+        preview.shots(group, args, "combat_group", color="cyan", lit_az=80, lit_el=4, day_az=70, day_el=8, lens=85,
+                      light_pos=(0.3, 0.3, 0.9), light_power=0.2, margin=0.92)
+        preview.shots(group, args, "combat_game", color="cyan", lit_az=90, lit_el=0, lens=85, margin=0.6, day=False)
 
 
 if __name__ == "__main__":
