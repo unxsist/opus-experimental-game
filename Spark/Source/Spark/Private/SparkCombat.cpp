@@ -33,7 +33,7 @@ namespace Fight
 	constexpr float StormBoltSpeed = 430.0f;
 	constexpr float StrikeDamage = 3.0f;       // a dash, slide or stomp
 	constexpr float BossHealth = 340.0f;
-	constexpr float BossRadius = 135.0f;
+	constexpr float BossRadius = 150.0f;
 
 	const FLinearColor Red(1.0f, 0.1f, 0.05f);
 	const FLinearColor Ember(1.0f, 0.42f, 0.1f);
@@ -230,7 +230,7 @@ void ASparkLevel::BuildEnemyVisual(FEnemy& E)
 		if (HasKit(TEXT("brute_body")))
 		{
 			E.Body = AddKit(TEXT("brute_base"), FTransform(FQuat::Identity, At, FVector(E.Scale)));
-			E.Part = AddKit(TEXT("brute_body"), FTransform(FQuat::Identity, At + FVector(0, 0, 70.0f * E.Scale), FVector(E.Scale)));
+			E.Part = AddKit(TEXT("brute_body"), FTransform(FQuat::Identity, At + FVector(0, 0, 66.0f * E.Scale), FVector(E.Scale)));
 		}
 		else
 		{
@@ -300,7 +300,7 @@ int32 ASparkLevel::SpawnEnemy(EEnemy Kind, const FVector& At, bool bDynamic, int
 	E.Flash = 0.0f;
 	E.Shots = Random.RandRange(0, 1);
 	E.Phase = Random.FRandRange(0.0f, 6.28f);
-	E.Scale = Kind == EEnemy::Storm ? 1.5f : 1.0f;
+	E.Scale = Kind == EEnemy::Storm ? 1.5f : (Kind == EEnemy::Brute ? 1.15f : 1.0f);
 	E.Pos = At;
 	const bool bGround = Kind == EEnemy::Mite || Kind == EEnemy::Turret || Kind == EEnemy::Storm || Kind == EEnemy::Brute;
 	if (bGround)
@@ -714,7 +714,7 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 			}
 			if (E.Part)
 			{
-				E.Part->SetWorldLocationAndRotation(E.Pos + FVector(0, 0, 70.0f * E.Scale + FMath::Sin(Time * 2.0f) * 3.0f), FRotator(0.0f, ToPlayer.X >= 0.0f ? 14.0f : 166.0f, 0.0f));
+				E.Part->SetWorldLocationAndRotation(E.Pos + FVector(0, 0, 66.0f * E.Scale + FMath::Sin(Time * 2.0f) * 3.0f), FRotator(0.0f, ToPlayer.X >= 0.0f ? 14.0f : 166.0f, 0.0f));
 			}
 			break;
 		}
@@ -1817,7 +1817,7 @@ void ASparkLevel::BuildCombat()
 				Hatches.Add(C);
 				if (HasKit(TEXT("spawner_hatch")))
 				{
-					AddKit(TEXT("spawner_hatch"), FTransform(C + FVector(0, -150.0f, 0)));
+					AddKit(TEXT("spawner_hatch"), FTransform(FQuat::Identity, C + FVector(0, -210.0f, 0), FVector(1.3f)));
 				}
 				AddLight(C + FVector(0, 40.0f, 0), Fight::Red, 26.0f, 520.0f);
 				break;
@@ -1904,6 +1904,7 @@ void ASparkLevel::BuildCombat()
 					Pupil->AttachToComponent(Boss.Core, FAttachmentTransformRules::KeepWorldTransform);
 				}
 				Fight::SetSlot(Boss.Core, TEXT("Emissive_Enemy"), Boss.Eye);
+				Fight::SetSlot(Boss.RingMesh, TEXT("Emissive_Enemy"), Boss.Eye);
 				for (int32 i = 0; i < 3; ++i)
 				{
 					Boss.ShieldMids[i] = NewGlow(Spark::Color(Boss.ShieldColors[i]), 14.0f);
