@@ -89,6 +89,8 @@ public:
 	bool LiftAt(const FVector& Spot) const;
 	/** For the autopilot: a living enemy to dash at, within Range along Dir. */
 	bool EnemyAhead(const FVector& From, float Dir, float Range, FVector& OutAt) const;
+	/** For the autopilot: a saw on the floor ahead, to jump over. */
+	bool SawAhead(const FVector& From, float Dir, float Range) const;
 	int32 GetCellCount() const { return Cells.Num(); }
 	int32 GetCellsTaken() const { return CellsTaken; }
 	bool IsSurgeActive() const { return bSurgeActive; }

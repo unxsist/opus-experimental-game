@@ -41,6 +41,8 @@ public:
 	/** Swallowed a bolt of its own color. */
 	void AbsorbBolt();
 	bool IsDashing() const { return bDashing; }
+	/** Dashing, or just out of a dash: still a beam as far as enemies are concerned. */
+	bool IsStriking() const { return bDashing || StrikeTime > 0.0f; }
 	bool IsGliding() const { return bGliding; }
 	int32 GetChain() const { return Chain; }
 	int32 GetKills() const { return Kills; }
@@ -165,6 +167,7 @@ private:
 	float LookUp = 0.0f;          // the view leads up or down with vertical speed
 	float Punch = 0.0f;           // a quick zoom kick on kills
 	bool bGliding = false;
+	float StrikeTime = 0.0f;
 	int32 Chain = 0;              // kills since last touching the ground
 	int32 Kills = 0;
 	bool bIntro = true;

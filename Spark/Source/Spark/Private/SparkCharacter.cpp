@@ -318,6 +318,7 @@ void ASparkCharacter::StartDash()
 void ASparkCharacter::UpdateDash(float DeltaTime)
 {
 	DashCooldown = FMath::Max(0.0f, DashCooldown - DeltaTime);
+	StrikeTime = FMath::Max(0.0f, StrikeTime - DeltaTime);
 	if (!bDashing)
 	{
 		return;
@@ -340,6 +341,7 @@ void ASparkCharacter::UpdateDash(float DeltaTime)
 	if (DashTime <= 0.0f)
 	{
 		bDashing = false;
+		StrikeTime = 0.14f;
 		DashCooldown = Tune::DashCooldown;
 		FSparkEvents::Send(ESparkEvent::DashEnd);
 		Move->SetMovementMode(MOVE_Falling);
@@ -950,6 +952,10 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 		{
 			Dash(AutoDir, 0.0f);
 			MoveInput = FVector2D(AutoDir, 0.0f);
+		}
+		if (bGrounded && !bWaiting && Here != 'W' && Level->SawAhead(P, AutoDir, 250.0f))
+		{
+			JumpBuffer = Tune::JumpBuffer;
 		}
 		if (bGrounded && !bWaiting && Here != '_')
 		{

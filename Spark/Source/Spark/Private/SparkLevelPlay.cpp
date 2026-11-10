@@ -487,6 +487,19 @@ bool ASparkLevel::LiftAt(const FVector& Spot) const
 	return false;
 }
 
+bool ASparkLevel::SawAhead(const FVector& From, float Dir, float Range) const
+{
+	for (const FSaw& S : Saws)
+	{
+		const float Along = (S.Pos.X - From.X) * Dir;
+		if (Along > 60.0f && Along < Range && FMath::Abs(S.Pos.Z - From.Z) < 110.0f)
+		{
+			return true;
+		}
+	}
+	return false;
+}
+
 bool ASparkLevel::EnemyAhead(const FVector& From, float Dir, float Range, FVector& OutAt) const
 {
 	for (const FEnemy& E : Enemies)
@@ -729,7 +742,7 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 			continue;
 		}
 		const FBox Box = FBox::BuildAABB(Center, HalfSize);
-		if (Player->IsDashing())
+		if (Player->IsStriking())
 		{
 			if (Box.Intersect(DashBox))
 			{
@@ -775,7 +788,7 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 			{
 				Player->AbsorbBolt();
 			}
-			else if (!Player->IsDashing())
+			else if (!Player->IsStriking())
 			{
 				Player->Die();
 			}
