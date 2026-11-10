@@ -8,7 +8,7 @@ g = Grid(W, H)
 F = 4
 g.fill(0, 0, W - 1, F - 1)
 g.fill(0, F, 1, H - 1)
-g.fill(0, F + 24, W - 1, H - 1)     # the roof of the core
+g.fill(0, F + 17, W - 1, H - 1)     # the roof of the core
 
 # --- The approach: it knows you are coming --------------------------------------------------------
 g.put(4, F, "S")
@@ -22,13 +22,12 @@ g.put(27, F, "C")
 # --- The chamber ---------------------------------------------------------------------------------
 X0, X1 = 31, 81
 g.col(X0, F, F + 6, "{")
-g.fill(X0, F + 7, X0, F + 23)
+g.fill(X0, F + 7, X0, F + 16)
 g.col(X1, F, F + 6, "{")
-g.fill(X1, F + 7, X1, F + 23)
+g.fill(X1, F + 7, X1, F + 16)
 g.row(37, 44, F + 4, "-")           # ledges to fight from
 g.row(68, 75, F + 4, "-")
-g.row(51, 61, F + 7, "-")
-g.put(56, F + 11, "Q")              # the Warden
+g.put(56, F + 8, "Q")               # the Warden
 g.put(40, F + 5, "h")
 g.put(72, F + 5, "h")
 

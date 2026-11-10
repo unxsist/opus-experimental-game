@@ -325,6 +325,8 @@ private:
 	float ChaseView = 0.0f;
 	float RoomView = 0.0f;        // 0..1: framing a locked arena
 	FVector RoomCenter = FVector::ZeroVector;
+	float BossView = 0.0f;        // 0..1: framing the robot and the boss together
+	FVector BossFocus = FVector::ZeroVector;
 	float IntroTime = 0.0f;
 	float LookUp = 0.0f;          // the view leads up or down with vertical speed
 	float Punch = 0.0f;           // a quick zoom kick on kills

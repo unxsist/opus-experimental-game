@@ -816,7 +816,7 @@ void ASparkCharacter::UpdateCamera(float DeltaTime)
 	IntroTime += DeltaTime;
 	const float Close = bIntro ? 1.0f - FMath::SmoothStep(0.8f, 4.5f, IntroTime) : 0.0f;
 	Punch = FMath::Max(0.0f, Punch - DeltaTime * 5.0f);
-	const float Distance = FMath::Lerp(CameraDistance, 760.0f, Close) * (1.0f + 0.24f * ChaseView + 0.2f * RoomView) * (1.0f - 0.035f * Punch * Punch);
+	const float Distance = FMath::Lerp(CameraDistance, 760.0f, Close) * (1.0f + 0.24f * ChaseView + 0.2f * RoomView + 0.34f * BossView) * (1.0f - 0.035f * Punch * Punch);
 	const float Zoom = Distance / Tune::CameraDistance;
 	// Lead the view up or down when the robot travels that way for a while.
 	const float VelZ = bDead ? 0.0f : static_cast<float>(GetCharacterMovement()->Velocity.Z);
@@ -833,6 +833,14 @@ void ASparkCharacter::UpdateCamera(float DeltaTime)
 		RoomCenter = FVector(Room.GetCenter().X, 0.0f, Room.Min.Z + 560.0f);
 	}
 	Target = FMath::Lerp(Target, FVector(FMath::Lerp(static_cast<float>(P.X), static_cast<float>(RoomCenter.X), 0.45f), 0.0f, FMath::Lerp(static_cast<float>(P.Z) + 130.0f, static_cast<float>(RoomCenter.Z), 0.5f)), RoomView);
+	// The boss: hold the robot and the Warden in one frame.
+	const bool bBossShot = ChaseLevel && ChaseLevel->IsBossActive() && !bDead;
+	BossView = FMath::FInterpTo(BossView, bBossShot ? 1.0f : 0.0f, DeltaTime, 1.4f);
+	if (bBossShot)
+	{
+		BossFocus = ChaseLevel->GetBossPos();
+	}
+	Target = FMath::Lerp(Target, FVector(FMath::Lerp(static_cast<float>(P.X), static_cast<float>(BossFocus.X), 0.5f), 0.0f, FMath::Lerp(static_cast<float>(P.Z), static_cast<float>(BossFocus.Z), 0.5f) + 40.0f), BossView);
 	// Follow tightly sideways, lazily up and down so jumps don't bounce the view, but never lose the robot.
 	CameraFocus.X = FMath::FInterpTo(CameraFocus.X, Target.X, DeltaTime, 6.0f);
 	const float Off = FMath::Abs(static_cast<float>(Target.Z - CameraFocus.Z));
