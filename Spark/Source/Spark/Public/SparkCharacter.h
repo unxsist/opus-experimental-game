@@ -34,6 +34,16 @@ public:
 	void Finish();
 	void Shake(float Amount) { Trauma = FMath::Max(Trauma, Amount); }
 	void Updraft(float DeltaTime);
+	/** Dashed through or stomped an enemy: the dash comes back, the chain grows. */
+	void OnEnemyKilled(const FVector& Where, bool bStomp);
+	/** Thrown upward (spring pads). */
+	void Launch(float Speed);
+	/** Swallowed a bolt of its own color. */
+	void AbsorbBolt();
+	bool IsDashing() const { return bDashing; }
+	bool IsGliding() const { return bGliding; }
+	int32 GetChain() const { return Chain; }
+	int32 GetKills() const { return Kills; }
 	FVector GetCheckpoint() const { return Checkpoint; }
 
 	bool IsDead() const { return bDead; }
@@ -152,6 +162,11 @@ private:
 	/** 0..1: the view widens while the grinder is on the robot's heels. */
 	float ChaseView = 0.0f;
 	float IntroTime = 0.0f;
+	float LookUp = 0.0f;          // the view leads up or down with vertical speed
+	float Punch = 0.0f;           // a quick zoom kick on kills
+	bool bGliding = false;
+	int32 Chain = 0;              // kills since last touching the ground
+	int32 Kills = 0;
 	bool bIntro = true;
 	float FinishClock = 0.0f;
 
@@ -162,6 +177,10 @@ private:
 	bool bCaptureFrames = false;
 	int32 CaptureFrame = 0;
 	FIntPoint LastHintCell = FIntPoint(-1, -1);
+	float AutoDir = 1.0f;
+	float AutoPause = 0.0f;
+	float LastProgressZ = 0.0f;
+	float TraceClock = 0.0f;
 	float StuckTime = 0.0f;
 	float LastProgressX = 0.0f;
 	float FinishedTime = 0.0f;

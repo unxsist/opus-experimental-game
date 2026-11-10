@@ -44,7 +44,17 @@ struct FSparkThing
  *   S  start           E    exit
  *   f  updraft (fan wind lifts you)     G    the grinder wakes here and chases you to the exit
  *   -  catwalk         P    piston (bottom-left cell of a 2x2 head that slams down to the floor)
- *   j d u x k          autopilot hints: jump, dash right, dash up-right, switch color, wall-kick
+ *   m  mite (crawls its ledge)          v  sentry drone (hovers)      w  hunter drone (comes for you)
+ *   t  turret (fires colored bolts: your own color is harmless)
+ *   O  saw, riding its track:  =  horizontal track   :  vertical track
+ *   l  red laser (blinks; deadly in any color)       %  spring pad    ~  brittle plate (crumbles)
+ *   1 2 3  light sockets of group 1..3               ! @ $  the doors those groups open
+ *   H  lift on a = track       V  lift on a : track  (3 wide; the letter is its left cell)
+ *   K  power cell (the exit needs them all)          R  the surge wakes here and rises after you
+ *   5 6 7 8 9  HUD hints 1..5
+ * Autopilot hints (never shown):
+ *   j jump   x switch color   k wall-kick zone   g glide zone   p pause   W wait for hazards   L wait for a lift
+ *   < > walk left / right     dashes: d right  s left  i up  n down  u up-right  y up-left  c down-right  z down-left
  */
 UCLASS()
 class SPARK_API ASparkLevel : public AActor
@@ -71,6 +81,18 @@ public:
 
 	/** For the autopilot: is it safe to walk under the pistons over these columns right now? */
 	bool PistonsSafe(int32 X0, int32 X1, float Z) const;
+
+	// --- Enemies, traps and puzzles (SparkLevelPlay.cpp) ---
+	/** For the autopilot: will saws and lasers stay clear of this box for the next Horizon seconds? */
+	bool HazardFree(const FBox& Corridor, float Horizon) const;
+	/** For the autopilot: is a lift deck within reach at this spot (to step on)? */
+	bool LiftAt(const FVector& Spot) const;
+	/** For the autopilot: a living enemy to dash at, within Range along Dir. */
+	bool EnemyAhead(const FVector& From, float Dir, float Range, FVector& OutAt) const;
+	int32 GetCellCount() const { return Cells.Num(); }
+	int32 GetCellsTaken() const { return CellsTaken; }
+	bool IsSurgeActive() const { return bSurgeActive; }
+	float GetSurgeZ() const { return SurgeZ; }
 
 private:
 	UStaticMeshComponent* AddMesh(UStaticMesh* Mesh, const FTransform& Transform, UMaterialInterface* Material, bool bCollide, bool bShadow = true);
@@ -138,4 +160,69 @@ public:
 	float GetGrinderX() const { return GrinderX; }
 
 private:
+	// --- Enemies, traps and puzzles (SparkLevelPlay.cpp) ---
+	enum class EEnemy : uint8 { Mite, Sentry, Hunter, Turret };
+	struct FEnemy
+	{
+		EEnemy Kind = EEnemy::Mite;
+		FVector Home = FVector::ZeroVector;
+		FVector Pos = FVector::ZeroVector;
+		float Dir = 1.0f;
+		float MinX = 0.0f, MaxX = 0.0f;
+		bool bAlive = true;
+		float Respawn = 0.0f;
+		float Timer = 0.0f;
+		float Phase = 0.0f;
+		float Aim = 0.0f;                // turret head angle (radians, 0 = +X)
+		int32 Shots = 0;
+		USceneComponent* Body = nullptr;
+		USceneComponent* Part = nullptr; // wheel, rotor or turret head
+		UMaterialInstanceDynamic* Eye = nullptr;
+		UPointLightComponent* Light = nullptr;
+	};
+	struct FBolt { bool bActive = false; FVector Pos; FVector Vel; ESparkPolarity Color; float Life = 0.0f; UStaticMeshComponent* Mesh = nullptr; UMaterialInstanceDynamic* Mid = nullptr; };
+	struct FSaw { FVector A; FVector B; float Period = 2.0f; float Phase = 0.0f; FVector Pos; USceneComponent* Mesh = nullptr; UPointLightComponent* Light = nullptr; };
+	struct FLaser { FBox Bounds; float Phase = 0.0f; UStaticMeshComponent* Mesh = nullptr; UMaterialInstanceDynamic* Mid = nullptr; UPointLightComponent* Light = nullptr; };
+	struct FPad { FVector Base; float Kick = 0.0f; USceneComponent* Top = nullptr; UPointLightComponent* Light = nullptr; };
+	struct FCrumble { FVector Base; int32 W = 1; int32 State = 0; float Timer = 0.0f; float Fall = 0.0f; UStaticMeshComponent* Box = nullptr; TArray<USceneComponent*> Visuals; };
+	struct FSocket { int32 Group = 0; FVector Pos; bool bLit = false; bool bLocked = false; float Timer = 0.0f; float Glow = 0.0f; UMaterialInstanceDynamic* Mid = nullptr; UPointLightComponent* Light = nullptr; };
+	struct FDoor { int32 Group = 0; FVector Base; int32 H = 1; bool bOpen = false; float Open = 0.0f; UStaticMeshComponent* Box = nullptr; USceneComponent* Visual = nullptr; UPointLightComponent* Light = nullptr; };
+	struct FLift { FVector A; FVector B; float Period = 4.0f; float Phase = 0.0f; FVector Pos; UStaticMeshComponent* Box = nullptr; USceneComponent* Visual = nullptr; };
+	struct FPowerCell { FVector Pos; bool bTaken = false; float Phase = 0.0f; USceneComponent* Mesh = nullptr; UPointLightComponent* Light = nullptr; };
+	struct FHintSpot { FVector Pos; int32 Id = 0; bool bShown = false; };
+
+	TArray<FEnemy> Enemies;
+	TArray<FBolt> Bolts;
+	TArray<FSaw> Saws;
+	TArray<FLaser> Lasers;
+	TArray<FPad> Pads;
+	TArray<FCrumble> Crumbles;
+	TArray<FSocket> Sockets;
+	TArray<FDoor> Doors;
+	TArray<FLift> Lifts;
+	TArray<FPowerCell> Cells;
+	TArray<FHintSpot> HintSpots;
+	int32 CellsTaken = 0;
+	bool bPlayWasDead = false;
+
+	// The surge: molten light rising from below (the vertical chase)
+	float SurgeTriggerZ = -1.0f;
+	bool bSurgeActive = false;
+	float SurgeZ = 0.0f;
+	float SurgeLag = 1600.0f;
+	UStaticMeshComponent* SurgeMesh = nullptr;
+	UPointLightComponent* SurgeLight = nullptr;
+
+	void BuildPlay();
+	void UpdatePlay(ASparkCharacter* Player, const FBox& PlayerBox, float DeltaTime);
+	void UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, float DeltaTime);
+	void UpdateSurge(ASparkCharacter* Player, float DeltaTime);
+	void KillEnemy(FEnemy& E, ASparkCharacter* Player, bool bStomp);
+	void FireBolt(const FVector& From, const FVector& Dir, ESparkPolarity Color);
+	void ResetPlay();
+	FVector SawAt(const FSaw& S, float AtTime) const;
+	bool LaserOn(const FLaser& L, float AtTime) const;
+	bool IsSolidCell(int32 X, int32 Y) const;
+	UMaterialInstanceDynamic* NewGlow(const FLinearColor& Color, float Intensity);
+	USceneComponent* KitOr(const TCHAR* Name, const TCHAR* Fallback, const FTransform& Xf, bool bShadow = true);
 };

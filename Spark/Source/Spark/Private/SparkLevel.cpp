@@ -8,6 +8,8 @@
 #include "EngineUtils.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
 #include "SparkCharacter.h"
 #include "SparkEvents.h"
 #include "SparkFx.h"
@@ -20,6 +22,8 @@ namespace
 #include "Levels/Level01.inl"
 		,
 #include "Levels/Level02.inl"
+		,
+#include "Levels/Level03.inl"
 	};
 
 }
@@ -177,7 +181,23 @@ void ASparkLevel::Build()
 {
 	// Parse: the text is drawn top-down; Rows[0] becomes the bottom row.
 	TArray<FString> Lines;
-	FString(LevelTexts[FMath::Clamp(Spark::LevelIndex, 0, Spark::LevelCount - 1)]).ParseIntoArrayLines(Lines, false);
+	FString Text(LevelTexts[FMath::Clamp(Spark::LevelIndex, 0, Spark::LevelCount - 1)]);
+	// -levelfile=<path>: try a level without rebuilding the game.
+	FString Override;
+	if (FParse::Value(FCommandLine::Get(), TEXT("levelfile="), Override))
+	{
+		FString Loaded;
+		if (FFileHelper::LoadFileToString(Loaded, *Override))
+		{
+			Text = Loaded;
+			UE_LOG(LogSparkLevel, Display, TEXT("LogSpark: level from %s"), *Override);
+		}
+		else
+		{
+			UE_LOG(LogSparkLevel, Warning, TEXT("LogSpark: cannot read %s"), *Override);
+		}
+	}
+	Text.ParseIntoArrayLines(Lines, false);
 	while (Lines.Num() > 0 && Lines[0].TrimEnd().IsEmpty())
 	{
 		Lines.RemoveAt(0);
@@ -196,6 +216,7 @@ void ASparkLevel::Build()
 
 	BuildHull();
 	BuildThings();
+	BuildPlay();
 	BuildBackdrop();
 	UE_LOG(LogSparkLevel, Display, TEXT("LogSpark: level %dx%d, %d things, %d motes, %d lamps"), Width, Height, Things.Num(), MoteCount, Lamps.Num());
 }
@@ -1161,7 +1182,17 @@ void ASparkLevel::UpdateThing(FSparkThing& T, ASparkCharacter* Player, const FBo
 		break;
 	}
 	case ESparkThing::Goal:
-		if (T.bActive && bTouch)
+		if (T.bActive && bTouch && CellsTaken < Cells.Num())
+		{
+			// Locked: the gate wants its power cells.
+			T.Timer -= DeltaTime;
+			if (T.Timer <= 0.0f)
+			{
+				T.Timer = 3.0f;
+				FSparkEvents::Send(ESparkEvent::Hint, 5.0f);
+			}
+		}
+		else if (T.bActive && bTouch)
 		{
 			T.bActive = false;
 			Player->Finish();
@@ -1214,6 +1245,7 @@ void ASparkLevel::Tick(float DeltaTime)
 		}
 	}
 	UpdateGrinder(Player, DeltaTime);
+	UpdatePlay(Player, PlayerBox, DeltaTime);
 
 	// Lamps wake as the light passes and stay on: the world remembers where you've been.
 	const FLinearColor Glow = Spark::Color(Polarity);

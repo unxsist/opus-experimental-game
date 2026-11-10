@@ -688,6 +688,28 @@ void SSparkHud::HandleEvent(ESparkEvent Type, float Value)
 	case ESparkEvent::ChaseStart:
 		ShowNotice(TEXT("RUN"));
 		break;
+	case ESparkEvent::SurgeStart:
+		ShowNotice(TEXT("CLIMB"));
+		break;
+	case ESparkEvent::Hint:
+	{
+		static const TCHAR* Hints[] = { TEXT(""), TEXT("DASH THROUGH ENEMIES"), TEXT("HOLD JUMP TO GLIDE"), TEXT("LIGHT EVERY SOCKET"), TEXT("YOUR OWN COLOR CANNOT HURT YOU"), TEXT("THE GATE NEEDS ITS POWER CELLS") };
+		const int32 Id = FMath::RoundToInt(Value);
+		if (Id > 0 && Id < UE_ARRAY_COUNT(Hints))
+		{
+			ShowNotice(Hints[Id]);
+		}
+		break;
+	}
+	case ESparkEvent::CellCollected:
+		ShowNotice(TEXT("POWER CELL"));
+		break;
+	case ESparkEvent::EnemyKilled:
+		if (Value >= 2.5f)
+		{
+			ShowNotice(Value >= 4.5f ? TEXT("UNSTOPPABLE") : TEXT("CHAIN"));
+		}
+		break;
 	default:
 		break;
 	}

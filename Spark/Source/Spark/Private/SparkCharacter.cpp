@@ -45,6 +45,8 @@ namespace Tune
 	constexpr float DashDuration = 0.15f;
 	constexpr float DashExitSpeed = 760.0f;
 	constexpr float DashCooldown = 0.12f;
+	constexpr float GlideFall = 170.0f;     // sink rate while holding jump in the air
+	constexpr float StompBounce = 1280.0f;
 	constexpr float CameraDistance = 2300.0f;
 	constexpr float CameraFov = 42.0f;
 	constexpr float CoreCandelas = 700.0f;
@@ -390,6 +392,7 @@ void ASparkCharacter::Landed(const FHitResult& Hit)
 	Super::Landed(Hit);
 	const float Impact = FMath::Clamp(-GetCharacterMovement()->Velocity.Z / 1800.0f, 0.0f, 1.0f);
 	Squash = 0.2f + 0.3f * Impact;
+	Chain = 0;
 	Trauma = FMath::Max(Trauma, Impact * 0.3f);
 	FSparkEvents::Send(ESparkEvent::Land, Impact);
 	if (ASparkFx* Fx = ASparkFx::Get(this))
@@ -436,7 +439,10 @@ void ASparkCharacter::Respawn()
 	FSparkEvents::Send(ESparkEvent::Respawn);
 	LastHintCell = FIntPoint(-1, -1);
 	LastProgressX = Checkpoint.X;
+	LastProgressZ = Checkpoint.Z;
 	StuckTime = 0.0f;
+	Chain = 0;
+	AutoPause = 0.0f;
 	if (ASparkFx* Fx = ASparkFx::Get(this))
 	{
 		Fx->Burst(Checkpoint, 50, 100.0f, 700.0f, 0.5f, 5.0f, GlowColor * 30.0f, 0.0f);
@@ -456,6 +462,60 @@ void ASparkCharacter::Updraft(float DeltaTime)
 	}
 	Move->Velocity.Z = FMath::FInterpTo(Move->Velocity.Z, 1000.0f, DeltaTime, 6.0f);
 	bDashAvailable = true;
+}
+
+void ASparkCharacter::OnEnemyKilled(const FVector& Where, bool bStomp)
+{
+	++Chain;
+	++Kills;
+	bDashAvailable = true;
+	DashCooldown = 0.0f;
+	Flash = 1.0f;
+	Punch = 1.0f;
+	Trauma = FMath::Max(Trauma, 0.55f);
+	FSparkEvents::Send(ESparkEvent::EnemyKilled, static_cast<float>(Chain), Where);
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	if (bStomp)
+	{
+		Move->SetMovementMode(MOVE_Falling);
+		Move->Velocity.Z = Tune::StompBounce;
+		Squash = -0.45f;
+		FSparkEvents::Send(ESparkEvent::Stomp, 0.0f, Where);
+	}
+	else if (bDashing)
+	{
+		// Punch through: the beam carries a little further.
+		DashTime += 0.04f;
+	}
+}
+
+void ASparkCharacter::Launch(float Speed)
+{
+	if (bDead)
+	{
+		return;
+	}
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	bDashing = false;
+	Move->SetMovementMode(MOVE_Falling);
+	Move->Velocity.Z = Speed;
+	bDashAvailable = true;
+	CoyoteTime = 0.0f;
+	Squash = -0.6f;
+	Flash = 0.7f;
+	Trauma = FMath::Max(Trauma, 0.3f);
+	FSparkEvents::Send(ESparkEvent::PadBounce, 0.0f, GetActorLocation());
+}
+
+void ASparkCharacter::AbsorbBolt()
+{
+	bDashAvailable = true;
+	Flash = 1.0f;
+	FSparkEvents::Send(ESparkEvent::BoltAbsorbed, 0.0f, GetActorLocation());
+	if (ASparkFx* Fx = ASparkFx::Get(this))
+	{
+		Fx->Burst(GetActorLocation(), 30, 80.0f, 600.0f, 0.5f, 5.0f, GlowColor * 34.0f, 0.0f);
+	}
 }
 
 bool ASparkCharacter::RefillDash()
@@ -553,6 +613,21 @@ void ASparkCharacter::Tick(float DeltaTime)
 
 	UpdateDash(DeltaTime);
 
+	// Glide: hold jump in the air and the fins spread; the fall slows to a drift.
+	bGliding = !bGrounded && !bDashing && !bFinished && bJumpHeld && Move->Velocity.Z < -Tune::GlideFall;
+	if (bGliding)
+	{
+		Move->Velocity.Z = FMath::FInterpTo(Move->Velocity.Z, -Tune::GlideFall, DeltaTime, 14.0f);
+		FSparkEvents::Send(ESparkEvent::Glide);
+		if (ASparkFx* Fx = ASparkFx::Get(this))
+		{
+			for (float Side : { -1.0f, 1.0f })
+			{
+				Fx->Emit(GetActorLocation() + FVector(-Facing * 26.0f, Side * 34.0f, 22.0f), FVector(-Move->Velocity.X * 0.3f, 0, FMath::FRandRange(40.0f, 140.0f)), 0.45f, 3.5f, GlowColor * 16.0f, 0.0f, 1.5f, true);
+			}
+		}
+	}
+
 	if (!bDashing)
 	{
 		const float X = bFinished ? 0.0f : (WallJumpLock > 0.0f ? -WallSide : MoveInput.X);
@@ -603,7 +678,7 @@ void ASparkCharacter::UpdateVisual(float DeltaTime)
 		// Halo spins around the leaning body axis; fins flutter harder the faster it flies.
 		const FVector SpinAxis = FVector(0.309f, 0.0f, 0.9511f);
 		Ring->SetRelativeRotation(FQuat(SpinAxis, Clock * 5.0f));
-		const float Flutter = FMath::Sin(Clock * (9.0f + V.Size() * 0.01f)) * (0.12f + FMath::Min(V.Size() / 2500.0f, 0.4f)) + (bDashing ? -0.6f : 0.0f);
+		const float Flutter = FMath::Sin(Clock * (9.0f + V.Size() * 0.01f)) * (0.12f + FMath::Min(V.Size() / 2500.0f, 0.4f)) + (bDashing ? -0.6f : 0.0f) + (bGliding ? 0.75f : 0.0f);
 		FinL->SetRelativeRotation(FQuat(FVector(0.608f, -0.1215f, 0.7845f), Flutter));
 		FinR->SetRelativeRotation(FQuat(FVector(0.608f, 0.1215f, 0.7845f), -Flutter));
 		Core->SetRelativeScale3D(FVector(1.0f + 0.06f * FMath::Sin(Clock * 6.0f) + 0.1f * Flash));
@@ -634,18 +709,23 @@ void ASparkCharacter::UpdateCamera(float DeltaTime)
 {
 	const FVector P = GetActorLocation();
 	const ASparkLevel* ChaseLevel = ASparkLevel::Get(this);
-	const bool bChased = ChaseLevel && ChaseLevel->IsChaseActive() && !bFinished;
+	const bool bChased = ChaseLevel && (ChaseLevel->IsChaseActive() || ChaseLevel->IsSurgeActive()) && !bFinished;
 	ChaseView = FMath::FInterpTo(ChaseView, bChased ? 1.0f : 0.0f, DeltaTime, 1.2f);
 	LookAhead = FMath::FInterpTo(LookAhead, Facing * FMath::Lerp(260.0f, 40.0f, ChaseView), DeltaTime, 1.6f);
 	// The opening: start close on the little light, then pull back to show where it is.
 	IntroTime += DeltaTime;
 	const float Close = bIntro ? 1.0f - FMath::SmoothStep(0.8f, 4.5f, IntroTime) : 0.0f;
-	const float Distance = FMath::Lerp(CameraDistance, 760.0f, Close) * (1.0f + 0.28f * ChaseView);
+	Punch = FMath::Max(0.0f, Punch - DeltaTime * 5.0f);
+	const float Distance = FMath::Lerp(CameraDistance, 760.0f, Close) * (1.0f + 0.28f * ChaseView) * (1.0f - 0.035f * Punch * Punch);
 	const float Zoom = Distance / Tune::CameraDistance;
-	const FVector Target = P + FVector(LookAhead * Zoom, 0.0f, 130.0f * Zoom);
-	// Follow tightly sideways, lazily up and down, so jumps don't bounce the view.
+	// Lead the view up or down when the robot travels that way for a while.
+	const float VelZ = bDead ? 0.0f : static_cast<float>(GetCharacterMovement()->Velocity.Z);
+	LookUp = FMath::FInterpTo(LookUp, FMath::Clamp(VelZ * 0.2f, -260.0f, 280.0f), DeltaTime, 1.8f);
+	const FVector Target = P + FVector(LookAhead * Zoom, 0.0f, (130.0f + LookUp) * Zoom);
+	// Follow tightly sideways, lazily up and down so jumps don't bounce the view, but never lose the robot.
 	CameraFocus.X = FMath::FInterpTo(CameraFocus.X, Target.X, DeltaTime, 6.0f);
-	CameraFocus.Z = FMath::FInterpTo(CameraFocus.Z, Target.Z, DeltaTime, 3.0f);
+	const float Off = FMath::Abs(static_cast<float>(Target.Z - CameraFocus.Z));
+	CameraFocus.Z = FMath::FInterpTo(CameraFocus.Z, Target.Z, DeltaTime, FMath::Lerp(3.0f, 9.0f, FMath::Clamp((Off - 140.0f) / 260.0f, 0.0f, 1.0f)));
 
 	Trauma = FMath::Max(0.0f, Trauma - DeltaTime * 1.8f);
 	const float Shake = Trauma * Trauma * 26.0f;
@@ -804,70 +884,131 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 	UCharacterMovementComponent* Move = GetCharacterMovement();
 	if (Level && !bDead && !bFinished)
 	{
-		MoveInput = FVector2D(1.0f, 0.0f);
 		const FVector P = GetActorLocation();
 		const FIntPoint CellXY(FMath::FloorToInt(P.X / Spark::Cell), FMath::FloorToInt(P.Z / Spark::Cell));
+		const TCHAR Here = Level->Cell(CellXY.X, CellXY.Y);
+		const bool bGrounded = Move->IsMovingOnGround();
+		auto Dash = [this](float X, float Z)
+		{
+			MoveInput = FVector2D(X, Z);
+			StartDash();
+		};
 		if (CellXY != LastHintCell)
 		{
 			LastHintCell = CellXY;
-			switch (Level->Cell(CellXY.X, CellXY.Y))
+			switch (Here)
 			{
 			case 'j': JumpBuffer = Tune::JumpBuffer; break;
-			case 'd': MoveInput = FVector2D(1.0f, 0.0f); StartDash(); break;
-			case 'u': MoveInput = FVector2D(1.0f, 1.0f); StartDash(); MoveInput = FVector2D(1.0f, 0.0f); break;
 			case 'x': SwitchPolarity(); break;
+			case '<': AutoDir = -1.0f; break;
+			case '>': AutoDir = 1.0f; break;
+			case 'p': AutoPause = 0.55f; break;
+			case 'd': Dash(1.0f, 0.0f); break;
+			case 's': Dash(-1.0f, 0.0f); break;
+			case 'i': Dash(0.0f, 1.0f); break;
+			case 'n': Dash(0.0f, -1.0f); break;
+			case 'u': Dash(1.0f, 1.0f); break;
+			case 'y': Dash(-1.0f, 1.0f); break;
+			case 'c': Dash(1.0f, -1.0f); break;
+			case 'z': Dash(-1.0f, -1.0f); break;
 			default: break;
 			}
 		}
+		MoveInput = FVector2D(AutoDir, 0.0f);
+		bJumpHeld = Here == 'g';
+		AutoPause -= DeltaTime;
+		bool bWaiting = AutoPause > 0.0f;
 		// Wall-kick zones: climb a sheer face by kicking off it again and again.
-		if (Level->Cell(CellXY.X, CellXY.Y) == 'k' && !Move->IsMovingOnGround() && WallContact < 0.05f && Move->Velocity.Z < 150.0f)
+		if (Here == 'k' && !bGrounded && WallContact < 0.05f && Move->Velocity.Z < 150.0f)
 		{
 			JumpBuffer = Tune::JumpBuffer;
 		}
 		// Wait for pistons: never walk under one that is about to fall.
-		if (!Level->PistonsSafe(CellXY.X + 1, CellXY.X + 3, P.Z) && Level->PistonsSafe(CellXY.X, CellXY.X, P.Z))
+		const int32 Step = AutoDir > 0.0f ? 1 : -1;
+		if (!Level->PistonsSafe(FMath::Min(CellXY.X + Step, CellXY.X + 3 * Step), FMath::Max(CellXY.X + Step, CellXY.X + 3 * Step), P.Z) && Level->PistonsSafe(CellXY.X, CellXY.X, P.Z))
+		{
+			bWaiting = true;
+		}
+		// Wait for saws and lasers to clear the way ahead, and for lifts to arrive.
+		if (Here == 'W' && bGrounded)
+		{
+			const FBox Corridor(FVector(P.X + (AutoDir > 0.0f ? 20.0f : -440.0f), -50.0f, P.Z - 40.0f), FVector(P.X + (AutoDir > 0.0f ? 440.0f : -20.0f), 50.0f, P.Z + 60.0f));
+			bWaiting |= !Level->HazardFree(Corridor, 0.95f);
+		}
+		if (Here == 'L' && bGrounded)
+		{
+			bWaiting |= !Level->LiftAt(P + FVector(AutoDir * 135.0f, 0.0f, -40.0f));
+		}
+		if (bWaiting)
 		{
 			MoveInput = FVector2D::ZeroVector;
 			StuckTime = 0.0f;
 		}
-		if (Move->IsMovingOnGround())
+		// Enemies in the way: go through them as a beam.
+		FVector EnemyAt;
+		if (!bWaiting && bDashAvailable && !bDashing && DashCooldown <= 0.0f && Level->EnemyAhead(P, AutoDir, 290.0f, EnemyAt))
+		{
+			Dash(AutoDir, 0.0f);
+			MoveInput = FVector2D(AutoDir, 0.0f);
+		}
+		if (bGrounded && !bWaiting && Here != '_')
 		{
 			// Jump at walls and ledges without being told.
-			const TCHAR Ahead = Level->Cell(CellXY.X + 1, CellXY.Y);
-			const TCHAR Below = Level->Cell(CellXY.X + 1, CellXY.Y - 1);
+			const TCHAR Ahead = Level->Cell(CellXY.X + Step, CellXY.Y);
 			const TCHAR Mine = Polarity == ESparkPolarity::Amber ? 'A' : 'B';
 			const bool bWall = Ahead == '#' || Ahead == '^';
 			// A real gap, not a small step down: nothing to land on within three cells below.
 			bool bGap = true;
 			for (int32 Down = 1; Down <= 3 && bGap; ++Down)
 			{
-				const TCHAR Under = Level->Cell(CellXY.X + 1, CellXY.Y - Down);
-				bGap = Under != '#' && Under != '-' && Under != Mine;
+				const TCHAR Under = Level->Cell(CellXY.X + Step, CellXY.Y - Down);
+				bGap = Under != '#' && Under != '-' && Under != '~' && Under != '%' && Under != Mine;
 			}
-			const float InCell = FMath::Fmod(P.X, Spark::Cell);
-			if ((bWall && InCell > 20.0f) || (bGap && InCell > 55.0f))
+			// A lift deck is ground too. Riding one: stay aboard until there is floor to step onto.
+			if (bGap && (Level->LiftAt(P + FVector(AutoDir * 135.0f, 0.0f, -40.0f)) || Level->LiftAt(P + FVector(AutoDir * 70.0f, 0.0f, -40.0f))))
+			{
+				bGap = false;
+			}
+			float InCell = FMath::Fmod(P.X, Spark::Cell);
+			if (AutoDir < 0.0f)
+			{
+				InCell = Spark::Cell - InCell;
+			}
+			if (bGap && Level->LiftAt(P + FVector(0.0f, 0.0f, -40.0f)))
+			{
+				MoveInput = FVector2D::ZeroVector;
+				StuckTime = 0.0f;
+			}
+			else if ((bWall && InCell > 20.0f) || (bGap && InCell > 55.0f))
 			{
 				JumpBuffer = Tune::JumpBuffer;
 			}
 		}
 		// Unstick.
-		if (P.X > LastProgressX + 30.0f)
+		if (FMath::Abs(P.X - LastProgressX) > 30.0f || FMath::Abs(P.Z - LastProgressZ) > 60.0f)
 		{
 			LastProgressX = P.X;
+			LastProgressZ = P.Z;
 			StuckTime = 0.0f;
 		}
 		else
 		{
 			StuckTime += DeltaTime;
-			if (StuckTime > 1.2f && Move->IsMovingOnGround())
+			if (StuckTime > 1.2f && bGrounded)
 			{
 				JumpBuffer = Tune::JumpBuffer;
 			}
-			if (StuckTime > 5.0f)
+			if (StuckTime > 6.0f)
 			{
 				UE_LOG(LogSparkPlayer, Display, TEXT("LogSpark: autopilot stuck at x=%.0f z=%.0f"), P.X, P.Z);
 				Die();
 			}
+		}
+		TraceClock -= DeltaTime;
+		if (TraceClock <= 0.0f)
+		{
+			TraceClock = 0.5f;
+			UE_LOG(LogSparkPlayer, Display, TEXT("LogSpark: t=%.1f x=%.0f z=%.0f %s%s"), AutopilotTime, P.X, P.Z, bGrounded ? TEXT("ground") : TEXT("air"), bWaiting ? TEXT(" waiting") : TEXT(""));
 		}
 	}
 	else
@@ -915,6 +1056,8 @@ void ASparkCharacter::FinishAutopilot()
 	Report->SetNumberField(TEXT("run_time"), RunTime);
 	Report->SetNumberField(TEXT("deaths"), Deaths);
 	Report->SetNumberField(TEXT("motes"), Motes);
+	Report->SetNumberField(TEXT("kills"), Kills);
+	Report->SetNumberField(TEXT("cells"), Level ? Level->GetCellsTaken() : 0);
 	Report->SetNumberField(TEXT("motes_total"), Level ? Level->GetMoteCount() : 0);
 	Report->SetNumberField(TEXT("reached_cell_x"), GetActorLocation().X / Spark::Cell);
 	Report->SetNumberField(TEXT("level_width"), Level ? Level->GetWidth() : 0);

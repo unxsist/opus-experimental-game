@@ -21,7 +21,7 @@ namespace Spark
 
 	/** Which level to build (0-based); survives level restarts. */
 	extern int32 LevelIndex;
-	constexpr int32 LevelCount = 2;
+	constexpr int32 LevelCount = 3;
 
 	/** Each level has its own night: the color of the high light, the haze and the shafts. */
 	struct FPalette
