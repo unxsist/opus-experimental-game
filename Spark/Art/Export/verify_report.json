@@ -244,6 +244,87 @@
       "coplanar_overlaps_back_to_back": 0,
       "has_vertex_color": false
     },
+    "brute_base": {
+      "file": "brute_base.glb",
+      "objects": 1,
+      "size_m": [
+        1.601,
+        1.404,
+        0.661
+      ],
+      "min_z": -0.001,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 12300,
+      "materials": [
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "bounds_min": [
+        -0.8,
+        -0.702,
+        -0.001
+      ],
+      "bounds_max": [
+        0.8,
+        0.702,
+        0.66
+      ],
+      "budget": 13000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "brute_body": {
+      "file": "brute_body.glb",
+      "objects": 1,
+      "size_m": [
+        1.531,
+        1.326,
+        1.44
+      ],
+      "min_z": -0.069,
+      "center_xy": [
+        0.09,
+        0.0
+      ],
+      "triangles": 10002,
+      "materials": [
+        "Emissive_Core",
+        "Emissive_Enemy",
+        "Enemy_Shell",
+        "Glass_Dark",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "bounds_min": [
+        -0.675,
+        -0.663,
+        -0.069
+      ],
+      "bounds_max": [
+        0.856,
+        0.663,
+        1.371
+      ],
+      "budget": 13000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
     "cable_hanging_6": {
       "file": "cable_hanging_6.glb",
       "objects": 1,
@@ -2774,6 +2855,123 @@
       "coplanar_overlaps_same_facing": 0,
       "coplanar_overlaps_back_to_back": 0,
       "has_vertex_color": true
+    },
+    "warden_core": {
+      "file": "warden_core.glb",
+      "objects": 1,
+      "size_m": [
+        2.975,
+        2.85,
+        2.975
+      ],
+      "min_z": -1.487,
+      "center_xy": [
+        0.0,
+        -0.065
+      ],
+      "triangles": 22406,
+      "materials": [
+        "Emissive_Enemy",
+        "Enemy_Shell",
+        "Glass_Dark",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "bounds_min": [
+        -1.487,
+        -1.36,
+        -1.487
+      ],
+      "bounds_max": [
+        1.487,
+        1.49,
+        1.487
+      ],
+      "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "warden_ring": {
+      "file": "warden_ring.glb",
+      "objects": 1,
+      "size_m": [
+        5.2,
+        0.403,
+        5.2
+      ],
+      "min_z": -2.6,
+      "center_xy": [
+        0.0,
+        -0.021
+      ],
+      "triangles": 16896,
+      "materials": [
+        "Emissive_Enemy",
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "bounds_min": [
+        -2.6,
+        -0.18,
+        -2.6
+      ],
+      "bounds_max": [
+        2.6,
+        0.223,
+        2.6
+      ],
+      "budget": 25000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "warden_shield": {
+      "file": "warden_shield.glb",
+      "objects": 1,
+      "size_m": [
+        0.762,
+        0.822,
+        2.674
+      ],
+      "min_z": -1.337,
+      "center_xy": [
+        1.699,
+        0.009
+      ],
+      "triangles": 3384,
+      "materials": [
+        "Emissive_Core",
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "bounds_min": [
+        1.318,
+        -0.42,
+        -1.337
+      ],
+      "bounds_max": [
+        2.08,
+        0.402,
+        1.337
+      ],
+      "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
     }
   }
 }

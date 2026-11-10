@@ -225,6 +225,126 @@
         ]
       }
     },
+    "brute_base": {
+      "file": "brute_base.glb",
+      "category": "enemy",
+      "size_m": [
+        1.601,
+        1.404,
+        0.661
+      ],
+      "bounds_min": [
+        -0.8,
+        -0.702,
+        -0.001
+      ],
+      "bounds_max": [
+        0.8,
+        0.702,
+        0.66
+      ],
+      "origin": "floor center",
+      "triangles": 12300,
+      "material_slots": [
+        "Rubber_Black",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Metal_Brass"
+      ],
+      "notes": "Brute chassis, 1.6 m long (X), 1.4 m deep, 0.66 m tall: two cleated tracks (y +-0.30..0.64) on hazard-dished sprockets and three road wheels each, fenders with hazard-striped skirts, hazard bumper at +X, engine grille at -X, a steel turntable ring on top. The torso sits at attach.body. The tracks are static geometry (scroll the belt material or leave them).",
+      "attach": {
+        "body": [
+          0.0,
+          0.0,
+          0.66
+        ]
+      },
+      "track_length_m": 1.6
+    },
+    "brute_body": {
+      "file": "brute_body.glb",
+      "category": "enemy",
+      "size_m": [
+        1.531,
+        1.326,
+        1.44
+      ],
+      "bounds_min": [
+        -0.675,
+        -0.663,
+        -0.069
+      ],
+      "bounds_max": [
+        0.856,
+        0.663,
+        1.371
+      ],
+      "origin": "its pivot on the base (turntable center); faces +X",
+      "triangles": 10002,
+      "material_slots": [
+        "Metal_Bare",
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Metal_Brass",
+        "Emissive_Core",
+        "Hull_Dark",
+        "Emissive_Enemy",
+        "Glass_Dark",
+        "Rubber_Black"
+      ],
+      "notes": "Brute torso, 1.36 m tall above the pivot: a thick slab hull with applique plates and hazard chevrons on both flanks, a plough shield wrapped 112 degrees round the front (radius 0.8 m, top at z = 0.74) carrying one band in the Emissive_Core slot (z 0.33..0.49, all the way round the shield; color it cyan or amber), one red eye in an armored drum looking over the shield, and a six-barrel cannon on the centerline above it (so it reads the same facing either way). Turn it about Z. Total height on the base: 2.02 m.",
+      "attach_to": "brute_base",
+      "pivot_in_base": [
+        0.0,
+        0.0,
+        0.66
+      ],
+      "turn_axis": [
+        0,
+        0,
+        1
+      ],
+      "muzzle": [
+        0.8,
+        0.0,
+        1.22
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "shield_band_z": [
+        0.33,
+        0.49
+      ],
+      "shield_radius": 0.8,
+      "shield_half_angle_deg": 56,
+      "attach": {
+        "eye": [
+          0.328,
+          0.0,
+          0.92
+        ],
+        "light": [
+          0.328,
+          0.0,
+          0.92
+        ],
+        "eye_forward": [
+          1,
+          0,
+          0
+        ],
+        "shield_light": [
+          0.9,
+          0,
+          0.41
+        ]
+      }
+    },
     "cable_hanging_6": {
       "file": "cable_hanging_6.glb",
       "category": "structure",
@@ -2766,6 +2886,159 @@
         "Vine"
       ],
       "notes": "Five leafy strands, 0.95 to 3.8 m. COLOR_0 is a grey shade (0.3 inside/base .. 1.0 tips) to multiply into the albedo."
+    },
+    "warden_core": {
+      "file": "warden_core.glb",
+      "category": "boss",
+      "size_m": [
+        2.975,
+        2.85,
+        2.975
+      ],
+      "bounds_min": [
+        -1.487,
+        -1.36,
+        -1.487
+      ],
+      "bounds_max": [
+        1.487,
+        1.49,
+        1.487
+      ],
+      "origin": "center of the sphere; the eye looks along +Y (at the camera)",
+      "triangles": 22406,
+      "material_slots": [
+        "Hull_Dark",
+        "Enemy_Shell",
+        "Emissive_Enemy",
+        "Metal_Bare",
+        "Glass_Dark",
+        "Hazard_Paint",
+        "Rubber_Black",
+        "Metal_Brass"
+      ],
+      "notes": "The Warden's core: a 2.6 m armored sphere. A 1.2 m red eye (Emissive_Enemy: the dome and a band hidden in the socket) with the family's slit pupil bulges 0.18 m out of the front under a heavy upper lid and a low lower lid, in a hazard-dashed socket collar; four rings of shingled, riveted armor panels around the eye axis, hazard panels top and bottom, louvred vents left and right, eight steel horns on brass seats around the equator (tips at radius 1.61 m in the XZ plane), an exhaust ring at the back.",
+      "attach": {
+        "eye": [
+          0,
+          1.475,
+          0
+        ],
+        "light": [
+          0,
+          1.6,
+          0
+        ],
+        "eye_forward": [
+          0,
+          1,
+          0
+        ]
+      },
+      "eye_radius": 0.6,
+      "hull_radius": 1.3,
+      "horn_tip_radius": 1.61
+    },
+    "warden_ring": {
+      "file": "warden_ring.glb",
+      "category": "boss",
+      "size_m": [
+        5.2,
+        0.403,
+        5.2
+      ],
+      "bounds_min": [
+        -2.6,
+        -0.18,
+        -2.6
+      ],
+      "bounds_max": [
+        2.6,
+        0.223,
+        2.6
+      ],
+      "origin": "center of the ring; the ring lies in the XZ plane",
+      "triangles": 16896,
+      "material_slots": [
+        "Enemy_Shell",
+        "Metal_Brass",
+        "Emissive_Enemy",
+        "Metal_Bare",
+        "Hazard_Paint"
+      ],
+      "notes": "The Warden's ring, 5.2 m over the nozzle tips: a channel-section hoop (radius 2.26..2.45, 0.24 m deep) with eight emitter housings 45 degrees apart starting at +X, each with a brass nozzle pointing outward (a small red throat in Emissive_Enemy), hazard bars and a brass boss on the camera side; hazard chevrons in the channel on the +Y face so the spin reads, a brass conduit round the inside. Spin about Y. The chevrons point from +X toward +Z, counter-clockwise as the camera sees it.",
+      "attach_to": "warden_core",
+      "pivot_in_core": [
+        0,
+        0,
+        0
+      ],
+      "spin_axis": [
+        0,
+        1,
+        0
+      ],
+      "nozzle_radius": 2.6,
+      "nozzle_count": 8,
+      "nozzle_angles_deg": [
+        0,
+        45,
+        90,
+        135,
+        180,
+        225,
+        270,
+        315
+      ],
+      "nozzle_angle_convention": "degrees from +X toward +Z; nozzle k sits at (nozzle_radius*cos(a), 0, nozzle_radius*sin(a)) and fires radially outward"
+    },
+    "warden_shield": {
+      "file": "warden_shield.glb",
+      "category": "boss",
+      "size_m": [
+        0.762,
+        0.822,
+        2.674
+      ],
+      "bounds_min": [
+        1.318,
+        -0.42,
+        -1.337
+      ],
+      "bounds_max": [
+        2.08,
+        0.402,
+        1.337
+      ],
+      "origin": "center of the orbit circle; the plate is centered on +X",
+      "triangles": 3384,
+      "material_slots": [
+        "Enemy_Shell",
+        "Emissive_Core",
+        "Metal_Brass",
+        "Hazard_Paint",
+        "Metal_Bare"
+      ],
+      "notes": "The Warden's orbiting shield: 80 degrees of arc (-40..+40 from +X toward +Z) in the XZ plane. T section: the wall that stops shots (radius 1.83..1.97, y -0.42..+0.20) and a broad flange toward the camera (radius 1.72..2.08, y +0.24..+0.38) carrying a 0.10 m band in the Emissive_Core slot between brass trims (color it cyan or amber), hazard tabs at both ends, steel hoops and hazard blocks on the outer wall. Orbit about Y.",
+      "attach_to": "warden_core",
+      "pivot_in_core": [
+        0,
+        0,
+        0
+      ],
+      "orbit_axis": [
+        0,
+        1,
+        0
+      ],
+      "radius": 1.9,
+      "arc_deg": 80.0,
+      "inner_radius": 1.72,
+      "outer_radius": 2.08,
+      "band_radius": [
+        1.85,
+        1.95
+      ]
     }
   },
   "coordinates": "All numbers here are GAME (Unreal) coordinates in meters. The .glb files are Y-mirrored on purpose: Unreal's glTF import maps UE.Y = -Blender.Y, so after import the meshes match these numbers (front faces toward +Y, the camera)."
