@@ -87,6 +87,8 @@ void ASparkHUD::Tick(float DeltaSeconds)
 		Frame.Combo = Robot->GetCombo();
 		Frame.ComboLeft = Robot->GetComboLeft();
 		Frame.Score = Robot->GetScore();
+		Frame.Kills = Robot->GetKills();
+		Frame.BestCombo = Robot->GetBestCombo();
 
 		// Where the robot is on screen, as a fraction of the viewport: sparks fly from there.
 		int32 SizeX = 0;
