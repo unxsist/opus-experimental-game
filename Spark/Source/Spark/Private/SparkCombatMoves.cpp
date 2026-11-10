@@ -1035,9 +1035,17 @@ bool ASparkCharacter::TickBot(ASparkLevel* Level, float DeltaTime)
 	{
 		CastSwarm();
 	}
-	else if (Energy >= 2.0f && OverdriveTime <= 0.0f && Level->CountShots(P, 800.0f) >= 22)
+	else if (Energy >= 2.0f && OverdriveTime <= 0.0f && Level->CountShots(P, 800.0f) >= (Level->IsBossActive() ? 13 : 20))
 	{
 		CastOverdrive();
+	}
+	// Above a knot of them with the dash ready: come down like a hammer.
+	if (!bGrounded && bDashAvailable && !bDashing && DashCooldown <= 0.0f && Move->Velocity.Z < 200.0f && Level->CountEnemies(P - FVector(0, 0, 280.0f), 260.0f) >= 2 && Level->CountEnemies(P, 130.0f) == 0)
+	{
+		const FVector2D Keep = MoveInput;
+		MoveInput = FVector2D(0.0f, -1.0f);
+		StartDash();
+		MoveInput = Keep;
 	}
 
 	// In an arena or a boss fight: never stand still.
@@ -1092,14 +1100,21 @@ bool ASparkCharacter::TickBot(ASparkLevel* Level, float DeltaTime)
 	{
 		BotMoveClock = 0.0f;
 	}
-	// Through anything in line as a beam.
+	// Through anything in line as a beam; without a dash, a slide-kick along the floor.
 	FVector EnemyAt;
-	if (bDashAvailable && !bDashing && DashCooldown <= 0.0f && Level->EnemyAhead(P, AutoDir, 290.0f, EnemyAt))
+	if (Level->EnemyAhead(P, AutoDir, 290.0f, EnemyAt))
 	{
-		const FVector2D Keep = MoveInput;
-		MoveInput = FVector2D(AutoDir, 0.0f);
-		StartDash();
-		MoveInput = Keep;
+		if (bDashAvailable && !bDashing && DashCooldown <= 0.0f)
+		{
+			const FVector2D Keep = MoveInput;
+			MoveInput = FVector2D(AutoDir, 0.0f);
+			StartDash();
+			MoveInput = Keep;
+		}
+		else if (bGrounded)
+		{
+			StartSlide();
+		}
 	}
 	bJumpHeld = false;
 	StuckTime = 0.0f;
