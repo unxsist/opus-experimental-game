@@ -19,6 +19,10 @@ namespace Spark
 	constexpr float BackY = -300.0f;
 	constexpr float FrontY = 100.0f;
 
+	/** Which level to build (0-based); survives level restarts. */
+	extern int32 LevelIndex;
+	constexpr int32 LevelCount = 2;
+
 	UStaticMesh* Shape(const TCHAR* Name);
 	UMaterialInterface* Material(const TCHAR* Name);
 	UStaticMesh* KitMesh(const TCHAR* Name);

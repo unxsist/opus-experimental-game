@@ -65,6 +65,14 @@ void ASparkEnvironment::BeginPlay()
 	S.bOverride_LensFlareIntensity = true; S.LensFlareIntensity = 0.0f;
 	S.bOverride_ColorContrast = true; S.ColorContrast = FVector4(1.06f, 1.06f, 1.06f, 1.0f);
 	S.bOverride_ColorSaturation = true; S.ColorSaturation = FVector4(1.12f, 1.12f, 1.12f, 1.0f);
+	float Fstop = 0.0f;
+	if (FParse::Value(FCommandLine::Get(), TEXT("fstop="), Fstop) && Fstop > 0.0f)
+	{
+		// A shallow focus on the play plane: the near and the far soften.
+		S.bOverride_DepthOfFieldFstop = true; S.DepthOfFieldFstop = Fstop;
+		S.bOverride_DepthOfFieldFocalDistance = true; S.DepthOfFieldFocalDistance = 2300.0f;
+		S.bOverride_DepthOfFieldSensorWidth = true; S.DepthOfFieldSensorWidth = 60.0f;
+	}
 	S.bOverride_LumenSceneLightingQuality = true; S.LumenSceneLightingQuality = 2.0f;
 	S.bOverride_LumenFinalGatherQuality = true; S.LumenFinalGatherQuality = 2.0f;
 }

@@ -33,6 +33,8 @@ public:
 	void SetCheckpoint(const FVector& Location);
 	void Finish();
 	void Shake(float Amount) { Trauma = FMath::Max(Trauma, Amount); }
+	void Updraft(float DeltaTime);
+	FVector GetCheckpoint() const { return Checkpoint; }
 
 	bool IsDead() const { return bDead; }
 	bool IsFinished() const { return bFinished; }
@@ -147,6 +149,9 @@ private:
 	float Clock = 0.0f;
 	FVector CameraFocus = FVector::ZeroVector;
 	float LookAhead = 0.0f;
+	float IntroTime = 0.0f;
+	bool bIntro = true;
+	float FinishClock = 0.0f;
 
 	// Autopilot and capture
 	bool bAutopilot = false;

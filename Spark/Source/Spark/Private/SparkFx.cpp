@@ -6,6 +6,8 @@
 #include "Materials/MaterialInterface.h"
 #include "SparkTypes.h"
 
+int32 Spark::LevelIndex = 0;
+
 UStaticMesh* Spark::Shape(const TCHAR* Name)
 {
 	return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Name, Name));

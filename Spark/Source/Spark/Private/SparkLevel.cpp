@@ -16,9 +16,11 @@ DEFINE_LOG_CATEGORY_STATIC(LogSparkLevel, Log, All);
 
 namespace
 {
-	const TCHAR* LevelText =
+	const TCHAR* LevelTexts[Spark::LevelCount] = {
 #include "Levels/Level01.inl"
-		;
+		,
+#include "Levels/Level02.inl"
+	};
 
 }
 
@@ -175,7 +177,7 @@ void ASparkLevel::Build()
 {
 	// Parse: the text is drawn top-down; Rows[0] becomes the bottom row.
 	TArray<FString> Lines;
-	FString(LevelText).ParseIntoArrayLines(Lines, false);
+	FString(LevelTexts[FMath::Clamp(Spark::LevelIndex, 0, Spark::LevelCount - 1)]).ParseIntoArrayLines(Lines, false);
 	while (Lines.Num() > 0 && Lines[0].TrimEnd().IsEmpty())
 	{
 		Lines.RemoveAt(0);
@@ -559,6 +561,44 @@ void ASparkLevel::BuildThings()
 				break;
 			}
 
+			case 'G':
+				ChaseTriggerX = C.X;
+				break;
+
+			case 'f':
+			{
+				// Updraft: merge the column (and its neighbor) into one wind box with a fan underneath.
+				int32 W = 1;
+				while (Cell(X + W, Y) == 'f')
+				{
+					++W;
+				}
+				int32 H = 1;
+				while (Cell(X, Y + H) == 'f' || Cell(X, Y + H) == 'x')
+				{
+					++H;
+				}
+				for (int32 j = 0; j < H; ++j)
+				{
+					for (int32 i = 0; i < W; ++i)
+					{
+						Used[(Y + j) * Width + X + i] = true;
+					}
+				}
+				FWind Wind;
+				Wind.Box = FBox(FVector(X * Spark::Cell, -200.0f, Y * Spark::Cell), FVector((X + W) * Spark::Cell, 200.0f, (Y + H) * Spark::Cell));
+				Winds.Add(Wind);
+				const FVector FanAt((X + W * 0.5f) * Spark::Cell, -60.0f, Y * Spark::Cell + 22.0f);
+				const float FanScale = W * Spark::Cell / 300.0f * 1.05f;
+				AddKit(TEXT("fan_large"), FTransform(FRotator(0.0f, 0.0f, 90.0f), FanAt, FVector(FanScale)));
+				if (USceneComponent* Blades = AddKit(TEXT("fan_large_blades"), FTransform(FRotator(0.0f, 0.0f, 90.0f), FanAt, FVector(FanScale))))
+				{
+					Spinners.Add({ Blades, FRotator(520.0f, 0.0f, 0.0f) });
+				}
+				AddLight(FanAt + FVector(0, 150, 120), FLinearColor(0.6f, 0.85f, 1.0f), 60.0f, 700.0f);
+				break;
+			}
+
 			case 'o':
 			{
 				T.Type = ESparkThing::Mote;
@@ -622,6 +662,11 @@ void ASparkLevel::BuildThings()
 				break;
 			}
 		}
+	}
+	if (ChaseTriggerX >= 0.0f)
+	{
+		Grinder = AddKit(TEXT("gear_large"), FTransform(FQuat::Identity, FVector(-100000.0f, -90.0f, 0.0f), FVector(GrinderRadius / 300.0f)));
+		GrinderLight = AddLight(FVector(-100000.0f, 200.0f, 0.0f), FLinearColor(1.0f, 0.18f, 0.05f), 0.0f, 3200.0f);
 	}
 	Spikes->AddInstances(SpikeXf, false, true);
 	if (UInstancedStaticMeshComponent* SpikeKit = Kit(TEXT("spikes_1")))
@@ -1150,6 +1195,25 @@ void ASparkLevel::Tick(float DeltaTime)
 		UpdateThing(T, Player, PlayerBox, DeltaTime);
 	}
 
+	// Updrafts lift the robot; streaks of dust show the wind.
+	ASparkFx* WindFx = ASparkFx::Get(this);
+	for (const FWind& Wind : Winds)
+	{
+		if (!Player->IsDead() && Wind.Box.IsInsideOrOn(P))
+		{
+			Player->Updraft(DeltaTime);
+		}
+		if (WindFx && FMath::Abs(Wind.Box.GetCenter().X - P.X) < 2600.0f)
+		{
+			for (int32 i = 0; i < 3; ++i)
+			{
+				const FVector At(FMath::FRandRange(Wind.Box.Min.X + 10.0f, Wind.Box.Max.X - 10.0f), FMath::FRandRange(-160.0f, 90.0f), FMath::FRandRange(Wind.Box.Min.Z, Wind.Box.Max.Z));
+				WindFx->Emit(At, FVector(0, 0, FMath::FRandRange(700.0f, 1300.0f)), FMath::FRandRange(0.25f, 0.6f), FMath::FRandRange(2.0f, 4.0f), FLinearColor(0.6f, 0.85f, 1.0f) * 5.0f, 0.0f, 0.0f);
+			}
+		}
+	}
+	UpdateGrinder(Player, DeltaTime);
+
 	// Lamps wake as the light passes and stay on: the world remembers where you've been.
 	const FLinearColor Glow = Spark::Color(Polarity);
 	for (FLamp& L : Lamps)
@@ -1177,4 +1241,68 @@ void ASparkLevel::Tick(float DeltaTime)
 			}
 		}
 	}
+}
+
+void ASparkLevel::UpdateGrinder(ASparkCharacter* Player, float DeltaTime)
+{
+	if (!Grinder || ChaseTriggerX < 0.0f)
+	{
+		return;
+	}
+	const FVector P = Player->GetActorLocation();
+	if (!bChaseActive)
+	{
+		if (P.X > ChaseTriggerX && !Player->IsDead())
+		{
+			bChaseActive = true;
+			GrinderX = ChaseTriggerX - 1700.0f;
+			GrinderZ = P.Z + 250.0f;
+			Player->Shake(0.7f);
+		}
+		return;
+	}
+	if (Player->IsFinished())
+	{
+		// It grinds to a halt at the door.
+		GrinderLight->SetIntensity(FMath::FInterpTo(GrinderLight->Intensity, 0.0f, DeltaTime, 1.0f));
+		return;
+	}
+	if (Player->IsDead())
+	{
+		bPlayerWasDead = true;
+	}
+	else if (bPlayerWasDead)
+	{
+		// Back off behind the checkpoint and come again.
+		bPlayerWasDead = false;
+		GrinderX = FMath::Min(GrinderX, Player->GetCheckpoint().X - 1500.0f);
+	}
+	else
+	{
+		// Relentless, a little slower than a clean run, and never far behind.
+		GrinderX = FMath::Max(GrinderX + 470.0f * DeltaTime, P.X - 2100.0f);
+		if (P.X < GrinderX + 30.0f)
+		{
+			Player->Die();
+		}
+	}
+	GrinderZ = FMath::FInterpTo(GrinderZ, P.Z + 250.0f, DeltaTime, 1.5f);
+	const FVector Center(GrinderX - GrinderRadius, -90.0f, GrinderZ);
+	Grinder->SetWorldLocation(Center);
+	Grinder->AddLocalRotation(FRotator(-150.0f * DeltaTime, 0.0f, 0.0f));
+	GrinderLight->SetWorldLocation(FVector(GrinderX - 150.0f, 260.0f, P.Z + 60.0f));
+	GrinderLight->SetIntensity(900.0f + 300.0f * FMath::Sin(Time * 23.0f));
+	if (ASparkFx* Fx = ASparkFx::Get(this))
+	{
+		// Sparks where the teeth bite, level with the robot.
+		for (int32 i = 0; i < 6; ++i)
+		{
+			const float A = FMath::FRandRange(-0.5f, 0.5f);
+			const FVector Rim = Center + FVector(FMath::Cos(A), 0.0f, FMath::Sin(A)) * GrinderRadius + FVector(0, FMath::FRandRange(-60.0f, 160.0f), P.Z - GrinderZ - 30.0f);
+			Fx->Emit(Rim, FVector(FMath::FRandRange(200.0f, 1100.0f), FMath::FRandRange(-100.0f, 200.0f), FMath::FRandRange(100.0f, 900.0f)), FMath::FRandRange(0.3f, 0.7f), FMath::FRandRange(4.0f, 8.0f),
+				FLinearColor(1.0f, 0.4f, 0.1f) * 30.0f, -1400.0f, 0.5f);
+		}
+	}
+	const float Near = FMath::Clamp(1.0f - (P.X - GrinderX) / 2200.0f, 0.0f, 1.0f);
+	Player->Shake(0.12f + 0.28f * Near);
 }

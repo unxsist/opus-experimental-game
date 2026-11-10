@@ -1216,7 +1216,7 @@ void SSparkHud::PaintFinish(FPainter& P, const FVector2f& Screen) const
 	// What now.
 	A = In(2.9f, 0.5f) * (0.78f + 0.22f * FMath::Sin(HudTime * 2.4f));
 	{
-		static const TCHAR* const Items[2][2] = { { TEXT("R"), TEXT("RUN AGAIN") }, { TEXT("ESC"), TEXT("QUIT") } };
+		static const TCHAR* const Items[2][2] = { { TEXT("SPACE"), TEXT("NEXT LEVEL") }, { TEXT("R"), TEXT("RUN AGAIN") } };
 		const float Gap = 56.0f;
 		float Widths[2];
 		for (int32 i = 0; i < 2; ++i)

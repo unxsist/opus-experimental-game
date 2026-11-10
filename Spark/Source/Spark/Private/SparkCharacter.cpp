@@ -187,7 +187,10 @@ void ASparkCharacter::BeginPlay()
 	SparkMPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_Spark.MPC_Spark"));
 	ApplyPolarity(false);
 	CameraDistance = Tune::CameraDistance;
-	FParse::Value(FCommandLine::Get(), TEXT("camdist="), CameraDistance);
+	if (FParse::Value(FCommandLine::Get(), TEXT("camdist="), CameraDistance) || FParse::Param(FCommandLine::Get(), TEXT("nointro")))
+	{
+		bIntro = false;
+	}
 	Checkpoint = GetActorLocation();
 	CameraFocus = GetActorLocation();
 	LastProgressX = GetActorLocation().X;
@@ -440,6 +443,21 @@ void ASparkCharacter::Respawn()
 	}
 }
 
+void ASparkCharacter::Updraft(float DeltaTime)
+{
+	if (bDead || bDashing)
+	{
+		return;
+	}
+	UCharacterMovementComponent* Move = GetCharacterMovement();
+	if (Move->IsMovingOnGround())
+	{
+		Move->SetMovementMode(MOVE_Falling);
+	}
+	Move->Velocity.Z = FMath::FInterpTo(Move->Velocity.Z, 1000.0f, DeltaTime, 6.0f);
+	bDashAvailable = true;
+}
+
 bool ASparkCharacter::RefillDash()
 {
 	if (bDashAvailable || bDashing)
@@ -505,6 +523,10 @@ void ASparkCharacter::Tick(float DeltaTime)
 	if (!bFinished)
 	{
 		RunTime += DeltaTime;
+	}
+	else
+	{
+		FinishClock += DeltaTime;
 	}
 
 	const bool bGrounded = Move->IsMovingOnGround();
@@ -612,7 +634,11 @@ void ASparkCharacter::UpdateCamera(float DeltaTime)
 {
 	const FVector P = GetActorLocation();
 	LookAhead = FMath::FInterpTo(LookAhead, Facing * 260.0f, DeltaTime, 1.6f);
-	const float Zoom = CameraDistance / Tune::CameraDistance;
+	// The opening: start close on the little light, then pull back to show where it is.
+	IntroTime += DeltaTime;
+	const float Close = bIntro ? 1.0f - FMath::SmoothStep(0.8f, 4.5f, IntroTime) : 0.0f;
+	const float Distance = FMath::Lerp(CameraDistance, 760.0f, Close);
+	const float Zoom = Distance / Tune::CameraDistance;
 	const FVector Target = P + FVector(LookAhead * Zoom, 0.0f, 130.0f * Zoom);
 	// Follow tightly sideways, lazily up and down, so jumps don't bounce the view.
 	CameraFocus.X = FMath::FInterpTo(CameraFocus.X, Target.X, DeltaTime, 6.0f);
@@ -621,7 +647,7 @@ void ASparkCharacter::UpdateCamera(float DeltaTime)
 	Trauma = FMath::Max(0.0f, Trauma - DeltaTime * 1.8f);
 	const float Shake = Trauma * Trauma * 26.0f;
 	const FVector Jitter(FMath::Sin(Clock * 71.0f) * Shake, 0.0f, FMath::Cos(Clock * 83.0f) * Shake);
-	Camera->SetWorldLocation(FVector(CameraFocus.X, CameraDistance, CameraFocus.Z + CameraDistance * 0.025f) + Jitter);
+	Camera->SetWorldLocation(FVector(CameraFocus.X, Distance, CameraFocus.Z + Distance * 0.025f) + Jitter);
 	Camera->SetWorldRotation(FRotator(-1.2f, -90.0f, FMath::Sin(Clock * 59.0f) * Trauma * Trauma * 0.8f));
 }
 
@@ -713,6 +739,16 @@ void ASparkCharacter::OnMoveDone(const FInputActionValue& Value)
 
 void ASparkCharacter::OnJump(const FInputActionValue& Value)
 {
+	if (bFinished && FinishClock > 2.0f)
+	{
+		// On to the next level.
+		Spark::LevelIndex = (Spark::LevelIndex + 1) % Spark::LevelCount;
+		if (APlayerController* PC = Cast<APlayerController>(GetController()))
+		{
+			PC->ConsoleCommand(TEXT("RestartLevel"));
+		}
+		return;
+	}
 	bJumpHeld = true;
 	JumpBuffer = Tune::JumpBuffer;
 }

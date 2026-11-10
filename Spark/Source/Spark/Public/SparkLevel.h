@@ -42,6 +42,7 @@ struct FSparkThing
  *   ^  spikes          a/b  amber/cyan light barrier (deadly unless you match)
  *   o  light mote      *    dash crystal          C  checkpoint
  *   S  start           E    exit
+ *   f  updraft (fan wind lifts you)     G    the grinder wakes here and chases you to the exit
  *   -  catwalk         P    piston (bottom-left cell of a 2x2 head that slams down to the floor)
  *   j d u x k          autopilot hints: jump, dash right, dash up-right, switch color, wall-kick
  */
@@ -113,4 +114,25 @@ private:
 
 	FRandomStream Random;
 	float Time = 0.0f;
+
+	// Updrafts
+	struct FWind { FBox Box; };
+	TArray<FWind> Winds;
+
+	// The grinder
+	float ChaseTriggerX = -1.0f;
+	bool bChaseActive = false;
+	bool bPlayerWasDead = false;
+	float GrinderX = 0.0f;
+	float GrinderZ = 0.0f;
+	float GrinderRadius = 900.0f;
+	USceneComponent* Grinder = nullptr;
+	UPointLightComponent* GrinderLight = nullptr;
+	void UpdateGrinder(ASparkCharacter* Player, float DeltaTime);
+
+public:
+	bool IsChaseActive() const { return bChaseActive; }
+	float GetGrinderX() const { return GrinderX; }
+
+private:
 };

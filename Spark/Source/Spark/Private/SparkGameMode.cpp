@@ -8,6 +8,7 @@
 #include "SparkFx.h"
 #include "SparkHUD.h"
 #include "SparkLevel.h"
+#include "SparkTypes.h"
 
 ASparkGameMode::ASparkGameMode()
 {
@@ -22,6 +23,16 @@ void ASparkGameMode::InitGame(const FString& MapName, const FString& Options, FS
 	{
 		GEngine->bEnableOnScreenDebugMessages = false;
 		GAreScreenMessagesEnabled = false;
+	}
+	static bool bParsedLevel = false;
+	if (!bParsedLevel)
+	{
+		bParsedLevel = true;
+		int32 OneBased = 1;
+		if (FParse::Value(FCommandLine::Get(), TEXT("level="), OneBased))
+		{
+			Spark::LevelIndex = FMath::Clamp(OneBased - 1, 0, Spark::LevelCount - 1);
+		}
 	}
 	UWorld* World = GetWorld();
 	World->SpawnActor<ASparkFx>(ASparkFx::StaticClass(), FTransform::Identity);
