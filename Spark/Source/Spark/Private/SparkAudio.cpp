@@ -271,7 +271,7 @@ void ASparkAudio::FlushTrace()
 {
 	if (bTrace && !TraceBuffer.IsEmpty())
 	{
-		FFileHelper::SaveStringToFile(TraceBuffer, *(FPaths::ProjectSavedDir() / TEXT("Autopilot") / TEXT("audio.txt")), FFileHelper::EEncodingOptions::ForceAnsi, &IFileManager::Get(), FILE_Append);
+		FFileHelper::SaveStringToFile(TraceBuffer, *(FPaths::ProjectSavedDir() / TEXT("Autopilot") / TEXT("audio.txt")), FFileHelper::EEncodingOptions::ForceAnsi, &IFileManager::Get(), FILEWRITE_Append);
 		TraceBuffer.Reset();
 		TraceLines = 0;
 	}
