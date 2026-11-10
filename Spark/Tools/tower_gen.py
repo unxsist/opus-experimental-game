@@ -126,6 +126,12 @@ g.put(31, S2 + 4, "M")             # the shaft: bombers hunt the climber
 g.put(36, S2 + 5, "M")
 g.put(24, S3 + 4, "z")
 g.put(8, TOP + 4, "w")
+g.put(14, D + 4, "z")              # floor D: a swarm waits where the glide lands
+g.put(23, E + 4, "v")              # floor E: sentries over the lasers, a brute behind the storm turret
+g.put(26, E + 5, "v")
+g.put(38, E, "X")
+g.put(26, S2 + 4, "z")             # the shaft: more on your back
+g.put(6, TOP + 3, "z")
 
 g.write(2, "tower_gen.py")
 print("\n".join(g.rows()))

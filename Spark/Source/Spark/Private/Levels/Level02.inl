@@ -11,7 +11,7 @@ TEXT(R"LEVEL(
 ##                                          ##
 ##                                          ##
 ##      w                                   ##
-##                                          ##
+##    z                                     ##
 ##                                          ##
 ##                                          ##
 ##  E   K                                   ##
@@ -29,7 +29,7 @@ TEXT(R"LEVEL(
 ##          #ff                             ##
 ##          #ff       m   C k               ##
 ##           ff   ##########k       M       ##
-##           ff   ##########k  M            ##
+##           ff   ########z#k  M            ##
 ##           ff   ##########k               ##
 ##           ff   ##########k               ##
 ##         ###### ##########k o o        <<<##
@@ -38,16 +38,16 @@ TEXT(R"LEVEL(
 ##                                #######<<<##
 ##                            ggggggg    <<<##
 ##                       o o    v   v       ##
-##                      C                  %##
-##                    #######        #########
+##                      C v                %##
+##                    #v#####        #########
 ##          l  l      #######        #########
 ##          l  l  R                         ##
 ##          l  l                            ##
-##>>>   C W l  l   %        & T &           ##
+##>>>   C W l  l   %        & T &     X     ##
 ##:  #########################################
 ##:  #########################################
 ##:         ggggggggggggggggg               ##
-##:         ggggggggvgggggggg               ##
+##:         ggzgggggvgggggggg               ##
 ##:         ggggggggggggggggg               ##
 ##:         ggggggggggggggggg               ##
 ##:         ggggggggggggggggg 6             ##
