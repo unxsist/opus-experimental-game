@@ -1,6 +1,44 @@
 {
   "failures": [],
   "assets": {
+    "barrel_explosive": {
+      "file": "barrel_explosive.glb",
+      "objects": 1,
+      "size_m": [
+        0.8,
+        0.8,
+        1.1
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 6660,
+      "materials": [
+        "Emissive_Enemy",
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "bounds_min": [
+        -0.4,
+        -0.4,
+        0.0
+      ],
+      "bounds_max": [
+        0.4,
+        0.4,
+        1.1
+      ],
+      "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
     "bg_arch": {
       "file": "bg_arch.glb",
       "objects": 1,
@@ -202,6 +240,48 @@
       "budget": 2000,
       "overlap_examples": [],
       "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "block_breakable": {
+      "file": "block_breakable.glb",
+      "objects": 1,
+      "size_m": [
+        1.015,
+        4.027,
+        1.007
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.5,
+        0.986
+      ],
+      "triangles": 4762,
+      "materials": [
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Hull_Rust",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "bounds_min": [
+        -0.007,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        1.007,
+        1.027,
+        1.007
+      ],
+      "budget": 60000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {
+        "Hull_Rust": 0.97,
+        "Hull_Dark": 0.983
+      },
       "coplanar_overlaps_same_facing": 0,
       "coplanar_overlaps_back_to_back": 0,
       "has_vertex_color": false
@@ -497,6 +577,113 @@
         0.31
       ],
       "budget": 40000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "debris_a": {
+      "file": "debris_a.glb",
+      "objects": 1,
+      "size_m": [
+        0.33,
+        0.25,
+        0.088
+      ],
+      "min_z": -0.051,
+      "center_xy": [
+        0.003,
+        -0.006
+      ],
+      "triangles": 146,
+      "materials": [
+        "Hull_Dark",
+        "Metal_Bare"
+      ],
+      "bounds_min": [
+        -0.162,
+        -0.119,
+        -0.051
+      ],
+      "bounds_max": [
+        0.168,
+        0.131,
+        0.037
+      ],
+      "budget": 300,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "debris_b": {
+      "file": "debris_b.glb",
+      "objects": 1,
+      "size_m": [
+        0.33,
+        0.156,
+        0.21
+      ],
+      "min_z": -0.092,
+      "center_xy": [
+        0.012,
+        0.002
+      ],
+      "triangles": 140,
+      "materials": [
+        "Hull_Dark",
+        "Hull_Rust",
+        "Metal_Bare"
+      ],
+      "bounds_min": [
+        -0.153,
+        -0.08,
+        -0.092
+      ],
+      "bounds_max": [
+        0.177,
+        0.076,
+        0.118
+      ],
+      "budget": 300,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "debris_c": {
+      "file": "debris_c.glb",
+      "objects": 1,
+      "size_m": [
+        0.268,
+        0.061,
+        0.243
+      ],
+      "min_z": -0.152,
+      "center_xy": [
+        0.038,
+        -0.005
+      ],
+      "triangles": 194,
+      "materials": [
+        "Hull_Dark",
+        "Hull_Rust",
+        "Metal_Bare"
+      ],
+      "bounds_min": [
+        -0.096,
+        -0.025,
+        -0.152
+      ],
+      "bounds_max": [
+        0.172,
+        0.036,
+        0.091
+      ],
+      "budget": 300,
       "overlap_examples": [],
       "uv_m_per_unit": {},
       "coplanar_overlaps_same_facing": 0,
@@ -1836,6 +2023,115 @@
       "coplanar_overlaps_back_to_back": 0,
       "has_vertex_color": false
     },
+    "pickup_health": {
+      "file": "pickup_health.glb",
+      "objects": 1,
+      "size_m": [
+        0.28,
+        0.28,
+        0.45
+      ],
+      "min_z": -0.225,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 2856,
+      "materials": [
+        "Emissive_Lamp",
+        "Metal_Brass",
+        "Robot_Shell"
+      ],
+      "bounds_min": [
+        -0.14,
+        -0.14,
+        -0.225
+      ],
+      "bounds_max": [
+        0.14,
+        0.14,
+        0.225
+      ],
+      "budget": 9000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "pickup_lance": {
+      "file": "pickup_lance.glb",
+      "objects": 1,
+      "size_m": [
+        0.15,
+        0.135,
+        0.45
+      ],
+      "min_z": -0.225,
+      "center_xy": [
+        0.0,
+        0.018
+      ],
+      "triangles": 2160,
+      "materials": [
+        "Emissive_Core",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Robot_Shell"
+      ],
+      "bounds_min": [
+        -0.075,
+        -0.085,
+        -0.225
+      ],
+      "bounds_max": [
+        0.075,
+        0.05,
+        0.225
+      ],
+      "budget": 9000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "pickup_scatter": {
+      "file": "pickup_scatter.glb",
+      "objects": 1,
+      "size_m": [
+        0.48,
+        0.166,
+        0.371
+      ],
+      "min_z": -0.186,
+      "center_xy": [
+        -0.01,
+        0.0
+      ],
+      "triangles": 2614,
+      "materials": [
+        "Emissive_Core",
+        "Metal_Brass",
+        "Robot_Shell"
+      ],
+      "bounds_min": [
+        -0.25,
+        -0.083,
+        -0.186
+      ],
+      "bounds_max": [
+        0.23,
+        0.083,
+        0.186
+      ],
+      "budget": 9000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
     "pillar_8": {
       "file": "pillar_8.glb",
       "objects": 1,
@@ -2514,6 +2810,46 @@
         0.415
       ],
       "budget": 13000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "spawner_hatch": {
+      "file": "spawner_hatch.glb",
+      "objects": 1,
+      "size_m": [
+        1.6,
+        0.43,
+        1.6
+      ],
+      "min_z": -0.8,
+      "center_xy": [
+        0.0,
+        0.085
+      ],
+      "triangles": 4912,
+      "materials": [
+        "Emissive_Enemy",
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "bounds_min": [
+        -0.8,
+        -0.3,
+        -0.8
+      ],
+      "bounds_max": [
+        0.8,
+        0.13,
+        0.8
+      ],
+      "budget": 40000,
       "overlap_examples": [],
       "uv_m_per_unit": {},
       "coplanar_overlaps_same_facing": 0,

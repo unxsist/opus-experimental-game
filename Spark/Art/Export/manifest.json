@@ -26,6 +26,46 @@
     "Vine"
   ],
   "assets": {
+    "barrel_explosive": {
+      "file": "barrel_explosive.glb",
+      "category": "gameplay",
+      "size_m": [
+        0.8,
+        0.8,
+        1.1
+      ],
+      "bounds_min": [
+        -0.4,
+        -0.4,
+        0.0
+      ],
+      "bounds_max": [
+        0.4,
+        0.4,
+        1.1
+      ],
+      "origin": "floor center",
+      "triangles": 6660,
+      "material_slots": [
+        "Metal_Bare",
+        "Hazard_Paint",
+        "Enemy_Shell",
+        "Emissive_Enemy",
+        "Metal_Brass"
+      ],
+      "notes": "Explosive drum, 0.8 m across the hoops, 1.1 m tall to the top of its pressure cap: hazard-yellow shell with black stripes leaning in from both ends toward a recessed warning band (Emissive_Enemy, z 0.46..0.64, keep it a dim red and flash it before it blows) between black guards and steel hoops; five dents; brass pressure cap and a bung on the lid.",
+      "band_z": [
+        0.46,
+        0.64
+      ],
+      "attach": {
+        "light": [
+          0,
+          0,
+          0.55
+        ]
+      }
+    },
     "bg_arch": {
       "file": "bg_arch.glb",
       "category": "background",
@@ -187,6 +227,45 @@
         0
       ],
       "uv": "U along the arc (0 = lower tip at -65 deg, 1 = upper tip), V across (0 = inner edge, 1 = outer edge)"
+    },
+    "block_breakable": {
+      "file": "block_breakable.glb",
+      "category": "tile",
+      "size_m": [
+        1.015,
+        4.027,
+        1.007
+      ],
+      "bounds_min": [
+        -0.007,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        1.007,
+        1.027,
+        1.007
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 4762,
+      "material_slots": [
+        "Metal_Bare",
+        "Hull_Rust",
+        "Hull_Dark",
+        "Rubber_Black",
+        "Hazard_Paint",
+        "Metal_Brass"
+      ],
+      "notes": "Breakable wall block, one level cell, same placement as hull_block_1x1: spans x 0..1, z 0..1, y -3..+1 and tiles in X and Z. A rusted frame (Hull_Rust) with a third of its rivets gone and three hanging loose, around a plate shattered into five shards at different heights and tilts with dark gaps between them; two rows of hazard chevrons painted across the shards, a steel strap bolted over one crack and a rust patch over another; two cracks run on into the frame.",
+      "tile_size_m": [
+        1,
+        4,
+        1
+      ],
+      "grid_cells": [
+        1,
+        1
+      ]
     },
     "bomber_body": {
       "file": "bomber_body.glb",
@@ -500,6 +579,86 @@
         "Crystal"
       ],
       "notes": "A tall faceted point with a crown of five smaller crystals drifting around its waist and three loose splinters, all flat facets in the Crystal slot. Bob and slowly spin it about Z."
+    },
+    "debris_a": {
+      "file": "debris_a.glb",
+      "category": "debris",
+      "size_m": [
+        0.33,
+        0.25,
+        0.088
+      ],
+      "bounds_min": [
+        -0.162,
+        -0.119,
+        -0.051
+      ],
+      "bounds_max": [
+        0.168,
+        0.131,
+        0.037
+      ],
+      "origin": "center of mass",
+      "triangles": 146,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare"
+      ],
+      "notes": "Debris chunk: a torn, buckled shard of plate (Hull_Dark, bright torn edges) with two rivets. Under 300 triangles; scale 0.7-1.3 and tumble it."
+    },
+    "debris_b": {
+      "file": "debris_b.glb",
+      "category": "debris",
+      "size_m": [
+        0.33,
+        0.156,
+        0.21
+      ],
+      "bounds_min": [
+        -0.153,
+        -0.08,
+        -0.092
+      ],
+      "bounds_max": [
+        0.177,
+        0.076,
+        0.118
+      ],
+      "origin": "center of mass",
+      "triangles": 140,
+      "material_slots": [
+        "Metal_Bare",
+        "Hull_Dark",
+        "Hull_Rust"
+      ],
+      "notes": "Debris chunk: a length of steel pipe with a rust flange and a crushed end. Under 300 triangles; scale 0.7-1.3 and tumble it."
+    },
+    "debris_c": {
+      "file": "debris_c.glb",
+      "category": "debris",
+      "size_m": [
+        0.268,
+        0.061,
+        0.243
+      ],
+      "bounds_min": [
+        -0.096,
+        -0.025,
+        -0.152
+      ],
+      "bounds_max": [
+        0.172,
+        0.036,
+        0.091
+      ],
+      "origin": "center of mass",
+      "triangles": 194,
+      "material_slots": [
+        "Hull_Rust",
+        "Hull_Dark",
+        "Metal_Bare"
+      ],
+      "notes": "Debris chunk: a corner of rusted frame with a rag of plate. Under 300 triangles; scale 0.7-1.3 and tumble it."
     },
     "door_frame_cap": {
       "file": "door_frame_cap.glb",
@@ -1768,6 +1927,110 @@
       ],
       "notes": "Collectible: a six-sided light capsule (Emissive_Core) in a brass cage with a carrying loop, 0.25 m tall. Spin about Z."
     },
+    "pickup_health": {
+      "file": "pickup_health.glb",
+      "category": "pickup",
+      "size_m": [
+        0.28,
+        0.28,
+        0.45
+      ],
+      "bounds_min": [
+        -0.14,
+        -0.14,
+        -0.225
+      ],
+      "bounds_max": [
+        0.14,
+        0.14,
+        0.225
+      ],
+      "origin": "center",
+      "triangles": 2856,
+      "material_slots": [
+        "Emissive_Lamp",
+        "Metal_Brass",
+        "Robot_Shell"
+      ],
+      "notes": "Health pickup, 0.45 m tall: a bright core (Emissive_Lamp, a 0.21 m sphere) between two cream enamel caps with brass rims, studs and threaded ends, held by four brass cage bars. Hover it and spin about Z.",
+      "spin_axis": [
+        0,
+        0,
+        1
+      ],
+      "attach": {
+        "light": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    "pickup_lance": {
+      "file": "pickup_lance.glb",
+      "category": "pickup",
+      "size_m": [
+        0.15,
+        0.135,
+        0.45
+      ],
+      "bounds_min": [
+        -0.075,
+        -0.085,
+        -0.225
+      ],
+      "bounds_max": [
+        0.075,
+        0.05,
+        0.225
+      ],
+      "origin": "center",
+      "triangles": 2160,
+      "material_slots": [
+        "Metal_Brass",
+        "Robot_Shell",
+        "Emissive_Core",
+        "Metal_Bare"
+      ],
+      "notes": "Lance pickup, 0.45 m tall and slender: a glowing rod (Emissive_Core) caged by three brass rails and three coil rings, a steel spear point, a cream grip with three swept fins and a threaded brass pommel. Stands upright; hover it and spin about Z.",
+      "spin_axis": [
+        0,
+        0,
+        1
+      ]
+    },
+    "pickup_scatter": {
+      "file": "pickup_scatter.glb",
+      "category": "pickup",
+      "size_m": [
+        0.48,
+        0.166,
+        0.371
+      ],
+      "bounds_min": [
+        -0.25,
+        -0.083,
+        -0.186
+      ],
+      "bounds_max": [
+        0.23,
+        0.083,
+        0.186
+      ],
+      "origin": "center of the bounding box",
+      "triangles": 2614,
+      "material_slots": [
+        "Robot_Shell",
+        "Metal_Brass",
+        "Emissive_Core"
+      ],
+      "notes": "Scatter gun pickup, 0.45 m: three brass barrels with cream sleeves and glowing lenses (Emissive_Core) fanned 25 degrees apart in the XZ plane from a cream hub with a lit porthole on each side, a brass brace and a threaded tail. Hover it and spin about Z.",
+      "spin_axis": [
+        0,
+        0,
+        1
+      ]
+    },
     "pillar_8": {
       "file": "pillar_8.glb",
       "category": "structure",
@@ -2545,6 +2808,54 @@
         ]
       },
       "lens_radius": 0.216
+    },
+    "spawner_hatch": {
+      "file": "spawner_hatch.glb",
+      "category": "gameplay",
+      "size_m": [
+        1.6,
+        0.43,
+        1.6
+      ],
+      "bounds_min": [
+        -0.8,
+        -0.3,
+        -0.8
+      ],
+      "bounds_max": [
+        0.8,
+        0.13,
+        0.8
+      ],
+      "origin": "center of the iris on the gameplay plane (y = 0); the hatch faces +Y",
+      "triangles": 4912,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Hazard_Paint",
+        "Enemy_Shell",
+        "Emissive_Enemy",
+        "Rubber_Black",
+        "Metal_Brass"
+      ],
+      "notes": "Spawner hatch, 1.6 m across its twelve-sided back plate (y = -0.30 is the wall, front at y = +0.15), mounted like socket_lamp: hazard-dashed back plate, armored collar, a ring in the Emissive_Enemy slot (radius 0.53..0.63; pulse it when a wave is coming), a steel bezel around an eight-leaf iris with a 0.3 m dark throat, four clamps over the ring. Enemies appear at attach.spawn.",
+      "attach": {
+        "spawn": [
+          0,
+          0.2,
+          0
+        ],
+        "light": [
+          0,
+          0.25,
+          0
+        ]
+      },
+      "ring_radius": [
+        0.53,
+        0.63
+      ],
+      "throat_radius": 0.15
     },
     "spikes_1": {
       "file": "spikes_1.glb",
