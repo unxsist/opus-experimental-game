@@ -162,6 +162,44 @@ def build_leaf():
     return g.finish()
 
 
+def build_mpc():
+    """The robot, visible to every material: where it is and what color its light has."""
+    path = f"{MAT}/MPC_Spark"
+    if EAL.does_asset_exist(path):
+        return unreal.load_asset(path)
+    mpc = unreal.AssetToolsHelpers.get_asset_tools().create_asset("MPC_Spark", MAT, unreal.MaterialParameterCollection,
+                                                                  unreal.MaterialParameterCollectionFactoryNew())
+    mpc.set_editor_property("vector_parameters", [
+        struct(unreal.CollectionVectorParameter, parameter_name="PlayerPos", default_value=unreal.LinearColor(0, 0, -100000, 0)),
+        struct(unreal.CollectionVectorParameter, parameter_name="PlayerColor", default_value=unreal.LinearColor(0.1, 0.75, 1.0, 1)),
+    ])
+    EAL.save_loaded_asset(mpc)
+    return mpc
+
+
+def build_line_glow(mpc):
+    """Light strips on the machinery: asleep until the robot comes near, then lit in its color."""
+    g = Graph(MAT, "M_LineGlow", shading_model=UNLIT, used_with_instanced_static_meshes=True, used_with_nanite=True)
+    wp = g.node(unreal.MaterialExpressionWorldPosition)
+    t = g.node(unreal.MaterialExpressionTime)
+    pos = g.mpc(mpc, "PlayerPos")
+    col = g.mpc(mpc, "PlayerColor")
+    reach = g.scalar("Reach", 1100.0)
+    bright = g.scalar("Intensity", 22.0)
+    em = g.custom(
+        "float d = length(WP.xz - Pos.xz);\n"
+        "float near = saturate(1.0 - d / Reach); near = near * near;\n"
+        "// Each strip stutters on with its own rhythm.\n"
+        "float seed = frac(sin(dot(floor(WP.xz / 100.0), float2(12.9898, 78.233))) * 43758.5453);\n"
+        "float flick = near < 0.5 ? step(0.25, frac(Time * (6.0 + seed * 9.0) + seed)) : 1.0;\n"
+        "float3 idle = float3(0.25, 0.5, 0.7) * 0.25;\n"
+        "return idle + Color * Intensity * near * lerp(0.35, 1.0, flick);", ["WP", "Time", "Pos", "Color", "Reach", "Intensity"], description="LineGlow")
+    for a, b in ((wp, "WP"), (t, "Time"), (pos, "Pos"), (col, "Color"), (reach, "Reach"), (bright, "Intensity")):
+        g.link(a, "", em, b)
+    g.out(em, "", MP.MP_EMISSIVE_COLOR)
+    return g.finish()
+
+
 def build_flat():
     g = Graph(MAT, "M_Flat", used_with_instanced_static_meshes=True, used_with_nanite=True)
     g.out(g.vector("Color", (0.5, 0.5, 0.5, 1)), "", MP.MP_BASE_COLOR)
