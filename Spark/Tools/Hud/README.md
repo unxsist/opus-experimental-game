@@ -9,8 +9,22 @@
        chromium --headless=new --allow-file-access-from-files --window-size=2560,1440 \
          --screenshot=out.png "file://$PWD/hud_mock.html?w=2560&h=1440&view=finish&amber=1"
 
-Views: `title`, `titleout`, `play` (hints, a notice, a flying mote, a dash refill), `plain`, `death`,
-`finish` (`&motes=24` for a perfect run). `&amber=1` switches the light, `&bright=1` puts a bright
-band behind the top row to test legibility.
+Views:
+
+| view | shows |
+| --- | --- |
+| `title`, `titleout` | the title, and the title leaving |
+| `play` | the controls list, a notice, a flying mote, a dash refill |
+| `plain` | the quiet HUD |
+| `death` | the edge flicker |
+| `combat` | an arena wave, a combo, a health cell shattering, a charge just ready, the lance charging (mouse) |
+| `pad` | the stick reticle, a full lance, pad buttons on the skills, a weapon switch, the second page of controls |
+| `boss` | the boss bar with its damage ghost, the last health cell, overdrive (`&hit=0.6` a phase hit, `&arena=1` with a wave) |
+| `lockdown`, `clear`, `pickup`, `bossin`, `bossdown` | the big moments (`&t=0.1` for the time into each, in seconds) |
+| `hints` | the first six rows of the controls list |
+| `finish` | the end card (`&motes=24` for a perfect run, `&t=` for the time into it) |
+
+`&amber=1` switches the light, `&bright=1` puts a bright band behind the top row and `&chaos=1`
+fills the screen with bolts and explosions, both to test legibility. `&health=1` sets the health.
 
 When the C++ layout changes, change the mock with it.

@@ -21,8 +21,40 @@ namespace SparkHud
 	constexpr float DashFromBottom = 62.0f;       // center of the dash ring
 	constexpr float DashRadius = 13.0f;
 	constexpr float PipOffset = 52.0f;            // light pips, left and right of the ring
-	constexpr float HintFromBottom = 150.0f;
-	constexpr float HintPitch = 196.0f;
+
+	// The instrument at the bottom: health left of the ring, energy right, weapons and skills beyond.
+	constexpr float HealthStart = 88.0f;          // from the ring to the first health cell
+	constexpr float HealthPitch = 27.0f;
+	constexpr float EnergyStart = 99.0f;
+	constexpr float EnergyPitch = 43.0f;
+	constexpr float GroupGap = 236.0f;            // the hairline between health/energy and weapons/skills
+	constexpr float SlotStart = 284.0f;           // first weapon or skill slot
+	constexpr float SlotPitch = 88.0f;
+	constexpr float LabelDrop = 31.0f;            // baseline of the small labels under the instrument
+	constexpr float GrappleArc = 0.085f;          // half the grapple arc over the ring, in turns
+	constexpr float CellShatter = 0.5f;           // seconds a lost health cell takes to flicker out
+	constexpr float HurtEchoLength = 1.3f;        // seconds the health shows at the robot after a hit
+	constexpr float LowHealthPulse = 5.2f;        // radians per second: slow, urgent
+
+	constexpr float HintRowPitch = 31.0f;         // the controls list, lower left
+	constexpr int32 HintRowsShown = 6;
+	constexpr float HintKeysX = 118.0f;           // from the captions to the key caps
+	constexpr float HintNarrowScreen = 1600.0f;   // narrower than this (4:3, 5:4), the list sits above the instrument...
+	constexpr float HintNarrowLift = 96.0f;       // ...by this much
+
+	constexpr float BossHalfWidth = 330.0f;
+	constexpr float BossBar = 7.0f;
+	constexpr float BossBarDelay = 1.3f;          // seconds into the boss's entrance before the bar grows in
+	constexpr float BossFinale = 1.5f;            // seconds the bar takes to burst when the boss dies
+	constexpr float BossGhostWait = 0.45f;        // the damage ghost holds this long, then drains
+	constexpr float BossGhostDrain = 0.35f;       // per second
+	constexpr float MomentY = 0.335f;             // baseline of the big words, fraction of the screen height
+	constexpr float FinishStatPitch = 172.0f;
+
+	constexpr uint32 HurtRed = 0xFF3B30;
+	constexpr uint32 HotOrange = 0xFF8F3C;
+	constexpr uint32 OverdriveIce = 0x9FE8FF;
+	constexpr uint32 EnergyViolet = 0xC08CFF;
 
 	constexpr float TitleY = 0.36f;               // baseline, fraction of the screen height
 	constexpr float TitleFadeIn = 1.5f;           // seconds
@@ -31,9 +63,10 @@ namespace SparkHud
 	constexpr float TitleMaxHold = 10.0f;         // and leaves by itself after this
 	constexpr float TitleFadeOut = 1.1f;
 
-	constexpr float HintMinShow = 3.0f;           // a hint stays at least this long, then leaves once its move was used
+	constexpr float HintMinShow = 4.0f;           // a hint stays at least this long, then leaves once its move was used
 	constexpr float HintAfterUse = 1.0f;
-	constexpr float HintMaxShow = 18.0f;
+	constexpr float HintMaxShow = 24.0f;
+	constexpr float HintRestartShow = 7.0f;       // the restart row has no move to wait for
 
 	constexpr float NoticeY = 0.235f;
 	constexpr float NoticeLength = 2.4f;
@@ -48,9 +81,30 @@ namespace SparkHud
 	const TCHAR* const Subtitle = TEXT("A SMALL LIGHT IN A VAST DARK MACHINE");
 	const TCHAR* const FinishKicker = TEXT("THE LIGHT IS HOME");
 	const TCHAR* const Ratings[4] = { TEXT("A FLICKER"), TEXT("GLOWING"), TEXT("BRILLIANT"), TEXT("RADIANT") };
+	const TCHAR* const BossName = TEXT("THE WARDEN");
+	const TCHAR* const WeaponNames[3] = { TEXT("PULSE"), TEXT("SCATTER"), TEXT("LANCE") };
+	const TCHAR* const SkillNames[3] = { TEXT("NOVA"), TEXT("OVERDRIVE"), TEXT("SWARM") };
+	const TCHAR* const SkillKeys[3] = { TEXT("F"), TEXT("R"), TEXT("C") };
+	const TCHAR* const SkillPads[3] = { TEXT("X"), TEXT("B"), TEXT("R3") };
+	const TCHAR* const WeaponKeys[3] = { TEXT("1"), TEXT("2"), TEXT("3") };
+
+	/** The rows of the controls list, in the order they are taught. */
+	enum EHint : int32
+	{
+		Hint_Move, Hint_Aim, Hint_Jump, Hint_Fire, Hint_Blade, Hint_Dash, Hint_AirJump, Hint_Glide, Hint_Grapple, Hint_Slide,
+		Hint_Color, Hint_Nova, Hint_Overdrive, Hint_Swarm, Hint_Weapon, Hint_Restart,
+		Hint_Num
+	};
+
+	/** The big words: gates slam shut, gates open, a weapon found, the boss wakes, the boss falls. */
+	enum EMoment : int32 { Moment_Lockdown, Moment_Clear, Moment_Weapon, Moment_Boss, Moment_BossDown, Moment_Num };
+	constexpr float MomentLength[Moment_Num] = { 1.5f, 1.9f, 2.6f, 2.4f, 3.4f };   // seconds
 
 	/** The first run of a session gets the full title and the controls; reruns get on with it. */
 	static int32 RunsStarted = 0;
+
+	/** Rows of the controls list that have had their turn this session: a restart only brings up the rest. */
+	static bool HintsSeen[Hint_Num] = {};
 
 	// ---------------------------------------------------------------------------------------------
 
@@ -393,6 +447,34 @@ namespace SparkHud
 			Poly(Wide, Colors, 4);
 		}
 
+		/** A slanted cell (leaning by Slant at the top), or the part of it from From to To of its width. */
+		void Cell(const FVector2f& C, float HalfWidth, float HalfHeight, float Slant, const FLinearColor& Color, float From = 0.0f, float To = 1.0f)
+		{
+			if (Color.A <= 0.002f || To - From <= 0.001f)
+			{
+				return;
+			}
+			const float X0 = FMath::Lerp(-HalfWidth, HalfWidth, From);
+			const float X1 = FMath::Lerp(-HalfWidth, HalfWidth, To);
+			if (bSafe)
+			{
+				Box(C + FVector2f(X0, -HalfHeight), FVector2f(X1 - X0, 2.0f * HalfHeight), Color, 0.0f);
+				return;
+			}
+			const FVector2f Points[4] = { C + FVector2f(X0 + Slant, -HalfHeight), C + FVector2f(X1 + Slant, -HalfHeight), C + FVector2f(X1 - Slant, HalfHeight), C + FVector2f(X0 - Slant, HalfHeight) };
+			const FLinearColor Colors[4] = { Color, Color, Color, Color };
+			Poly(Points, Colors, 4);
+		}
+
+		void CellOutline(const FVector2f& C, float HalfWidth, float HalfHeight, float Slant, const FLinearColor& Color, float Thickness = 1.0f)
+		{
+			const FVector2f Points[4] = { C + FVector2f(-HalfWidth + Slant, -HalfHeight), C + FVector2f(HalfWidth + Slant, -HalfHeight), C + FVector2f(HalfWidth - Slant, HalfHeight), C + FVector2f(-HalfWidth - Slant, HalfHeight) };
+			for (int32 i = 0; i < 4; ++i)
+			{
+				Line(Points[i], Points[(i + 1) % 4], Thickness, Color, Color);
+			}
+		}
+
 		/** Tints the screen towards its edges; clear inside Inner (fraction of the half diagonal). */
 		void Vignette(const FVector2f& Screen, const FLinearColor& Color, float Alpha, float Inner)
 		{
@@ -588,6 +670,66 @@ namespace SparkHud
 		P.Box(FVector2f(X, CenterY - 12.0f), FVector2f(Width, 24.0f), Srgb(0x080C12, 0.4f * Alpha), bRound ? 12.0f : 5.0f, White(0.5f * Alpha), 1.0f);
 		P.Text(Label, Font_Key, X + 0.5f * Width, CenterY + 0.5f * CapHeight(10.0f), White(0.92f * Alpha), 0.5f);
 	}
+
+	/** A small key badge on a weapon or skill slot, centered on CenterX. */
+	void Badge(FPainter& P, const FString& Label, float CenterX, float CenterY, bool bRound, float Alpha)
+	{
+		const float Width = FMath::Max(16.0f, P.Measure(Label, Font_Tiny) + 9.0f);
+		P.Box(FVector2f(CenterX - 0.5f * Width, CenterY - 8.0f), FVector2f(Width, 16.0f), Srgb(0x080C12, 0.55f * Alpha), bRound ? 8.0f : 4.0f, White(0.42f * Alpha), 1.0f);
+		P.Text(Label, Font_Tiny, CenterX, CenterY + 0.5f * CapHeight(7.5f), White(0.9f * Alpha), 0.5f);
+	}
+
+	/** The weapons, drawn from lines: a bolt (pulse), a fan of three (scatter), a needle with a guard (lance). */
+	void WeaponGlyph(FPainter& P, int32 Weapon, const FVector2f& C, float Size, const FLinearColor& Color)
+	{
+		const float Thickness = Size > 1.5f ? 2.0f : 1.5f;
+		const FLinearColor Tail = WithAlpha(Color, 0.25f * Color.A);
+		const FVector2f Back = C + FVector2f(-9.0f, 0.0f) * Size;
+		if (Weapon == 0)
+		{
+			P.Line(Back, C + FVector2f(2.0f, 0.0f) * Size, Thickness, Tail, Color);
+			P.Disc(C + FVector2f(6.0f, 0.0f) * Size, 2.5f * Size, Color);
+		}
+		else if (Weapon == 1)
+		{
+			for (int32 d = -1; d <= 1; ++d)
+			{
+				const FVector2f End = C + FVector2f(d == 0 ? 8.0f : 7.0f, 6.5f * d) * Size;
+				P.Line(Back, End, Thickness, Tail, Color);
+				P.Disc(End, 1.5f * Size, Color);
+			}
+		}
+		else
+		{
+			P.Line(C + FVector2f(-11.0f, 0.0f) * Size, C + FVector2f(6.0f, 0.0f) * Size, Thickness, Tail, Color);
+			P.Diamond(C + FVector2f(8.0f, 0.0f) * Size, 3.2f * Size, Color, true);
+			P.Line(C + FVector2f(-4.0f, -4.0f) * Size, C + FVector2f(-4.0f, 4.0f) * Size, Thickness, Color, Color);
+		}
+	}
+
+	/** The skills: a shockwave (nova), a clock (overdrive), three darts (swarm). */
+	void SkillGlyph(FPainter& P, int32 Skill, const FVector2f& C, const FLinearColor& Color)
+	{
+		if (Skill == 0)
+		{
+			P.Disc(C, 2.4f, Color);
+			P.Ring(C, 6.5f, 1.5f, Color);
+			P.Ring(C, 11.0f, 1.0f, WithAlpha(Color, 0.55f * Color.A));
+		}
+		else if (Skill == 1)
+		{
+			P.Ring(C, 10.0f, 1.5f, Color);
+			P.Line(C, C + FVector2f(0.0f, -6.0f), 1.5f, Color, Color);
+			P.Line(C, C + FVector2f(4.5f, 2.5f), 1.5f, Color, Color);
+			P.Disc(C, 1.4f, Color);
+		}
+		else
+		{
+			P.Spark(C + FVector2f(0.0f, -6.0f), 5.5f, Color);
+			P.Spark(C + FVector2f(-7.0f, 5.0f), 5.5f, Color);
+			P.Spark(C + FVector2f(7.0f, 5.0f), 5.5f, Color);
+		}
+	}
 }
 
 using namespace SparkHud;
@@ -622,11 +764,19 @@ void SSparkHud::Construct(const FArguments& InArgs)
 	Set(Font_Rating,     "Light",   24.0f, 560.0f);
 	Set(Font_Goal,       "Bold",    8.0f,  380.0f);
 	Set(Font_Prompt,     "Bold",    9.0f,  420.0f);
+	Set(Font_Tiny,       "Bold",    7.5f,  240.0f);
+	Set(Font_Combo,      "Light",   44.0f, 0.0f);
+	Set(Font_Moment,     "Light",   50.0f, 380.0f);
 
 	Light = LightColor(ESparkPolarity::Cyan);
 	DeathColor = Light;
 	bFirstRun = RunsStarted == 0;
-	bHints = bFirstRun;
+	bHints = false;
+	for (int32 i = 0; i < NumHints; ++i)
+	{
+		bHintDone[i] = HintsSeen[i];
+		bHints |= !bHintDone[i];
+	}
 	++RunsStarted;
 }
 
@@ -645,21 +795,111 @@ void SSparkHud::HandleEvent(ESparkEvent Type, float Value)
 		if (!bUsed[Index])
 		{
 			bUsed[Index] = true;
-			UsedTime[Index] = HintTime;
+			UsedTime[Index] = HintShown[Index];
 		}
 	};
 	switch (Type)
 	{
 	case ESparkEvent::Jump:
 	case ESparkEvent::WallJump:
-		Used(1);
+		Used(Hint_Jump);
+		break;
+	case ESparkEvent::DoubleJump:
+		Used(Hint_AirJump);
+		break;
+	case ESparkEvent::Glide:
+		Used(Hint_Glide);
+		break;
+	case ESparkEvent::Slide:
+		Used(Hint_Slide);
 		break;
 	case ESparkEvent::DashStart:
-		Used(2);
+		Used(Hint_Dash);
 		break;
 	case ESparkEvent::Switch:
-		Used(3);
+		Used(Hint_Color);
 		SwitchBloom = 1.0f;
+		break;
+	case ESparkEvent::Shot:
+	case ESparkEvent::LanceCharge:
+		Used(Hint_Aim);
+		Used(Hint_Fire);
+		break;
+	case ESparkEvent::BladeSwing:
+		Used(Hint_Blade);
+		break;
+	case ESparkEvent::GrappleFire:
+		Used(Hint_Grapple);
+		break;
+	case ESparkEvent::Nova:
+		Used(Hint_Nova);
+		SkillFlash[0] = 1.0f;
+		break;
+	case ESparkEvent::Overdrive:
+		if (Value > 0.5f)
+		{
+			Used(Hint_Overdrive);
+			SkillFlash[1] = 1.0f;
+		}
+		break;
+	case ESparkEvent::Swarm:
+		Used(Hint_Swarm);
+		SkillFlash[2] = 1.0f;
+		break;
+	case ESparkEvent::EnergyFull:
+	{
+		const int32 Index = FMath::RoundToInt(Value) - 1;
+		if (Index >= 0 && Index < MaxCharges)
+		{
+			EnergyFlash[Index] = 1.0f;
+		}
+		break;
+	}
+	case ESparkEvent::WeaponPickup:
+	{
+		const int32 Weapon = FMath::RoundToInt(Value);
+		if (Weapon >= 0 && Weapon < 3)
+		{
+			ShowMoment(Moment_Weapon, WeaponNames[Weapon], TEXT("ACQUIRED"), Weapon);
+		}
+		break;
+	}
+	case ESparkEvent::WeaponSwitch:
+		Used(Hint_Weapon);
+		WeaponFlash = 1.0f;
+		WeaponNameTime = 0.0f;
+		break;
+	case ESparkEvent::PlayerHurt:
+		SinceHurt = 0.0f;
+		break;
+	case ESparkEvent::ArenaStart:
+	{
+		const int32 Waves = FMath::RoundToInt(Value);
+		ShowMoment(Moment_Lockdown, TEXT("LOCKDOWN"), Waves > 1 ? FString::Printf(TEXT("%d WAVES"), Waves) : FString());
+		WaveFlash = 1.0f;
+		break;
+	}
+	case ESparkEvent::WaveStart:
+		WaveFlash = 1.0f;
+		break;
+	case ESparkEvent::ArenaClear:
+		ShowMoment(Moment_Clear, TEXT("CLEAR"), TEXT("THE GATES OPEN"));
+		break;
+	case ESparkEvent::BossStart:
+		ShowMoment(Moment_Boss, BossName, TEXT("IT HAS SEEN YOUR LIGHT"));
+		bBossDown = false;
+		BossIn = 0.0f;
+		BossGhost = 1.0f;
+		BossHealthShown = 1.0f;
+		break;
+	case ESparkEvent::BossPhase:
+		BossHit = 1.0f;
+		ShowNotice(Value > 2.5f ? TEXT("FINAL PHASE") : TEXT("PHASE TWO"));
+		break;
+	case ESparkEvent::BossDown:
+		ShowMoment(Moment_BossDown, TEXT("WARDEN DOWN"), TEXT("THE DARK LETS GO"));
+		bBossDown = true;
+		SinceBossDown = 0.0f;
 		break;
 	case ESparkEvent::MoteCollected:
 	{
@@ -706,6 +946,7 @@ void SSparkHud::HandleEvent(ESparkEvent Type, float Value)
 		break;
 	case ESparkEvent::EnemyKilled:
 		ChainPulse = 1.0f;
+		++KillsSeen;
 		break;
 	default:
 		break;
@@ -726,6 +967,15 @@ void SSparkHud::ShowNotice(const TCHAR* Text)
 	NoticeTime = 0.0f;
 }
 
+void SSparkHud::ShowMoment(int32 Kind, const FString& Text, const FString& Sub, int32 Weapon)
+{
+	MomentKind = FMath::Clamp(Kind, 0, Moment_Num - 1);
+	MomentText = Text;
+	MomentSub = Sub;
+	MomentWeapon = Weapon;
+	MomentTime = 0.0f;
+}
+
 void SSparkHud::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
 	SLeafWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
@@ -738,7 +988,10 @@ void SSparkHud::Advance(float DeltaTime)
 {
 	HudTime += DeltaTime;
 	NoticeTime += DeltaTime;
+	MomentTime += DeltaTime;
 	SinceDeath += DeltaTime;
+	SinceHurt += DeltaTime;
+	WeaponNameTime += DeltaTime;
 	if (!Frame.bValid)
 	{
 		return;
@@ -766,8 +1019,8 @@ void SSparkHud::Advance(float DeltaTime)
 	{
 		if (!bMoved)
 		{
-			bUsed[0] = true;
-			UsedTime[0] = HintTime;
+			bUsed[Hint_Move] = true;
+			UsedTime[Hint_Move] = HintShown[Hint_Move];
 		}
 		bMoved = true;
 	}
@@ -778,18 +1031,219 @@ void SSparkHud::Advance(float DeltaTime)
 	}
 	HudIn = Smooth(Phase(TitleOut, 0.25f, 0.75f));
 
-	// Controls: each leaves once its move has been used.
+	// Controls: a few rows at a time. Each leaves once its move has been used, and the next one comes up.
+	static_assert(Hint_Num == NumHints, "one slot per row of the controls list");
 	if (bHints && HudIn > 0.0f)
 	{
-		HintTime += DeltaTime;
+		const bool bCanSkill = Frame.Energy >= 1.0f;
+		const bool bSecondWeapon = (Frame.WeaponsOwned & (Frame.WeaponsOwned - 1)) != 0;
+		int32 Slot = 0;
 		bool bAnyLeft = false;
-		for (int32 i = 0; i < 4; ++i)
+		for (int32 i = 0; i < NumHints; ++i)
 		{
-			const bool bLeave = HintTime > HintMaxShow || (bUsed[i] && HintTime > HintMinShow && HintTime > UsedTime[i] + HintAfterUse);
-			HintAlpha[i] = FMath::Clamp(HintAlpha[i] + (bLeave ? -DeltaTime / 0.7f : DeltaTime / 0.6f), 0.0f, 1.0f);
-			bAnyLeft |= !bLeave || HintAlpha[i] > 0.0f;
+			if (bHintDone[i])
+			{
+				continue;
+			}
+			bAnyLeft = true;
+			// The skills wait for a charge to spend, the weapon row for a second weapon, the rest for a free place.
+			const bool bSkill = i >= Hint_Nova && i <= Hint_Swarm;
+			const bool bRelevant = (!bSkill || bCanSkill) && (i != Hint_Weapon || bSecondWeapon);
+			if (HintShown[i] <= 0.0f && (!bRelevant || Slot >= HintRowsShown))
+			{
+				continue;
+			}
+			const bool bNew = HintShown[i] <= 0.0f;
+			HintShown[i] += DeltaTime;
+			const bool bLeave = HintShown[i] > (i == Hint_Restart ? HintRestartShow : HintMaxShow)
+				|| (bUsed[i] && HintShown[i] > HintMinShow && HintShown[i] > UsedTime[i] + HintAfterUse);
+			HintAlpha[i] = FMath::Clamp(HintAlpha[i] + (bLeave ? -DeltaTime / 0.5f : DeltaTime / 0.5f), 0.0f, 1.0f);
+			if (bLeave && HintAlpha[i] <= 0.0f)
+			{
+				bHintDone[i] = true;
+				HintsSeen[i] = true;
+				continue;
+			}
+			HintSlot[i] = bNew ? static_cast<float>(Slot) : FMath::Lerp(HintSlot[i], static_cast<float>(Slot), 1.0f - FMath::Exp(-10.0f * DeltaTime));
+			++Slot;
 		}
 		bHints = bAnyLeft;
+	}
+
+	// Health: a lost cell shatters, a regained one flashes.
+	{
+		const int32 Health = FMath::Clamp(Frame.Health, 0, MaxCells);
+		if (ShownHealth < 0)
+		{
+			ShownHealth = Health;
+		}
+		for (int32 k = 0; k < MaxCells; ++k)
+		{
+			CellLost[k] += DeltaTime;
+			CellGain[k] = FMath::Max(0.0f, CellGain[k] - DeltaTime * 2.5f);
+		}
+		for (int32 k = Health; k < ShownHealth; ++k)
+		{
+			CellLost[k] = 0.0f;
+		}
+		for (int32 k = ShownHealth; k < Health; ++k)
+		{
+			CellGain[k] = 1.0f;
+		}
+		ShownHealth = Health;
+	}
+
+	// Energy: a flash when a charge completes; the edges cool while overdrive runs.
+	{
+		const int32 Charges = FMath::Clamp(FMath::FloorToInt(Frame.Energy + 0.001f), 0, MaxCharges);
+		if (ShownCharges < 0)
+		{
+			ShownCharges = Charges;
+		}
+		for (int32 k = ShownCharges; k < Charges; ++k)
+		{
+			EnergyFlash[k] = 1.0f;
+		}
+		ShownCharges = Charges;
+		for (float& Flash : EnergyFlash)
+		{
+			Flash = FMath::Max(0.0f, Flash - DeltaTime * 2.2f);
+		}
+		for (float& Flash : SkillFlash)
+		{
+			Flash = FMath::Max(0.0f, Flash - DeltaTime * 3.0f);
+		}
+		OverdriveIn = FMath::Clamp(OverdriveIn + (Frame.OverdriveLeft > 0.0f ? DeltaTime / 0.25f : -DeltaTime / 0.5f), 0.0f, 1.0f);
+	}
+
+	// Weapon, lance, grapple and aim.
+	{
+		if (ShownWeapon != Frame.Weapon)
+		{
+			if (ShownWeapon >= 0)
+			{
+				WeaponFlash = 1.0f;
+				WeaponNameTime = 0.0f;
+			}
+			ShownWeapon = Frame.Weapon;
+		}
+		WeaponFlash = FMath::Max(0.0f, WeaponFlash - DeltaTime * 2.5f);
+
+		const bool bFull = Frame.LanceCharge >= 0.999f;
+		if (bFull && !bLanceFull)
+		{
+			LanceSnap = 1.0f;
+		}
+		bLanceFull = bFull;
+		LanceSnap = FMath::Max(0.0f, LanceSnap - DeltaTime * 3.0f);
+
+		const bool bReady = Frame.GrappleCooldown <= 0.001f;
+		if (bReady && !bGrappleReady)
+		{
+			GrappleFlash = 1.0f;
+		}
+		bGrappleReady = bReady;
+		GrappleFlash = FMath::Max(0.0f, GrappleFlash - DeltaTime * 3.0f);
+
+		const bool bAim = Frame.bHasAim && !Frame.bDead && !Frame.bFinished;
+		AimReticle = FMath::Clamp(AimReticle + (bAim && Frame.bGamepadAim ? DeltaTime / 0.12f : -DeltaTime / 0.2f), 0.0f, 1.0f);
+		AimLine = FMath::Clamp(AimLine + (bAim && !Frame.bGamepadAim ? DeltaTime / 0.12f : -DeltaTime / 0.2f), 0.0f, 1.0f);
+	}
+
+	// Combo and score: the counter lingers a moment after the combo ends; the score counts up.
+	{
+		if (Frame.Combo >= 2)
+		{
+			if (Frame.Combo > ComboShown)
+			{
+				ComboPulse = 1.0f;
+			}
+			ComboShown = Frame.Combo;
+			ComboShow = 0.8f;
+		}
+		else
+		{
+			ComboShow = FMath::Max(0.0f, ComboShow - DeltaTime);
+			if (ComboShow <= 0.0f)
+			{
+				ComboShown = 0;
+			}
+		}
+		ComboPulse = FMath::Max(0.0f, ComboPulse - DeltaTime * 4.0f);
+		BestComboSeen = FMath::Max(BestComboSeen, Frame.Combo);
+
+		if (Frame.Score > LastScore)
+		{
+			ScorePulse = 1.0f;
+		}
+		LastScore = Frame.Score;
+		ScorePulse = FMath::Max(0.0f, ScorePulse - DeltaTime * 3.0f);
+		ShownScore = FMath::Lerp(ShownScore, static_cast<float>(Frame.Score), 1.0f - FMath::Exp(-10.0f * DeltaTime));
+		if (FMath::Abs(ShownScore - Frame.Score) < 1.0f)
+		{
+			ShownScore = static_cast<float>(Frame.Score);
+		}
+	}
+
+	// Arena: the wave readout comes in once "LOCKDOWN" has had its moment.
+	{
+		if (Frame.bArena)
+		{
+			ShownWave = Frame.Wave;
+			ShownWaves = Frame.Waves;
+			ShownEnemies = Frame.EnemiesLeft;
+		}
+		const bool bShow = Frame.bArena && !(MomentKind == Moment_Lockdown && MomentTime < 0.9f);
+		ArenaIn = FMath::Clamp(ArenaIn + (bShow ? DeltaTime / 0.4f : -DeltaTime / 0.5f), 0.0f, 1.0f);
+		WaveFlash = FMath::Max(0.0f, WaveFlash - DeltaTime * 1.8f);
+	}
+
+	// Boss: the bar grows in; the ghost waits after a hit, then drains to the real health.
+	{
+		if (bBossDown)
+		{
+			SinceBossDown += DeltaTime;
+			BossHealthShown = 0.0f;
+			if (!Frame.bBoss && SinceBossDown > BossFinale)
+			{
+				bBossDown = false;
+				BossIn = 0.0f;
+			}
+		}
+		else if (Frame.bBoss)
+		{
+			const float Health = FMath::Clamp(Frame.BossHealth, 0.0f, 1.0f);
+			if (BossIn <= 0.0f)
+			{
+				BossGhost = Health;
+				BossHealthShown = Health;
+			}
+			// The name has its moment across the screen first; then the bar grows in under it.
+			if (!(MomentKind == Moment_Boss && MomentTime < BossBarDelay))
+			{
+				BossIn = FMath::Min(1.0f, BossIn + DeltaTime / 1.1f);
+			}
+			if (Health < BossHealthShown - 0.0005f)
+			{
+				BossGhostHold = BossGhostWait;
+			}
+			BossHealthShown = Health;
+			BossPhaseShown = FMath::Clamp(Frame.BossPhase, 1, 3);
+		}
+		else
+		{
+			BossIn = FMath::Max(0.0f, BossIn - DeltaTime / 0.5f);
+		}
+		BossGhostHold = FMath::Max(0.0f, BossGhostHold - DeltaTime);
+		if (BossGhost < BossHealthShown)
+		{
+			BossGhost = BossHealthShown;
+		}
+		else if (BossGhostHold <= 0.0f)
+		{
+			BossGhost = FMath::Max(BossHealthShown, BossGhost - DeltaTime * BossGhostDrain);
+		}
+		BossHit = FMath::Max(0.0f, BossHit - DeltaTime * 2.2f);
 	}
 
 	// Dash: empties at once, refills with a flash and a ripple.
@@ -855,6 +1309,10 @@ void SSparkHud::Advance(float DeltaTime)
 		FinalMotes = Frame.Motes;
 		FinalTotal = Frame.MoteTotal;
 		FinalDeaths = Frame.Deaths;
+		// The frame's own counts when the game fills them; what the HUD saw go by otherwise.
+		FinalKills = FMath::Max(Frame.Kills, KillsSeen);
+		FinalBestCombo = FMath::Max(Frame.BestCombo, BestComboSeen);
+		FinalScore = Frame.Score;
 		ParSeconds = FMath::Max(ParMinimum, FMath::RoundToFloat(Frame.LevelWidth * ParSecondsPerCell / 5.0f) * 5.0f);
 	}
 	if (bFinished)
@@ -882,6 +1340,17 @@ float SSparkHud::DeathAmount() const
 	return Amount;
 }
 
+float SSparkHud::HurtAmount() const
+{
+	// Hard on, a single stutter, then gone.
+	const float T = FMath::Min(SinceHurt, Frame.SinceHurt);
+	if (T > 0.7f)
+	{
+		return 0.0f;
+	}
+	return FMath::Exp(-6.5f * T) * (T > 0.06f && T < 0.1f ? 0.45f : 1.0f);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Painting
 
@@ -899,9 +1368,10 @@ int32 SSparkHud::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeomet
 	OutDrawElements.PushClip(FSlateClippingZone(AllottedGeometry));
 	{
 		FPainter P(AllottedGeometry, OutDrawElements, LayerId, BoxBrush, Fonts, Tracking, Glyphs, GlyphScale);
-		PaintDeath(P, Screen);
+		PaintEdges(P, Screen);
 		PaintLive(P, Screen);
 		PaintNotice(P, Screen);
+		PaintMoment(P, Screen);
 		PaintTitle(P, Screen);
 		PaintFinish(P, Screen);
 		// The painter flushes its last batch when it goes out of scope, before the clip is popped.
@@ -911,13 +1381,35 @@ int32 SSparkHud::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeomet
 	return Layer;
 }
 
-void SSparkHud::PaintDeath(FPainter& P, const FVector2f& Screen) const
+void SSparkHud::PaintEdges(FPainter& P, const FVector2f& Screen) const
 {
+	// The edges of the screen: death (the light's own color), overdrive (cool), the last cell of
+	// health (a slow red pulse) and a hit (a short hard red one).
 	const float Death = DeathAmount();
 	if (Death > 0.002f)
 	{
 		P.Vignette(Screen, DeathColor, DeathPeak * Death, 0.35f);
 		P.Box(FVector2f::ZeroVector, Screen, WithAlpha(DeathColor, 0.06f * Death), 0.0f);
+	}
+	const float Live = HudIn * (bFinished ? 1.0f - Phase(SinceFinish, 0.0f, 0.5f) : 1.0f);
+	const FLinearColor Red = Srgb(HurtRed);
+	P.Vignette(Screen, Srgb(OverdriveIce), 0.2f * OverdriveIn * Live, 0.5f);
+	if (Frame.bValid && Frame.Health == 1 && !Frame.bDead)
+	{
+		P.Vignette(Screen, Red, (0.1f + 0.16f * (0.5f + 0.5f * FMath::Sin(HudTime * LowHealthPulse))) * Live, 0.5f);
+	}
+	if (bBossDown && SinceBossDown < 1.0f)
+	{
+		// The boss dies: the whole screen takes the light for a breath.
+		const float Flash = FMath::Exp(-5.0f * SinceBossDown);
+		P.Box(FVector2f::ZeroVector, Screen, White(0.2f * Flash), 0.0f);
+		P.Vignette(Screen, Light, 0.45f * Flash, 0.35f);
+	}
+	const float Hurt = HurtAmount();
+	if (Hurt > 0.002f)
+	{
+		P.Vignette(Screen, Red, 0.75f * Hurt, 0.45f);
+		P.Box(FVector2f::ZeroVector, Screen, WithAlpha(Red, 0.05f * Hurt), 0.0f);
 	}
 	if (RespawnFlash > 0.002f)
 	{
@@ -936,9 +1428,6 @@ void SSparkHud::PaintLive(FPainter& P, const FVector2f& Screen) const
 	{
 		return;
 	}
-	const FLinearColor Lt = Mix(Light, FLinearColor::White, 0.45f);
-	const FLinearColor Cyan = LightColor(ESparkPolarity::Cyan);
-	const FLinearColor Amber = LightColor(ESparkPolarity::Amber);
 
 	// --- motes, top left ---
 	{
@@ -997,46 +1486,17 @@ void SSparkHud::PaintLive(FPainter& P, const FVector2f& Screen) const
 	{
 		const float X = Screen.X - Margin;
 		const float Y = TopY;
-		P.Glow(FVector2f(X - 70.0f, Y + 30.0f), 190.0f, 90.0f, FLinearColor::Black, 0.45f * A);
-		P.Text(FormatTime(Frame.RunTime), Font_Timer, X, Y + 30.0f, White(0.86f * A), 1.0f);
+		P.Glow(FVector2f(X - 70.0f, Y + 30.0f), 190.0f, 90.0f, FLinearColor::Black, 0.6f * A);
+		P.Text(FormatTime(Frame.RunTime), Font_Timer, X, Y + 30.0f, White(0.9f * A), 1.0f);
 		P.Line(FVector2f(X - GaugeWidth, Y + 48.0f), FVector2f(X, Y + 48.0f), 1.0f, White(0.05f * A), White(0.2f * A));
 		P.Text(TEXT("TIME"), Font_Label, X, Y + 67.0f, White(0.46f * A), 1.0f);
 	}
 
-	// --- dash ring between the two light pips, bottom center ---
-	{
-		const FVector2f C(0.5f * Screen.X, Screen.Y - DashFromBottom);
-		P.Glow(C, 150.0f, 60.0f, FLinearColor::Black, 0.45f * A);
-		P.Glow(C, 30.0f + 14.0f * DashFlash, Light, A * FMath::Min(0.42f * DashFill + 0.6f * DashFlash, 1.0f));
-		P.Ring(C, DashRadius, 1.5f, White(0.22f * A));
-		P.Ring(C, DashRadius, 1.5f, WithAlpha(Lt, 0.95f * A), 0.0f, DashFill);
-		P.Disc(C, 4.5f * DashFill + 3.0f * DashFlash, White(A * DashFill));
-		if (DashRipple < 1.0f)
-		{
-			P.Ring(C, DashRadius + 24.0f * EaseOut(DashRipple), 1.2f, WithAlpha(Lt, 0.7f * A * (1.0f - DashRipple)));
-		}
-		for (int32 Side = -1; Side <= 1; Side += 2)
-		{
-			const FLinearColor& Pip = Side < 0 ? Cyan : Amber;
-			const bool bOn = (Side < 0) == (Frame.Polarity == ESparkPolarity::Cyan);
-			const FVector2f At = C + FVector2f(Side * PipOffset, 0.0f);
-			P.Line(C + FVector2f(Side * 21.0f, 0.0f), At - FVector2f(Side * 10.0f, 0.0f), 1.0f, White(0.26f * A), White(0.06f * A));
-			if (bOn)
-			{
-				P.Glow(At, 20.0f + 26.0f * SwitchBloom, Pip, A * (0.6f + 0.4f * SwitchBloom));
-				P.Diamond(At, 5.5f + 1.5f * SwitchBloom, WithAlpha(Mix(Pip, FLinearColor::White, 0.55f), A), true);
-				if (SwitchBloom > 0.0f)
-				{
-					P.Ring(At, 6.0f + 22.0f * EaseOut(1.0f - SwitchBloom), 1.0f, WithAlpha(Pip, 0.6f * A * SwitchBloom));
-				}
-			}
-			else
-			{
-				P.Diamond(At, 4.5f, WithAlpha(Pip, 0.5f * A), false);
-			}
-		}
-	}
-
+	PaintScore(P, Screen, A);
+	PaintArena(P, Screen, A);
+	PaintBoss(P, Screen, A);
+	PaintCluster(P, Screen, A);
+	PaintAim(P, Screen, A);
 	PaintHints(P, Screen, A);
 
 	// --- collected motes fly to the counter ---
@@ -1067,6 +1527,467 @@ void SSparkHud::PaintLive(FPainter& P, const FVector2f& Screen) const
 	}
 }
 
+void SSparkHud::PaintScore(FPainter& P, const FVector2f& Screen, float A) const
+{
+	const FLinearColor Hot = Srgb(HotOrange);
+	const FLinearColor Red = Srgb(HurtRed);
+
+	// --- score, beside the time ---
+	{
+		const float X = Screen.X - Margin - GaugeWidth - 40.0f;
+		const float Y = TopY;
+		P.Glow(FVector2f(X - 60.0f, Y + 30.0f), 170.0f, 90.0f, FLinearColor::Black, 0.6f * A);
+		P.Text(FString::Printf(TEXT("%06d"), FMath::Max(FMath::RoundToInt(ShownScore), 0)), Font_Timer, X, Y + 30.0f - 2.0f * ScorePulse,
+			WithAlpha(Mix(FLinearColor::White, Hot, 0.5f * ScorePulse), A * (0.9f + 0.1f * ScorePulse)), 1.0f);
+		P.Line(FVector2f(X - 132.0f, Y + 48.0f), FVector2f(X, Y + 48.0f), 1.0f, White(0.05f * A), White(0.2f * A));
+		P.Text(TEXT("SCORE"), Font_Label, X, Y + 67.0f, White(0.46f * A), 1.0f);
+	}
+
+	// --- combo, under the time: hotter and less steady as it climbs ---
+	if (ComboShow > 0.0f && ComboShown >= 2)
+	{
+		const float Heat = FMath::Clamp((ComboShown - 2) / 18.0f, 0.0f, 1.0f);
+		const float Ac = A * FMath::Clamp(ComboShow / 0.4f, 0.0f, 1.0f);
+		FLinearColor Color = Heat < 0.5f ? Mix(FLinearColor::White, Hot, Heat * 2.0f) : Mix(Hot, Red, (Heat - 0.5f) * 1.6f);
+		Color = Mix(Color, FLinearColor::White, 0.7f * ComboPulse);
+		const float Shake = (0.3f + 2.4f * Heat) * (0.35f + ComboPulse);
+		const float X = Screen.X - Margin;
+		const float Y = TopY + 150.0f;
+		const FVector2f At(X + FMath::Sin(HudTime * 61.0f) * Shake, Y + FMath::Sin(HudTime * 47.0f + 1.3f) * Shake - 5.0f * ComboPulse);
+		P.Glow(FVector2f(X - 70.0f, Y - 12.0f), 210.0f, 96.0f, FLinearColor::Black, 0.5f * Ac);
+		P.Glow(FVector2f(X - 46.0f, Y - 20.0f), 64.0f + 50.0f * Heat + 40.0f * ComboPulse, Heat < 0.5f ? Hot : Red, Ac * (0.12f + 0.3f * Heat + 0.4f * ComboPulse));
+		const float Width = P.Text(FString::FromInt(ComboShown), Font_Combo, At.X, At.Y, WithAlpha(Color, Ac), 1.0f);
+		P.Text(TEXT("x"), Font_Count, At.X - Width - 5.0f, At.Y, WithAlpha(Color, 0.8f * Ac), 1.0f);
+		// What is left of its time.
+		const float Left = FMath::Clamp(Frame.Combo >= 2 ? Frame.ComboLeft : 0.0f, 0.0f, 1.0f);
+		const FVector2f Tip(X - GaugeWidth * Left, Y + 18.0f);
+		P.Line(FVector2f(X - GaugeWidth, Y + 18.0f), FVector2f(X, Y + 18.0f), 1.0f, White(0.05f * Ac), White(0.2f * Ac));
+		P.Line(Tip, FVector2f(X, Y + 18.0f), 2.0f, WithAlpha(Color, 0.5f * Ac), WithAlpha(Color, Ac));
+		P.Disc(Tip, 1.6f, White(Ac));
+		P.Text(TEXT("COMBO"), Font_Label, X, Y + 37.0f, White(0.5f * Ac), 1.0f);
+	}
+}
+
+void SSparkHud::PaintArena(FPainter& P, const FVector2f& Screen, float Alpha) const
+{
+	const float A = Alpha * Smooth(ArenaIn);
+	if (A <= 0.002f)
+	{
+		return;
+	}
+	// "WAVE 2 / 3", a hairline, one pip per enemy left. Under the boss bar when there is one.
+	const FLinearColor Red = Srgb(HurtRed);
+	const float CenterX = 0.5f * Screen.X;
+	const float Y = TopY + (BossIn > 0.0f ? 70.0f : 0.0f);
+	P.Glow(FVector2f(CenterX, Y + 30.0f), 250.0f, 84.0f, FLinearColor::Black, 0.5f * A);
+	P.Glow(FVector2f(CenterX, Y + 24.0f), 220.0f, 40.0f, Red, 0.5f * WaveFlash * A);
+	P.Text(FString::Printf(TEXT("WAVE %d / %d"), ShownWave, ShownWaves), Font_Notice, CenterX, Y + 16.0f, White(A), 0.5f, 10.0f * WaveFlash);
+	P.FadeLine(FVector2f(CenterX, Y + 30.0f), 110.0f + 90.0f * WaveFlash, 1.0f, WithAlpha(Mix(Red, FLinearColor::White, 0.25f + 0.75f * WaveFlash), 0.95f * A));
+	const int32 Pips = FMath::Clamp(ShownEnemies, 0, 20);
+	const FLinearColor PipColor = WithAlpha(Mix(Red, FLinearColor::White, 0.5f), A);
+	for (int32 i = 0; i < Pips; ++i)
+	{
+		const FVector2f At(CenterX + (i - 0.5f * (Pips - 1)) * 14.0f, Y + 47.0f);
+		P.Glow(At, 8.0f, Red, 0.5f * A);
+		P.Diamond(At, 3.5f, PipColor, true);
+	}
+	P.Text(ShownEnemies > 0 ? FString::Printf(TEXT("%d LEFT"), ShownEnemies) : FString(TEXT("INCOMING")), Font_Label, CenterX, Y + 71.0f, White(0.55f * A), 0.5f);
+}
+
+void SSparkHud::PaintBoss(FPainter& P, const FVector2f& Screen, float Alpha) const
+{
+	if (BossIn <= 0.002f)
+	{
+		return;
+	}
+	const float Gone = bBossDown ? Phase(SinceBossDown, 0.9f, 0.6f) : 0.0f;
+	const float A = Alpha * FMath::Clamp(BossIn * 3.0f, 0.0f, 1.0f) * (1.0f - Gone);
+	if (A <= 0.002f)
+	{
+		return;
+	}
+	const FLinearColor Red = Srgb(HurtRed);
+	const float Grow = EaseOut(BossIn);
+	const float CenterX = 0.5f * Screen.X + FMath::Sin(HudTime * 71.0f) * 5.0f * BossHit;   // a phase change shakes it
+	const float Y = TopY + 28.0f;
+	const float Half = BossHalfWidth * Grow;
+	const float X0 = CenterX - Half;
+	const float X1 = CenterX + Half;
+	const FVector2f Left(X0, Y);
+	const FVector2f Right(X1, Y);
+	const FVector2f Fill(X0 + 2.0f * Half * BossHealthShown, Y);
+	const FVector2f Ghost(X0 + 2.0f * Half * FMath::Max(BossGhost, BossHealthShown), Y);
+
+	P.Glow(FVector2f(CenterX, Y - 8.0f), 500.0f, 74.0f, FLinearColor::Black, 0.55f * A);
+	P.Text(BossName, Font_Notice, CenterX, Y - 16.0f, White(A), 0.5f, 14.0f * (1.0f - Grow));
+	P.Text(FString::Printf(TEXT("PHASE %d"), BossPhaseShown), Font_Label, X0, Y - 16.0f,
+		WithAlpha(Mix(Red, FLinearColor::White, 0.5f + 0.5f * BossHit), (0.6f + 0.4f * BossHit) * A * Phase(BossIn, 0.5f, 0.5f)));
+	// Three pips: the phases reached, the current one lit.
+	for (int32 i = 0; i < 3; ++i)
+	{
+		const FVector2f At(X1 - 5.0f - (2 - i) * 15.0f, Y - 20.0f);
+		const bool bReached = i < BossPhaseShown;
+		const bool bNow = i == BossPhaseShown - 1;
+		if (bNow)
+		{
+			P.Glow(At, 12.0f + 14.0f * BossHit, Red, A);
+		}
+		P.Diamond(At, bNow ? 4.5f : 3.5f, bReached ? WithAlpha(Mix(Red, FLinearColor::White, bNow ? 0.6f : 0.2f), A) : White(0.35f * A), bReached);
+	}
+	// The bar: a track, the damage ghost trailing the real value, the fill, a bright tip.
+	P.Line(Left, Right, BossBar, White(0.14f * A), White(0.14f * A));
+	P.Line(Fill, Ghost, BossBar, White(0.8f * A), White(0.8f * A));
+	P.Line(Left, Fill, BossBar, WithAlpha(Red, 0.9f * A), WithAlpha(Mix(Red, FLinearColor::White, 0.3f), A));
+	if (BossHit > 0.0f)
+	{
+		P.Line(Left, Fill, BossBar, White(0.9f * BossHit * A), White(0.9f * BossHit * A));
+		P.Glow(FVector2f(CenterX, Y), Half + 60.0f, 40.0f, Red, 0.6f * BossHit * A);
+	}
+	if (BossHealthShown > 0.0f)
+	{
+		P.Glow(Fill, 16.0f, Red, 0.9f * A);
+		P.Line(Fill - FVector2f(0.0f, 7.0f), Fill + FVector2f(0.0f, 7.0f), 1.5f, White(A), White(A));
+	}
+	P.Line(Left + FVector2f(-5.0f, -7.0f), Left + FVector2f(-5.0f, 7.0f), 1.0f, White(0.55f * A), White(0.55f * A));
+	P.Line(Right + FVector2f(5.0f, -7.0f), Right + FVector2f(5.0f, 7.0f), 1.0f, White(0.55f * A), White(0.55f * A));
+	// Phase marks: a notch in the bar at each third.
+	for (int32 i = 1; i < 3; ++i)
+	{
+		const FVector2f At(X0 + 2.0f * Half * i / 3.0f, Y);
+		P.Line(At - FVector2f(0.0f, 4.0f), At + FVector2f(0.0f, 4.0f), 2.0f, WithAlpha(Srgb(0x030509), A), WithAlpha(Srgb(0x030509), A));
+		P.Diamond(At + FVector2f(0.0f, 10.0f), 2.5f, White(0.7f * A), true);
+	}
+	// The finale: the bar bursts into light and its pieces drift apart.
+	if (bBossDown && SinceBossDown < BossFinale)
+	{
+		const float U = SinceBossDown / BossFinale;
+		const float Burst = EaseOut(U);
+		const float Flash = FMath::Exp(-4.0f * SinceBossDown);
+		P.Glow(FVector2f(CenterX, Y), Half + 200.0f * Burst, 60.0f + 80.0f * Burst, FLinearColor::White, 0.7f * Flash * Alpha);
+		P.FadeLine(FVector2f(CenterX, Y), Half + 500.0f * Burst, 2.0f, White(Flash * Alpha));
+		const FLinearColor Piece = WithAlpha(Mix(Red, FLinearColor::White, 0.6f), (1.0f - U) * Alpha);
+		for (int32 j = 0; j < 12; ++j)
+		{
+			const float X = X0 + (j + 0.5f) / 12.0f * 2.0f * Half;
+			const float Drift = ((j % 2) != 0 ? 1.0f : -1.0f) * (10.0f + 5.0f * (j % 3)) * Burst * 4.0f;
+			P.Line(FVector2f(X - 14.0f, Y + Drift), FVector2f(X + 14.0f, Y + Drift * 1.2f), 2.0f, Piece, Piece);
+		}
+	}
+}
+
+void SSparkHud::PaintCluster(FPainter& P, const FVector2f& Screen, float A) const
+{
+	const FLinearColor Lt = Mix(Light, FLinearColor::White, 0.45f);
+	const FLinearColor Cyan = LightColor(ESparkPolarity::Cyan);
+	const FLinearColor Amber = LightColor(ESparkPolarity::Amber);
+	const FLinearColor Red = Srgb(HurtRed);
+	const FLinearColor Ice = Srgb(OverdriveIce);
+	const FLinearColor Violet = Srgb(EnergyViolet);
+	const FVector2f C(0.5f * Screen.X, Screen.Y - DashFromBottom);
+	const float LabelY = C.Y + LabelDrop;
+	const float Overdrive = FMath::Clamp(Frame.OverdriveLeft, 0.0f, 1.0f);
+	P.Glow(C + FVector2f(0.0f, 6.0f), 660.0f, 92.0f, FLinearColor::Black, 0.62f * A);
+
+	// --- dash ring between the two light pips ---
+	{
+		P.Glow(C, 30.0f + 14.0f * DashFlash, Light, A * FMath::Min(0.42f * DashFill + 0.6f * DashFlash, 1.0f));
+		P.Ring(C, DashRadius, 1.5f, White(0.22f * A));
+		P.Ring(C, DashRadius, 1.5f, WithAlpha(Lt, 0.95f * A), 0.0f, DashFill);
+		P.Disc(C, 4.5f * DashFill + 3.0f * DashFlash, White(A * DashFill));
+		if (DashRipple < 1.0f)
+		{
+			P.Ring(C, DashRadius + 24.0f * EaseOut(DashRipple), 1.2f, WithAlpha(Lt, 0.7f * A * (1.0f - DashRipple)));
+		}
+		for (int32 Side = -1; Side <= 1; Side += 2)
+		{
+			const FLinearColor& Pip = Side < 0 ? Cyan : Amber;
+			const bool bOn = (Side < 0) == (Frame.Polarity == ESparkPolarity::Cyan);
+			const FVector2f At = C + FVector2f(Side * PipOffset, 0.0f);
+			P.Line(C + FVector2f(Side * 21.0f, 0.0f), At - FVector2f(Side * 10.0f, 0.0f), 1.0f, White(0.26f * A), White(0.06f * A));
+			if (bOn)
+			{
+				P.Glow(At, 20.0f + 26.0f * SwitchBloom, Pip, A * (0.6f + 0.4f * SwitchBloom));
+				P.Diamond(At, 5.5f + 1.5f * SwitchBloom, WithAlpha(Mix(Pip, FLinearColor::White, 0.55f), A), true);
+				if (SwitchBloom > 0.0f)
+				{
+					P.Ring(At, 6.0f + 22.0f * EaseOut(1.0f - SwitchBloom), 1.0f, WithAlpha(Pip, 0.6f * A * SwitchBloom));
+				}
+			}
+			else
+			{
+				P.Diamond(At, 4.5f, WithAlpha(Pip, 0.5f * A), false);
+			}
+		}
+	}
+
+	// --- the grapple: an arc over the ring that closes as it recharges ---
+	{
+		const float Ready = 1.0f - FMath::Clamp(Frame.GrappleCooldown, 0.0f, 1.0f);
+		const bool bFull = Ready >= 0.999f;
+		const FVector2f Top = C - FVector2f(0.0f, 21.0f);
+		P.Ring(C, 21.0f, 1.5f, White(0.2f * A), -GrappleArc, GrappleArc);
+		P.Ring(C, 21.0f, 1.5f, bFull ? WithAlpha(Lt, 0.95f * A) : White(0.5f * A), -GrappleArc, -GrappleArc + 2.0f * GrappleArc * Ready);
+		if (bFull)
+		{
+			P.Disc(Top, 1.8f, White(A));
+		}
+		P.Glow(Top, 18.0f, Light, 0.9f * A * GrappleFlash);
+	}
+
+	// --- overdrive: an arc under the ring that drains ---
+	if (Overdrive > 0.0f)
+	{
+		P.Glow(C + FVector2f(0.0f, 21.0f), 20.0f, Ice, 0.6f * A);
+		P.Ring(C, 21.0f, 2.0f, WithAlpha(Ice, A), 0.5f - 0.16f * Overdrive, 0.5f + 0.16f * Overdrive);
+	}
+
+	// --- health: cells of light, left of the ring; the last one left is the one nearest the ring ---
+	{
+		const int32 Cells = FMath::Clamp(Frame.MaxHealth, 0, MaxCells);
+		const int32 Health = FMath::Clamp(Frame.Health, 0, Cells);
+		const bool bLow = Health == 1 && !Frame.bDead;
+		const float Pulse = 0.5f + 0.5f * FMath::Sin(HudTime * LowHealthPulse);
+		for (int32 k = 0; k < Cells; ++k)
+		{
+			const FVector2f At = C - FVector2f(HealthStart + k * HealthPitch, 0.0f);
+			if (k < Health)
+			{
+				const float Gain = CellGain[k];
+				const FLinearColor Fill = bLow ? Mix(Red, FLinearColor::White, 0.2f + 0.4f * Pulse) : Mix(Light, FLinearColor::White, 0.82f);
+				P.Glow(At, 17.0f + (bLow ? 10.0f * Pulse : 0.0f) + 14.0f * Gain, bLow ? Red : Light, A * FMath::Min((bLow ? 0.6f + 0.4f * Pulse : 0.5f) + 0.5f * Gain, 1.0f));
+				P.Cell(At, 9.5f, 7.5f, -3.5f, WithAlpha(Fill, 0.97f * A));
+				if (Gain > 0.0f)
+				{
+					P.Ring(At, 9.0f + 16.0f * EaseOut(1.0f - Gain), 1.2f, White(0.8f * A * Gain));
+				}
+				continue;
+			}
+			P.CellOutline(At, 9.5f, 7.5f, -3.5f, White(0.26f * A));
+			const float T = CellLost[k];
+			if (T < CellShatter)
+			{
+				// The cell flickers out like a failing tube and throws its shards.
+				const float Flicker = T < 0.05f ? 1.0f : T < 0.09f ? 0.2f : T < 0.15f ? 0.85f : 0.7f * FMath::Exp(-12.0f * (T - 0.15f));
+				const float U = T / CellShatter;
+				P.Glow(At, 26.0f, Red, 0.9f * A * Flicker);
+				P.Cell(At, 9.5f, 7.5f, -3.5f, WithAlpha(Mix(FLinearColor::White, Red, FMath::Min(U * 3.0f, 1.0f)), A * Flicker));
+				const FLinearColor Shard = WithAlpha(Mix(Red, FLinearColor::White, 0.5f), A * (1.0f - U));
+				for (int32 j = 0; j < 5; ++j)
+				{
+					const float Angle = -2.6f + j * 0.62f + k;
+					const FVector2f Dir(FMath::Cos(Angle), FMath::Sin(Angle));
+					const float Out = 9.0f + 38.0f * EaseOut(U);
+					P.Line(At + Dir * Out, At + Dir * (Out + 7.0f * (1.0f - U)), 1.5f, Shard, Shard);
+				}
+			}
+		}
+		P.Text(TEXT("HEALTH"), Font_Label, C.X - HealthStart - 0.5f * (Cells - 1) * HealthPitch, LabelY,
+			bLow ? WithAlpha(Mix(Red, FLinearColor::White, 0.45f), (0.6f + 0.4f * Pulse) * A) : White(0.46f * A), 0.5f);
+	}
+
+	// --- energy: the skill charges, right of the ring; each fills smoothly and flashes when it is ready ---
+	{
+		const int32 Charges = FMath::Clamp(Frame.MaxEnergy, 0, MaxCharges);
+		for (int32 k = 0; k < Charges; ++k)
+		{
+			const FVector2f At = C + FVector2f(EnergyStart + k * EnergyPitch, 0.0f);
+			const float F = FMath::Clamp(Frame.Energy - k, 0.0f, 1.0f);
+			const bool bFull = F >= 0.999f;
+			const float Flash = EnergyFlash[k];
+			if (bFull)
+			{
+				P.Glow(At, 24.0f + 22.0f * Flash, Violet, A * (0.55f + 0.45f * Flash));
+			}
+			P.Cell(At, 18.0f, 5.5f, 2.5f, bFull ? WithAlpha(Mix(Violet, FLinearColor::White, 0.5f + 0.5f * Flash), 0.97f * A) : WithAlpha(Violet, 0.55f * A), 0.0f, F);
+			P.CellOutline(At, 18.0f, 5.5f, 2.5f, bFull ? WithAlpha(Mix(Violet, FLinearColor::White, 0.6f), 0.9f * A) : White(0.28f * A));
+			if (!bFull && F > 0.0f)
+			{
+				const float X = At.X - 18.0f + 36.0f * F;
+				P.Line(FVector2f(X, At.Y - 5.5f), FVector2f(X, At.Y + 5.5f), 1.5f, White(0.9f * A), White(0.9f * A));
+			}
+			if (Flash > 0.0f)
+			{
+				P.FadeLine(At, 26.0f + 44.0f * EaseOut(1.0f - Flash), 1.5f, White(A * Flash));
+				P.Ring(At, 12.0f + 26.0f * EaseOut(1.0f - Flash), 1.2f, WithAlpha(Mix(Violet, FLinearColor::White, 0.5f), 0.8f * A * Flash));
+			}
+		}
+		P.Text(TEXT("ENERGY"), Font_Label, C.X + EnergyStart + 0.5f * (Charges - 1) * EnergyPitch, LabelY, White(0.46f * A), 0.5f);
+	}
+
+	// --- hairlines between the groups ---
+	for (int32 Side = -1; Side <= 1; Side += 2)
+	{
+		const FVector2f At = C + FVector2f(Side * GroupGap, 0.0f);
+		P.Line(At - FVector2f(0.0f, 16.0f), At, 1.0f, White(0.0f), White(0.2f * A));
+		P.Line(At, At + FVector2f(0.0f, 16.0f), 1.0f, White(0.2f * A), White(0.0f));
+	}
+
+	// --- skills, far right: lit when there is a charge to spend (each costs one) ---
+	{
+		const bool bCan = Frame.Energy >= 1.0f;
+		for (int32 i = 0; i < 3; ++i)
+		{
+			const FVector2f At = C + FVector2f(SlotStart + i * SlotPitch, -3.0f);
+			const float Flash = SkillFlash[i];
+			if (bCan || Flash > 0.0f)
+			{
+				P.Glow(At, 24.0f + 20.0f * Flash, Violet, A * FMath::Min((bCan ? 0.42f : 0.0f) + 0.6f * Flash, 1.0f));
+			}
+			SkillGlyph(P, i, At, bCan ? WithAlpha(Mix(Violet, FLinearColor::White, 0.65f + 0.35f * Flash), A) : White(0.3f * A));
+			if (Flash > 0.0f)
+			{
+				P.Ring(At, 14.0f + 24.0f * EaseOut(1.0f - Flash), 1.2f, White(0.8f * A * Flash));
+			}
+			if (i == 1 && Overdrive > 0.0f)
+			{
+				// While it runs, a ring around the clock drains.
+				P.Glow(At, 34.0f, Ice, 0.5f * A);
+				P.Ring(At, 16.0f, 2.0f, WithAlpha(Ice, A), 0.0f, Overdrive);
+			}
+			Badge(P, Frame.bGamepadAim ? SkillPads[i] : SkillKeys[i], At.X + 19.0f, At.Y - 12.0f, Frame.bGamepadAim, (bCan ? 1.0f : 0.55f) * A);
+			P.Text(SkillNames[i], Font_Tiny, At.X, LabelY, White((bCan ? 0.82f : 0.36f) * A), 0.5f);
+		}
+	}
+
+	// --- weapons, far left: the ones found, the one in hand lit ---
+	for (int32 i = 0; i < 3; ++i)
+	{
+		const FVector2f At = C + FVector2f(-SlotStart - (2 - i) * SlotPitch, -3.0f);
+		if ((Frame.WeaponsOwned & (1 << i)) == 0)
+		{
+			P.Ring(At, 2.5f, 1.0f, White(0.22f * A));   // not found yet
+			continue;
+		}
+		const bool bInHand = i == Frame.Weapon;
+		const float Flash = bInHand ? WeaponFlash : 0.0f;
+		if (bInHand)
+		{
+			P.Glow(At, 26.0f + 20.0f * Flash, Light, A * (0.5f + 0.5f * Flash));
+			P.FadeLine(FVector2f(At.X, C.Y + 13.0f), 20.0f + 14.0f * Flash, 1.5f, WithAlpha(Lt, 0.95f * A));
+		}
+		WeaponGlyph(P, i, At, 1.0f, bInHand ? WithAlpha(Mix(Light, FLinearColor::White, 0.8f), A) : White(0.42f * A));
+		if (Flash > 0.0f)
+		{
+			P.Ring(At, 14.0f + 24.0f * EaseOut(1.0f - Flash), 1.2f, White(0.8f * A * Flash));
+		}
+		if (!Frame.bGamepadAim)
+		{
+			Badge(P, WeaponKeys[i], At.X + 19.0f, At.Y - 12.0f, false, (bInHand ? 1.0f : 0.55f) * A);
+		}
+		P.Text(WeaponNames[i], Font_Tiny, At.X, LabelY, White((bInHand ? 0.9f : 0.36f) * A), 0.5f);
+	}
+}
+
+void SSparkHud::PaintAim(FPainter& P, const FVector2f& Screen, float A) const
+{
+	const FLinearColor Lt = Mix(Light, FLinearColor::White, 0.45f);
+	const FVector2f Aim = Frame.AimScreen * Screen;
+	const FVector2f Robot = Frame.PlayerScreen * Screen;
+
+	// --- the weapon's name at the robot, for a moment after a switch ---
+	if (WeaponNameTime < 0.9f && Frame.Weapon >= 0 && Frame.Weapon < 3)
+	{
+		const float An = A * EaseOut(Phase(WeaponNameTime, 0.0f, 0.12f)) * (1.0f - Phase(WeaponNameTime, 0.55f, 0.35f));
+		const FVector2f At = Robot + FVector2f(0.0f, -58.0f - 6.0f * EaseOut(Phase(WeaponNameTime, 0.0f, 0.3f)));
+		P.Glow(At - FVector2f(0.0f, 4.0f), 70.0f, 26.0f, FLinearColor::Black, 0.5f * An);
+		P.Text(WeaponNames[Frame.Weapon], Font_Label, At.X, At.Y, WithAlpha(Mix(Light, FLinearColor::White, 0.7f), An), 0.5f, 4.0f * (1.0f - Phase(WeaponNameTime, 0.0f, 0.2f)));
+	}
+
+	// --- a hit: the health shows at the robot for a moment, so nobody has to look down in a fight ---
+	const float SinceHit = FMath::Min(SinceHurt, Frame.SinceHurt);
+	if (SinceHit < HurtEchoLength && Frame.Health > 0 && !Frame.bDead)
+	{
+		const FLinearColor Red = Srgb(HurtRed);
+		const int32 Cells = FMath::Clamp(Frame.MaxHealth, 0, MaxCells);
+		const int32 Health = FMath::Clamp(Frame.Health, 0, Cells);
+		const float Ae = A * EaseOut(Phase(SinceHit, 0.0f, 0.08f)) * (1.0f - Phase(SinceHit, HurtEchoLength - 0.4f, 0.4f));
+		const FVector2f Mid = Robot + FVector2f(0.0f, 58.0f);
+		P.Glow(Mid, 70.0f, 24.0f, FLinearColor::Black, 0.55f * Ae);
+		for (int32 k = 0; k < Cells; ++k)
+		{
+			const FVector2f At = Mid + FVector2f((k - 0.5f * (Cells - 1)) * 15.0f, 0.0f);
+			if (k < Health)
+			{
+				P.Cell(At, 5.5f, 4.0f, -2.0f, WithAlpha(Health == 1 ? Mix(Red, FLinearColor::White, 0.35f) : FLinearColor::White, 0.95f * Ae));
+			}
+			else
+			{
+				P.CellOutline(At, 5.5f, 4.0f, -2.0f, White(0.4f * Ae));
+				if (k == Health)
+				{
+					// The one just lost.
+					const float Lost = 1.0f - Phase(SinceHit, 0.0f, 0.45f);
+					P.Glow(At, 16.0f, Red, 0.9f * Ae * Lost);
+					P.Cell(At, 5.5f, 4.0f, -2.0f, WithAlpha(Red, Ae * Lost));
+				}
+			}
+		}
+	}
+
+	// --- mouse: the OS crosshair is the aim point; a faint line a short way toward it shows the direction ---
+	if (AimLine > 0.002f)
+	{
+		const FVector2f To = Aim - Robot;
+		const float Length = To.Size();
+		if (Length > 70.0f)
+		{
+			const FVector2f Dir = To / Length;
+			const FVector2f From = Robot + Dir * 48.0f;
+			P.Line(From, Robot + Dir * FMath::Min(48.0f + 86.0f, Length - 18.0f), 1.5f, WithAlpha(Lt, 0.6f * AimLine * A), WithAlpha(Lt, 0.0f));
+			P.Disc(From, 1.6f, White(0.8f * AimLine * A));
+		}
+	}
+
+	// --- stick: the reticle ---
+	if (AimReticle > 0.002f)
+	{
+		const float Ar = AimReticle * A;
+		P.Ring(Aim, 11.0f, 4.0f, Black(0.4f * Ar));
+		P.Glow(Aim, 22.0f, Light, 0.35f * Ar);
+		P.Ring(Aim, 11.0f, 1.5f, WithAlpha(Mix(Light, FLinearColor::White, 0.7f), Ar));
+		for (int32 j = 0; j < 4; ++j)
+		{
+			const FVector2f Dir(FMath::Cos(j * 0.5f * PI), FMath::Sin(j * 0.5f * PI));
+			P.Line(Aim + Dir * 15.0f, Aim + Dir * 21.0f, 1.5f, White(Ar), White(Ar));
+		}
+		P.Disc(Aim, 1.6f, White(Ar));
+	}
+
+	// --- the lance charging: an arc closing around the aim point, with a snap when it is full ---
+	const float Charge = FMath::Clamp(Frame.LanceCharge, 0.0f, 1.0f);
+	if (Frame.bHasAim && (Charge > 0.002f || LanceSnap > 0.002f))
+	{
+		const float Radius = 27.0f;
+		const bool bFull = Charge >= 0.999f;
+		if (Charge > 0.002f)
+		{
+			P.Ring(Aim, Radius, 3.5f, Black(0.35f * A));
+			P.Ring(Aim, Radius, 1.0f, White(0.25f * A));
+			P.Ring(Aim, Radius, 2.5f, WithAlpha(Mix(Light, FLinearColor::White, 0.4f + 0.6f * Charge), A), 0.0f, Charge);
+		}
+		if (bFull)
+		{
+			P.Glow(Aim, 50.0f, Light, 0.45f * A);
+		}
+		if (LanceSnap > 0.0f)
+		{
+			P.Glow(Aim, 80.0f, Light, 0.7f * A * LanceSnap);
+			P.Ring(Aim, Radius + 30.0f * EaseOut(1.0f - LanceSnap), 1.5f, White(A * LanceSnap));
+		}
+		if (bFull || LanceSnap > 0.0f)
+		{
+			// Four ticks lock on around the arc.
+			const float Inner = Radius + 4.0f + 18.0f * LanceSnap;
+			for (int32 j = 0; j < 4; ++j)
+			{
+				const float Angle = (0.25f + 0.5f * j) * PI;
+				const FVector2f Dir(FMath::Cos(Angle), FMath::Sin(Angle));
+				P.Line(Aim + Dir * Inner, Aim + Dir * (Inner + 8.0f), 2.0f, White(A), White(A));
+			}
+		}
+	}
+}
+
 void SSparkHud::PaintHints(FPainter& P, const FVector2f& Screen, float Alpha) const
 {
 	if (!bHints)
@@ -1076,39 +1997,57 @@ void SSparkHud::PaintHints(FPainter& P, const FVector2f& Screen, float Alpha) co
 	struct FHint
 	{
 		const TCHAR* Caption;
-		const TCHAR* Keys[2];
+		const TCHAR* Keys[3];
 		const TCHAR* Pad;
 	};
-	static const FHint Hints[4] = {
-		{ TEXT("MOVE"), { TEXT("A"), TEXT("D") }, TEXT("L") },
-		{ TEXT("JUMP"), { TEXT("SPACE"), nullptr }, TEXT("A") },
-		{ TEXT("DASH"), { TEXT("SHIFT"), nullptr }, TEXT("X") },
-		{ TEXT("LIGHT"), { TEXT("E"), nullptr }, TEXT("Y") },
+	static const FHint Hints[NumHints] = {
+		{ TEXT("MOVE"), { TEXT("A"), TEXT("D"), nullptr }, TEXT("L") },
+		{ TEXT("AIM"), { TEXT("MOUSE"), nullptr, nullptr }, TEXT("R") },
+		{ TEXT("JUMP"), { TEXT("SPACE"), nullptr, nullptr }, TEXT("A") },
+		{ TEXT("FIRE"), { TEXT("LMB"), nullptr, nullptr }, TEXT("RT") },
+		{ TEXT("BLADE"), { TEXT("RMB"), nullptr, nullptr }, TEXT("RB") },
+		{ TEXT("DASH"), { TEXT("SHIFT"), nullptr, nullptr }, TEXT("LT") },
+		{ TEXT("AIR JUMP"), { TEXT("SPACE"), TEXT("SPACE"), nullptr }, TEXT("A A") },
+		{ TEXT("GLIDE"), { TEXT("HOLD SPACE"), nullptr, nullptr }, TEXT("HOLD A") },
+		{ TEXT("GRAPPLE"), { TEXT("Q"), nullptr, nullptr }, TEXT("LB") },
+		{ TEXT("SLIDE"), { TEXT("RUN + S"), nullptr, nullptr }, nullptr },
+		{ TEXT("COLOR"), { TEXT("E"), nullptr, nullptr }, TEXT("Y") },
+		{ TEXT("NOVA"), { TEXT("F"), nullptr, nullptr }, TEXT("X") },
+		{ TEXT("OVERDRIVE"), { TEXT("R"), nullptr, nullptr }, TEXT("B") },
+		{ TEXT("SWARM"), { TEXT("C"), nullptr, nullptr }, TEXT("R3") },
+		{ TEXT("WEAPON"), { TEXT("1"), TEXT("2"), TEXT("3") }, TEXT("D-PAD") },
+		{ TEXT("RESTART"), { TEXT("F5"), nullptr, nullptr }, nullptr },
 	};
-	const FLinearColor Lt = Mix(Light, FLinearColor::White, 0.45f);
-	const float CenterY = Screen.Y - HintFromBottom;
-	const float X0 = 0.5f * Screen.X - 1.5f * HintPitch;
-	for (int32 i = 0; i < 4; ++i)
+	float Any = 0.0f;
+	for (int32 i = 0; i < NumHints; ++i)
 	{
-		const float A = Alpha * Smooth(HintAlpha[i]);
+		Any = FMath::Max(Any, bHintDone[i] ? 0.0f : HintAlpha[i]);
+	}
+	const float Ah = Alpha * Smooth(Any);
+	if (Ah <= 0.002f)
+	{
+		return;
+	}
+	// A short list at the lower left, out of the way of the action: caption, key caps, a dot, the pad button.
+	const FLinearColor Lt = Mix(Light, FLinearColor::White, 0.45f);
+	const float X0 = Margin;
+	// On a narrow screen the instrument reaches this far left: the list moves up out of its way.
+	const float Lift = Screen.X < HintNarrowScreen ? HintNarrowLift : 0.0f;
+	const float Top = Screen.Y - DashFromBottom - Lift - (HintRowsShown - 1) * HintRowPitch;
+	P.Glow(FVector2f(X0 + 120.0f, Top + 70.0f), 300.0f, 170.0f, FLinearColor::Black, 0.5f * Ah);
+	P.Text(TEXT("CONTROLS"), Font_Label, X0, Top - 30.0f, WithAlpha(Lt, 0.8f * Ah));
+	P.Line(FVector2f(X0, Top - 22.0f), FVector2f(X0 + 250.0f, Top - 22.0f), 1.0f, White(0.3f * Ah), White(0.0f));
+	for (int32 i = 0; i < NumHints; ++i)
+	{
+		const float A = bHintDone[i] ? 0.0f : Alpha * Smooth(HintAlpha[i]);
 		if (A <= 0.002f)
 		{
 			continue;
 		}
 		const FHint& Hint = Hints[i];
-		const float CenterX = X0 + i * HintPitch;
-		P.Glow(FVector2f(CenterX, CenterY - 6.0f), 110.0f, 50.0f, FLinearColor::Black, 0.3f * A);
-		P.Text(Hint.Caption, Font_Label, CenterX, CenterY - 20.0f, WithAlpha(Lt, 0.8f * A), 0.5f);
-		// The row: key caps, a dot, the pad button.
-		float Total = 12.0f + 24.0f;
-		for (const TCHAR* KeyLabel : Hint.Keys)
-		{
-			if (KeyLabel)
-			{
-				Total += KeyWidth(P, KeyLabel, false) + 5.0f;
-			}
-		}
-		float X = CenterX - 0.5f * Total;
+		const float CenterY = Top + HintSlot[i] * HintRowPitch;
+		P.Text(Hint.Caption, Font_Label, X0, CenterY + 0.5f * CapHeight(8.0f), White(0.82f * A));
+		float X = X0 + HintKeysX;
 		for (const TCHAR* KeyLabel : Hint.Keys)
 		{
 			if (KeyLabel)
@@ -1117,8 +2056,11 @@ void SSparkHud::PaintHints(FPainter& P, const FVector2f& Screen, float Alpha) co
 				X += KeyWidth(P, KeyLabel, false) + 5.0f;
 			}
 		}
-		P.Disc(FVector2f(X + 3.5f, CenterY), 1.2f, White(0.4f * A));
-		Key(P, Hint.Pad, X + 12.0f, CenterY, true, A);
+		if (Hint.Pad)
+		{
+			P.Disc(FVector2f(X + 3.5f, CenterY), 1.2f, White(0.4f * A));
+			Key(P, Hint.Pad, X + 12.0f, CenterY, FCString::Strlen(Hint.Pad) <= 2, A);
+		}
 	}
 }
 
@@ -1143,6 +2085,75 @@ void SSparkHud::PaintNotice(FPainter& P, const FVector2f& Screen) const
 	P.Line(FVector2f(CenterX + Half, LineY), FVector2f(CenterX + Half + Length, LineY), 1.0f, WithAlpha(Light, 0.9f * A), WithAlpha(Light, 0.0f));
 	P.Diamond(FVector2f(CenterX - Half, LineY), 2.5f, White(A), true);
 	P.Diamond(FVector2f(CenterX + Half, LineY), 2.5f, White(A), true);
+}
+
+void SSparkHud::PaintMoment(FPainter& P, const FVector2f& Screen) const
+{
+	if (MomentText.IsEmpty() || MomentKind < 0 || MomentKind >= Moment_Num || MomentTime >= MomentLength[MomentKind])
+	{
+		return;
+	}
+	const float T = MomentTime;
+	const float Length = MomentLength[MomentKind];
+	const float In = Phase(T, 0.0f, 0.16f);
+	const float Out = Phase(T, Length - 0.4f, 0.4f);
+	const float A = FMath::Min(In * 2.0f, 1.0f) * (1.0f - Out) * (bFinished ? 1.0f - Phase(SinceFinish, 0.0f, 0.4f) : 1.0f);
+	if (A <= 0.002f)
+	{
+		return;
+	}
+	// The dangerous ones (gates shut, the boss wakes) are red and slam in; the good ones take the light's color.
+	const bool bClosing = MomentKind == Moment_Lockdown || MomentKind == Moment_Boss;
+	const FLinearColor Color = bClosing ? Srgb(HurtRed) : Light;
+	const FLinearColor Lt = Mix(Color, FLinearColor::White, 0.45f);
+	const float CenterX = 0.5f * Screen.X;
+	const float Y = Screen.Y * MomentY;
+	const float LineY = Y - 0.5f * CapHeight(50.0f);
+	const float Spread = 26.0f * FMath::Square(1.0f - EaseOut(In)) + 16.0f * Out + 2.0f * FMath::Min(T, 3.0f);
+	const float Half = 0.5f * P.Measure(MomentText, Font_Moment, Spread) + 30.0f;
+	const float Flash = FMath::Exp(-7.0f * T);
+	const FVector2f Left(CenterX - Half, LineY);
+	const FVector2f Right(CenterX + Half, LineY);
+
+	if (bClosing)
+	{
+		P.Vignette(Screen, Color, 0.4f * Flash, 0.4f);
+	}
+	P.Glow(FVector2f(CenterX, LineY), Half + 280.0f, 130.0f, FLinearColor::Black, 0.62f * A);
+	P.Glow(FVector2f(CenterX, LineY), Half + 80.0f, 70.0f, Color, (0.16f + 0.3f * Flash) * A);
+	P.Text(MomentText, Font_Moment, CenterX, Y, WithAlpha(Mix(FLinearColor::White, Color, bClosing ? 0.12f : 0.0f), A), 0.5f, Spread);
+	if (bClosing)
+	{
+		// Gates: two lines slam in from the screen edges and stop at the word.
+		const float E = EaseOut(In);
+		const FVector2f TipL(FMath::Lerp(0.0f, Left.X, E), LineY);
+		const FVector2f TipR(FMath::Lerp(Screen.X, Right.X, E), LineY);
+		P.Line(FVector2f(0.0f, LineY), TipL, 2.0f, WithAlpha(Color, 0.0f), WithAlpha(Lt, A));
+		P.Line(TipR, FVector2f(Screen.X, LineY), 2.0f, WithAlpha(Lt, A), WithAlpha(Color, 0.0f));
+		P.Diamond(TipL, 4.0f, White(A), true);
+		P.Diamond(TipR, 4.0f, White(A), true);
+	}
+	else
+	{
+		// Lines open outward from the word.
+		const float Reach = 60.0f + 300.0f * EaseOut(Phase(T, 0.0f, 0.5f)) + 30.0f * T;
+		P.Line(Left - FVector2f(Reach, 0.0f), Left, 1.5f, WithAlpha(Color, 0.0f), WithAlpha(Lt, A));
+		P.Line(Right, Right + FVector2f(Reach, 0.0f), 1.5f, WithAlpha(Lt, A), WithAlpha(Color, 0.0f));
+		P.Diamond(Left, 3.5f, White(A), true);
+		P.Diamond(Right, 3.5f, White(A), true);
+	}
+	P.Text(MomentSub, Font_Notice, CenterX, Y + 38.0f, WithAlpha(Lt, A * Phase(T, 0.12f, 0.25f)), 0.5f);
+	if (MomentKind == Moment_Weapon)
+	{
+		// The weapon itself, large, above its name.
+		const FVector2f At(CenterX, LineY - 78.0f);
+		const float Ag = A * Phase(T, 0.0f, 0.3f);
+		const float Ripple = Phase(T, 0.0f, 0.6f);
+		P.Glow(At, 70.0f, Color, 0.5f * Ag);
+		P.Ring(At, 34.0f, 1.0f, White(0.35f * Ag));
+		P.Ring(At, 34.0f + 40.0f * EaseOut(Ripple), 1.2f, WithAlpha(Lt, Ag * (1.0f - Ripple)));
+		WeaponGlyph(P, MomentWeapon, At, 2.2f, White(Ag));
+	}
 }
 
 void SSparkHud::PaintTitle(FPainter& P, const FVector2f& Screen) const
@@ -1193,26 +2204,43 @@ void SSparkHud::PaintFinish(FPainter& P, const FVector2f& Screen) const
 
 	A = In(0.8f, 0.6f);
 	const FVector2f Mid(CX, CY - 56.0f);
-	P.FadeLine(Mid, 300.0f * A, 1.0f, White(0.7f * A));
+	P.FadeLine(Mid, 380.0f * A, 1.0f, White(0.7f * A));
 	P.Glow(Mid, 16.0f, Light, 0.9f * A);
 	P.Spark(Mid, 6.0f, White(A), HudTime * 0.35f);
 
-	// Motes and deaths.
-	A = In(1.1f, 0.5f);
+	// Five stats in a row, each counting up: motes, kills, score, best combo, deaths.
 	{
-		const FString Number = FString::FromInt(FMath::RoundToInt(FinalMotes * In(1.1f, 0.7f)));
-		const FString Total = FString::Printf(TEXT(" / %d"), FinalTotal);
-		const float W1 = P.Measure(Number, Font_Stat);
-		const float W2 = P.Measure(Total, Font_StatSmall);
-		const float X = CX - 170.0f - 0.5f * (W1 + W2);
-		P.Text(Number, Font_Stat, X, CY + 6.0f, White(A));
-		P.Text(Total, Font_StatSmall, X + W1, CY + 6.0f, White(0.55f * A));
-		P.Text(TEXT("MOTES"), Font_Label, CX - 170.0f, CY + 32.0f, White(0.5f * A), 0.5f);
+		struct FCardStat
+		{
+			FString Number;
+			FString Total;
+			const TCHAR* Label;
+		};
+		const FCardStat CardStats[5] = {
+			{ FString::FromInt(FMath::RoundToInt(FinalMotes * In(1.1f, 0.7f))), FString::Printf(TEXT(" / %d"), FinalTotal), TEXT("MOTES") },
+			{ FString::FromInt(FMath::RoundToInt(FinalKills * In(1.18f, 0.7f))), FString(), FinalKills == 1 ? TEXT("KILL") : TEXT("KILLS") },
+			{ FString::FromInt(FMath::RoundToInt(FinalScore * In(1.26f, 0.9f))), FString(), TEXT("SCORE") },
+			{ FinalBestCombo >= 2 ? FString::Printf(TEXT("x%d"), FMath::RoundToInt(FinalBestCombo * In(1.34f, 0.7f))) : FString(TEXT("-")), FString(), TEXT("BEST COMBO") },
+			{ FString::FromInt(FMath::RoundToInt(FinalDeaths * In(1.42f, 0.7f))), FString(), FinalDeaths == 1 ? TEXT("DEATH") : TEXT("DEATHS") },
+		};
+		for (int32 i = 0; i < 5; ++i)
+		{
+			const FCardStat& Stat = CardStats[i];
+			const float Ai = In(1.1f + i * 0.08f, 0.5f);
+			const float StatX = CX + (i - 2) * FinishStatPitch;
+			const float W1 = P.Measure(Stat.Number, Font_Stat);
+			const float W2 = Stat.Total.IsEmpty() ? 0.0f : P.Measure(Stat.Total, Font_StatSmall);
+			const float X = StatX - 0.5f * (W1 + W2);
+			P.Text(Stat.Number, Font_Stat, X, CY + 6.0f, i == 2 ? WithAlpha(Lt, Ai) : White(Ai));
+			P.Text(Stat.Total, Font_StatSmall, X + W1, CY + 6.0f, White(0.55f * Ai));
+			P.Text(Stat.Label, Font_Label, StatX, CY + 32.0f, White(0.5f * Ai), 0.5f);
+			if (i > 0)
+			{
+				const float SplitX = StatX - 0.5f * FinishStatPitch;
+				P.Line(FVector2f(SplitX, CY - 26.0f), FVector2f(SplitX, CY + 34.0f), 1.0f, White(0.0f), White(0.22f * Ai));
+			}
+		}
 	}
-	A = In(1.25f, 0.5f);
-	P.Text(FString::FromInt(FMath::RoundToInt(FinalDeaths * In(1.25f, 0.7f))), Font_Stat, CX + 170.0f, CY + 6.0f, White(A), 0.5f);
-	P.Text(FinalDeaths == 1 ? TEXT("DEATH") : TEXT("DEATHS"), Font_Label, CX + 170.0f, CY + 32.0f, White(0.5f * A), 0.5f);
-	P.Line(FVector2f(CX, CY - 26.0f), FVector2f(CX, CY + 34.0f), 1.0f, White(0.0f), White(0.22f * In(1.2f, 0.5f)));
 
 	// One dot per mote in the level, lighting up one by one.
 	if (FinalTotal > 0)
@@ -1280,7 +2308,7 @@ void SSparkHud::PaintFinish(FPainter& P, const FVector2f& Screen) const
 	// What now.
 	A = In(2.9f, 0.5f) * (0.78f + 0.22f * FMath::Sin(HudTime * 2.4f));
 	{
-		static const TCHAR* const Items[2][2] = { { TEXT("SPACE"), TEXT("NEXT LEVEL") }, { TEXT("R"), TEXT("RUN AGAIN") } };
+		static const TCHAR* const Items[2][2] = { { TEXT("SPACE"), TEXT("NEXT LEVEL") }, { TEXT("F5"), TEXT("RUN AGAIN") } };
 		const float Gap = 56.0f;
 		float Widths[2];
 		for (int32 i = 0; i < 2; ++i)
