@@ -87,7 +87,8 @@ g.put(19, E, "%")
 # --- The shaft: straight up, the surge behind -----------------------------------------------------
 S1 = E + 5                         # ledge 1
 g.fill(22, S1 - 2, 28, S1 - 1)
-g.motes(23, 27, S1 + 1)
+g.put(24, S1, "C")
+g.motes(25, 27, S1 + 1)
 g.put(32, S1 + 1, "v")             # a chain of sentries over the gap
 g.put(36, S1 + 1, "v")
 g.fill(39, S1 - 2, R, S1 - 1)      # ledge 2
@@ -101,6 +102,7 @@ g.fill(18, S2, 27, S2 + 5)         # a face to kick up
 g.col(28, S2 + 1, S2 + 6, "k")
 S3 = S2 + 6                        # on top of the block, heading left
 g.put(22, S3, "m")
+g.put(26, S3, "C")
 g.fill(12, S3, 12, S3 + 12)        # the updraft's guard
 g.fill(15, S3 + 4, 15, S3 + 12)
 g.fill(13, S3 - 4, 14, S3 + 12, "f")

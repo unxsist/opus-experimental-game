@@ -127,7 +127,7 @@ void ASparkLevel::BuildPlay()
 				FEnemy E;
 				E.Kind = Ch == 'm' ? EEnemy::Mite : (Ch == 'v' ? EEnemy::Sentry : (Ch == 'w' ? EEnemy::Hunter : EEnemy::Turret));
 				E.Phase = Random.FRandRange(0.0f, 6.28f);
-				E.Eye = NewGlow(Play::Red, 16.0f);
+				E.Eye = NewGlow(Play::Red, 9.0f);
 				if (E.Kind == EEnemy::Mite)
 				{
 					// It patrols its ledge: as far as there is floor and no wall.
@@ -438,7 +438,7 @@ void ASparkLevel::BuildPlay()
 	{
 		// A sea of molten light, as wide as the level and deep enough to hide everything it has swallowed.
 		const float W = (Width + 80) * Spark::Cell;
-		SurgeMesh = AddMesh(Cube, FTransform(FQuat::Identity, FVector(Width * Spark::Cell * 0.5f, -500.0f, -200000.0f), FVector(W / 100.0f, 22.0f, 30.0f)), NewGlow(Play::Ember, 5.0f), false, false);
+		SurgeMesh = AddMesh(Cube, FTransform(FQuat::Identity, FVector(Width * Spark::Cell * 0.5f, -500.0f, -200000.0f), FVector(W / 100.0f, 22.0f, 30.0f)), NewGlow(FLinearColor(1.0f, 0.26f, 0.05f), 1.5f), false, false);
 		SurgeLight = AddLight(FVector(0, 300.0f, -200000.0f), Play::Ember, 0.0f, 4200.0f);
 	}
 	UE_LOG(LogTemp, Display, TEXT("LogSpark: play: %d enemies, %d saws, %d lasers, %d pads, %d brittle, %d sockets, %d doors, %d lifts, %d cells"),
@@ -753,7 +753,7 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 			if (E.Eye)
 			{
 				E.Eye->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(Play::Red, Spark::Color(Next), FMath::Clamp(Charge * 3.0f, 0.0f, 1.0f)));
-				E.Eye->SetScalarParameterValue(TEXT("Intensity"), 14.0f + 60.0f * Charge);
+				E.Eye->SetScalarParameterValue(TEXT("Intensity"), 8.0f + 50.0f * Charge);
 			}
 			E.Light->SetLightColor(FMath::Lerp(Play::Red, Spark::Color(Next), FMath::Clamp(Charge * 3.0f, 0.0f, 1.0f)));
 			E.Light->SetIntensity(18.0f + 90.0f * Charge);
@@ -770,7 +770,7 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 		{
 			if (E.Eye)
 			{
-				E.Eye->SetScalarParameterValue(TEXT("Intensity"), 16.0f * Pulse);
+				E.Eye->SetScalarParameterValue(TEXT("Intensity"), 9.0f * Pulse);
 			}
 			E.Light->SetWorldLocation(Center + FVector(0, 90.0f, 20.0f));
 			E.Light->SetIntensity(18.0f * Pulse);
@@ -887,7 +887,7 @@ void ASparkLevel::UpdateSurge(ASparkCharacter* Player, float DeltaTime)
 	const float Swell = FMath::Sin(Time * 1.7f) * 8.0f;
 	SurgeMesh->SetWorldLocation(FVector(Width * Spark::Cell * 0.5f, -500.0f, SurgeZ + Swell - 1500.0f));
 	SurgeLight->SetWorldLocation(FVector(P.X, 350.0f, SurgeZ + 160.0f));
-	SurgeLight->SetIntensity(2600.0f + 500.0f * FMath::Sin(Time * 13.0f));
+	SurgeLight->SetIntensity(1000.0f + 200.0f * FMath::Sin(Time * 13.0f));
 	if (ASparkFx* Fx = ASparkFx::Get(this))
 	{
 		// Embers boil off the surface.
