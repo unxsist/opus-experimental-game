@@ -129,7 +129,9 @@ g.put(8, TOP + 4, "w")
 g.put(14, D + 4, "z")              # floor D: a swarm waits where the glide lands
 g.put(23, E + 4, "v")              # floor E: sentries over the lasers, a brute behind the storm turret
 g.put(26, E + 5, "v")
-g.put(38, E, "X")
+g.put(42, E, "<")                  # autopilot: knocked down here? turn back to the pad
+g.put(43, E, "<")
+g.fill(18, E + 3, 20, E + 5, ">")  # and head right again once it has thrown you
 g.put(26, S2 + 4, "z")             # the shaft: more on your back
 g.put(6, TOP + 3, "z")
 
