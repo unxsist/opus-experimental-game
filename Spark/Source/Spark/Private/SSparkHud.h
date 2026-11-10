@@ -16,6 +16,7 @@ namespace SparkHud
 	{
 		Font_Title, Font_Sub, Font_Count, Font_CountTotal, Font_Label, Font_Timer, Font_Notice, Font_Key,
 		Font_Kicker, Font_Hero, Font_Stat, Font_StatSmall, Font_Rating, Font_Goal, Font_Prompt,
+		Font_Tiny, Font_Combo, Font_Moment,
 		Font_Num
 	};
 
@@ -71,6 +72,8 @@ struct FSparkHudFrame
 	bool bBoss = false;
 	float BossHealth = 0.0f;                           // 0..1
 	int32 BossPhase = 1;
+	int32 Kills = 0;                                   // enemies destroyed this run (end card)
+	int32 BestCombo = 0;                               // the longest combo this run (end card)
 	FVector2f PlayerScreen = FVector2f(0.5f, 0.56f);   // the robot on screen, as a fraction of the viewport
 };
 
@@ -78,12 +81,19 @@ struct FSparkHudFrame
  * The HUD, painted directly: thin lines and light, as if projected by the robot itself.
  *   - title:        "SPARK" with a hairline and a subtitle, leaving as the player first moves
  *   - top left:     motes collected / total, a hairline gauge; collected motes fly in as sparks
- *   - top right:    run time
- *   - bottom:       the dash ring (empties, refills with a flash) between the two light pips
- *   - above that:   the controls, each fading once the player has used it (first run only)
+ *   - top right:    run time and score; under them the combo, hotter and less steady as it climbs
+ *   - top center:   the boss bar (with a damage ghost and phase marks); the arena's wave and enemies left
+ *   - bottom:       one instrument: the dash ring (empties, refills with a flash) between the two light
+ *                   pips, the grapple as an arc over it and overdrive as an arc under it; health cells
+ *                   to its left, energy charges to its right; weapons far left, skills far right
+ *   - at the robot: the chain counter, the weapon's name on a switch, the aim line (mouse) or the
+ *                   reticle (stick), the lance's charge arc around the aim point
+ *   - lower left:   the controls, six rows at a time, each leaving once the player has used it (first run only)
  *   - notices:      "CHECKPOINT" and the like, small, below the top edge
- *   - death:        a short flicker of the light's color around the screen edge
- *   - finish:       the end card: time, motes, deaths, three goals and a rating
+ *   - moments:      "LOCKDOWN", "CLEAR", a weapon found, the boss: big, short, across the screen
+ *   - edges:        a flicker of the light's color on death, a hard red pulse on a hit, a slow red
+ *                   pulse on the last cell of health, a cool tint during overdrive
+ *   - finish:       the end card: time, motes, kills, score, best combo, deaths, three goals and a rating
  *
  * Layout is in Slate units on a 1920x1080 reference; the game viewport applies the engine's DPI
  * curve (1.0 at 1080p, 1.333 at 1440p, 2.0 at 2160p). Everything is anchored to the edges or the
@@ -110,12 +120,20 @@ public:
 private:
 	void Advance(float DeltaTime);
 	void ShowNotice(const TCHAR* Text);
+	void ShowMoment(int32 Kind, const FString& Text, const FString& Sub, int32 Weapon = 0);
 	float DeathAmount() const;
+	float HurtAmount() const;
 
-	void PaintDeath(SparkHud::FPainter& P, const FVector2f& Screen) const;
+	void PaintEdges(SparkHud::FPainter& P, const FVector2f& Screen) const;
 	void PaintLive(SparkHud::FPainter& P, const FVector2f& Screen) const;
+	void PaintScore(SparkHud::FPainter& P, const FVector2f& Screen, float Alpha) const;
+	void PaintArena(SparkHud::FPainter& P, const FVector2f& Screen, float Alpha) const;
+	void PaintBoss(SparkHud::FPainter& P, const FVector2f& Screen, float Alpha) const;
+	void PaintCluster(SparkHud::FPainter& P, const FVector2f& Screen, float Alpha) const;
+	void PaintAim(SparkHud::FPainter& P, const FVector2f& Screen, float Alpha) const;
 	void PaintHints(SparkHud::FPainter& P, const FVector2f& Screen, float Alpha) const;
 	void PaintNotice(SparkHud::FPainter& P, const FVector2f& Screen) const;
+	void PaintMoment(SparkHud::FPainter& P, const FVector2f& Screen) const;
 	void PaintTitle(SparkHud::FPainter& P, const FVector2f& Screen) const;
 	void PaintFinish(SparkHud::FPainter& P, const FVector2f& Screen) const;
 
@@ -130,12 +148,74 @@ private:
 	bool bMoved = false;
 	bool bFirstRun = true;
 
-	// Controls hint: move, jump, dash, light.
+	// Controls: a list of rows (see EHint in the .cpp), a few at a time.
+	static constexpr int32 NumHints = 16;
 	bool bHints = true;
-	bool bUsed[4] = { false, false, false, false };
-	float UsedTime[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-	float HintAlpha[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-	float HintTime = 0.0f;                // seconds the hints have been up
+	bool bUsed[NumHints] = {};
+	bool bHintDone[NumHints] = {};        // shown and gone
+	float UsedTime[NumHints] = {};        // how long the row had been up when its move was used (seconds)
+	float HintShown[NumHints] = {};       // seconds each row has been up
+	float HintAlpha[NumHints] = {};
+	float HintSlot[NumHints] = {};        // the row's place in the list, eased as rows above it leave
+
+	// Health: cells of light.
+	static constexpr int32 MaxCells = 8;
+	int32 ShownHealth = -1;               // -1 until the first frame
+	float CellLost[MaxCells] = { 100.0f, 100.0f, 100.0f, 100.0f, 100.0f, 100.0f, 100.0f, 100.0f };   // seconds since each went dark
+	float CellGain[MaxCells] = {};        // flash when one comes back
+	float SinceHurt = 100.0f;             // seconds
+
+	// Energy and skills
+	static constexpr int32 MaxCharges = 4;
+	int32 ShownCharges = -1;
+	float EnergyFlash[MaxCharges] = {};
+	float SkillFlash[3] = {};
+	float OverdriveIn = 0.0f;
+
+	// Weapon, aim and grapple
+	int32 ShownWeapon = -1;
+	float WeaponFlash = 0.0f;
+	float WeaponNameTime = 100.0f;        // seconds since the last switch (the name shows at the robot)
+	bool bLanceFull = false;
+	float LanceSnap = 0.0f;
+	bool bGrappleReady = true;
+	float GrappleFlash = 0.0f;
+	float AimReticle = 0.0f;
+	float AimLine = 0.0f;
+
+	// Combo and score
+	int32 ComboShown = 0;
+	float ComboShow = 0.0f;               // seconds the counter lingers
+	float ComboPulse = 0.0f;
+	float ShownScore = 0.0f;              // counts up to the real score
+	int32 LastScore = 0;
+	float ScorePulse = 0.0f;
+	int32 KillsSeen = 0;
+	int32 BestComboSeen = 0;
+
+	// Arena
+	float ArenaIn = 0.0f;
+	float WaveFlash = 0.0f;
+	int32 ShownWave = 0;
+	int32 ShownWaves = 0;
+	int32 ShownEnemies = 0;
+
+	// Boss
+	float BossIn = 0.0f;
+	float BossHealthShown = 1.0f;
+	float BossGhost = 1.0f;               // trails the real health
+	float BossGhostHold = 0.0f;           // seconds the ghost waits after a hit
+	float BossHit = 0.0f;
+	int32 BossPhaseShown = 1;
+	bool bBossDown = false;
+	float SinceBossDown = 0.0f;           // seconds
+
+	// Moments: one big word across the screen (see EMoment in the .cpp).
+	int32 MomentKind = 0;
+	FString MomentText;
+	FString MomentSub;
+	int32 MomentWeapon = 0;
+	float MomentTime = 100.0f;            // seconds
 
 	// Dash and light
 	bool bHadDash = true;
@@ -176,6 +256,9 @@ private:
 	int32 FinalMotes = 0;
 	int32 FinalTotal = 0;
 	int32 FinalDeaths = 0;
+	int32 FinalKills = 0;
+	int32 FinalBestCombo = 0;
+	int32 FinalScore = 0;
 	float ParSeconds = 90.0f;
 
 	// Fonts and per-character cache (text is laid out glyph by glyph, with our own tracking).

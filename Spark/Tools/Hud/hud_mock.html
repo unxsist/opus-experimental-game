@@ -36,6 +36,11 @@ function scene() {
   blob(W * 0.2, H * 0.3, 260, [255, 190, 120], 0.35); blob(W * 0.82, H * 0.24, 300, [255, 190, 120], 0.3);
   g.fillStyle = '#0c1118'; g.fillRect(0, H * 0.64 * Scale, PW, PH); g.fillStyle = '#111823'; g.fillRect(0, H * 0.64 * Scale, PW, 6 * Scale);
   for (let i = 0; i < 9; i++) { g.fillStyle = '#080b10'; g.fillRect((i * 240 + 60) * Scale, 0, 34 * Scale, H * 0.64 * Scale); }
+  if (q.get('chaos') === '1') {   // a screen full of bolts and explosions, to test legibility
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 9; i++) { const x = rnd() * W, y = rnd() * H * 0.9, r = 60 + rnd() * 170; blob(x, y, r, [255, 150 + rnd() * 80, 60], 0.75); blob(x, y, r * 0.3, [255, 255, 240], 0.95); }
+    for (let i = 0; i < 130; i++) { const x = rnd() * W, y = rnd() * H, an = rnd() * 7, c = rnd() < 0.5 ? Cyan : Amber; g.strokeStyle = css(mix(c, WhiteC, 0.4), 0.95); g.lineWidth = 3 * Scale; g.beginPath(); g.moveTo(x * Scale, y * Scale); g.lineTo((x + Math.cos(an) * 26) * Scale, (y + Math.sin(an) * 26) * Scale); g.stroke(); blob(x, y, 26, c, 0.6); }
+  }
   if (q.get('bright') === '1') { g.fillStyle = 'rgba(255,230,190,0.85)'; g.fillRect(0, 0, PW, PH * 0.3); }
 }
 
@@ -72,6 +77,8 @@ const P = {
     g.beginPath(); g.moveTo(-R * 0.7, 0); g.lineTo(0, w); g.lineTo(R * 0.7, 0); g.lineTo(0, -w); g.closePath(); g.fill(); g.restore(); },
   rect(x, y, w, h, col, a) { g.fillStyle = css(col, a); g.fillRect(x * Scale, y * Scale, w * Scale, h * Scale); },
   cap(x, y, w, h, radius, col, aFill, aLine) { g.beginPath(); g.roundRect(x * Scale, y * Scale, w * Scale, h * Scale, radius * Scale); g.fillStyle = css([8, 12, 18], aFill); g.fill(); g.strokeStyle = css(col, aLine); g.lineWidth = 1 * Scale; g.stroke(); },
+  poly(pts, col, a) { if (a <= 0.002) return; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0] * Scale, p[1] * Scale) : g.moveTo(p[0] * Scale, p[1] * Scale)); g.closePath(); g.fillStyle = css(col, a); g.fill(); },
+  box(x, y, w, h, radius, fillCol, fillA, lineCol = WhiteC, lineA = 0, lineW = 1) { g.beginPath(); g.roundRect(x * Scale, y * Scale, w * Scale, h * Scale, radius * Scale); if (fillA > 0.002) { g.fillStyle = css(fillCol, fillA); g.fill(); } if (lineA > 0.002) { g.strokeStyle = css(lineCol, lineA); g.lineWidth = lineW * Scale; g.stroke(); } },
   vignette(col, a, inner) { const rg = g.createRadialGradient(PW / 2, PH / 2, Math.hypot(PW, PH) / 2 * inner, PW / 2, PH / 2, Math.hypot(PW, PH) / 2); rg.addColorStop(0, css(col, 0)); rg.addColorStop(0.55, css(col, a * 0.3)); rg.addColorStop(1, css(col, a)); g.fillStyle = rg; g.fillRect(0, 0, PW, PH); },
 };
 
@@ -93,27 +100,316 @@ const F = {
   Rating: { face: 'Light', size: 24, track: 560 },
   Goal: { face: 'Bold', size: 8, track: 380 },
   Prompt: { face: 'Bold', size: 9, track: 420 },
+  Tiny: { face: 'Bold', size: 7.5, track: 240 },
+  Combo: { face: 'Light', size: 44, track: 0 },
+  Moment: { face: 'Light', size: 50, track: 380 },
 };
 const capH = size => size * 96 / 72 * 0.711;
 
-// ---- state ----
+// ---- state (mirrors the widget's members and the frame) ----
+const Red = [0xff, 0x3b, 0x30], Hot = [0xff, 0x8f, 0x3c], Ice = [0x9f, 0xe8, 0xff], Violet = [0xc0, 0x8c, 0xff];
+const eo = t => 1 - Math.pow(1 - t, 3), smooth = t => t * t * (3 - 2 * t);
 const S = {
   light: amber ? Amber : Cyan, polarity: amber ? 1 : 0,
   motes: 7, moteTotal: 24, time: 83.4, deaths: 3,
   hudAlpha: 1, hudTime: 4.2,
   titleIn: 1, titleOut: 0,
-  hint: [1, 1, 1, 1],
   dash: 1, dashFlash: 0, dashRipple: 1, switchBloom: 0,
   motePulse: 0, fly: null,
   notice: null, noticeT: 0,
   death: 0,
   finish: 0,
   playerX: W * 0.5, playerY: H * 0.56,
+  // combat
+  health: 5, maxHealth: 5, sinceHurt: 100, cellLost: [100, 100, 100, 100, 100], cellGain: [0, 0, 0, 0, 0],
+  energy: 0, maxEnergy: 3, energyFlash: [0, 0, 0], skillFlash: [0, 0, 0], overdrive: 0, overdriveIn: 0,
+  weapon: 0, owned: 1, weaponFlash: 0, weaponName: 100, lance: 0, lanceSnap: 0,
+  grapple: 0, grappleFlash: 0,
+  pad: false, aimRet: 0, aimLine: 0, aimX: 0.66, aimY: 0.4,
+  comboShown: 0, comboShow: 0, comboPulse: 0, comboLeft: 0, score: 0, scorePulse: 0,
+  arenaIn: 0, wave: 1, waves: 3, left: 0, waveFlash: 0,
+  bossIn: 0, bossOut: 0, bossHealth: 1, bossGhost: 1, bossPhase: 1, bossHit: 0, bossDown: -1,
+  moment: null,
+  hints: null,    // [{row, alpha, slot}]
+  kills: 0, bestCombo: 0,
 };
+
+// ---- glyphs, drawn from lines ----
+function weaponGlyph(i, x, y, s, col, a) {
+  const th = s > 1.5 ? 2 : 1.5;
+  if (i === 0) {          // pulse: one bolt
+    P.line(x - 9 * s, y, x + 2 * s, y, th, col, 0.25 * a, a); P.disc(x + 6 * s, y, 2.5 * s, col, a);
+  } else if (i === 1) {   // scatter: a fan of three
+    for (let d = -1; d <= 1; d++) { const ex = x + (8 - Math.abs(d)) * s, ey = y + d * 6.5 * s; P.line(x - 9 * s, y, ex, ey, th, col, 0.25 * a, a); P.disc(ex, ey, 1.5 * s, col, a); }
+  } else {                // lance: a long needle with a guard
+    P.line(x - 11 * s, y, x + 6 * s, y, th, col, 0.25 * a, a); P.diamond(x + 8 * s, y, 3.2 * s, col, a, true);
+    P.line(x - 4 * s, y - 4 * s, x - 4 * s, y + 4 * s, th, col, a, a);
+  }
+}
+function skillGlyph(i, x, y, col, a) {
+  if (i === 0) {          // nova: a shockwave
+    P.disc(x, y, 2.4, col, a); P.ring(x, y, 6.5, 1.5, col, a); P.ring(x, y, 11, 1, col, 0.55 * a);
+  } else if (i === 1) {   // overdrive: a clock
+    P.ring(x, y, 10, 1.5, col, a); P.line(x, y, x, y - 6, 1.5, col, a, a); P.line(x, y, x + 4.5, y + 2.5, 1.5, col, a, a); P.disc(x, y, 1.4, col, a);
+  } else {                // swarm: three darts
+    P.spark(x, y - 6, 5.5, col, a); P.spark(x - 7, y + 5, 5.5, col, a); P.spark(x + 7, y + 5, 5.5, col, a);
+  }
+}
+const keyW = (label, round) => round ? 24 : Math.max(26, P.measure(label, F.Key) + 18);
+function key(label, x, cy, round, a) { const w = keyW(label, round); P.cap(x, cy - 12, w, 24, round ? 12 : 5, WhiteC, a * 0.4, a * 0.5); P.text(label, F.Key, x + w / 2, cy + capH(F.Key.size) / 2, WhiteC, a * 0.92, 0.5); }
+// A small key badge, centered on x.
+function badge(label, x, cy, round, a) { const w = Math.max(16, P.measure(label, F.Tiny) + 9); P.box(x - w / 2, cy - 8, w, 16, round ? 8 : 4, [8, 12, 18], 0.55 * a, WhiteC, 0.42 * a, 1); P.text(label, F.Tiny, x, cy + capH(F.Tiny.size) / 2, WhiteC, 0.9 * a, 0.5); }
+// A slanted cell: four corners, leaning by slant.
+const cell = (x, y, hw, hh, sl, x0 = -hw, x1 = hw) => [[x + x0 + sl, y - hh], [x + x1 + sl, y - hh], [x + x1 - sl, y + hh], [x + x0 - sl, y + hh]];
+function outline(pts, th, col, a) { for (let i = 0; i < pts.length; i++) { const p = pts[i], n = pts[(i + 1) % pts.length]; P.line(p[0], p[1], n[0], n[1], th, col, a, a); } }
+
+const lowPulse = () => 0.5 + 0.5 * Math.sin(S.hudTime * 5.2);
+function hurtAmount() { const t = S.sinceHurt; if (t > 0.7) return 0; return Math.exp(-6.5 * t) * (t > 0.06 && t < 0.1 ? 0.45 : 1); }
+
+function paintEdges() {
+  // death (the light's own color), a hit (hard red), the last cell (slow red), overdrive (cool)
+  if (S.death > 0.002) { P.vignette(S.light, 0.55 * S.death, 0.35); P.rect(0, 0, W, H, S.light, 0.07 * S.death); }
+  if (S.overdriveIn > 0.002) P.vignette(Ice, 0.2 * S.overdriveIn, 0.5);
+  if (S.health === 1 && S.death <= 0) P.vignette(Red, (0.1 + 0.16 * lowPulse()) * S.hudAlpha, 0.5);
+  const hurt = hurtAmount(); if (hurt > 0.002) { P.vignette(Red, 0.62 * hurt, 0.3); P.rect(0, 0, W, H, Red, 0.07 * hurt); }
+}
+
+function paintCluster(A) {
+  const L = S.light, Lt = mix(L, WhiteC, 0.45), cx = W / 2, cy = H - 62, d = S.dash;
+  P.glowE(cx, cy + 6, 660, 92, [0, 0, 0], 0.62 * A);
+  // --- dash ring between the two light pips ---
+  P.glow(cx, cy, 30 + 14 * S.dashFlash, L, A * Math.min(0.42 * d + 0.6 * S.dashFlash, 1));
+  P.ring(cx, cy, 13, 1.5, WhiteC, A * 0.22);
+  P.ring(cx, cy, 13, 1.5, Lt, A * 0.95, 0, d);
+  P.disc(cx, cy, 4.5 * d + 3 * S.dashFlash, WhiteC, A * d);
+  if (S.dashRipple < 1) P.ring(cx, cy, 13 + 24 * S.dashRipple, 1.2, Lt, A * 0.7 * (1 - S.dashRipple));
+  for (const side of [-1, 1]) {
+    const pc = side < 0 ? Cyan : Amber, on = (side < 0) === (S.polarity === 0);
+    const px = cx + side * 52;
+    P.line(cx + side * 21, cy, px - side * 10, cy, 1, WhiteC, A * 0.26, A * 0.06);
+    if (on) { P.glow(px, cy, 20 + 26 * S.switchBloom, pc, A * (0.6 + 0.4 * S.switchBloom)); P.diamond(px, cy, 5.5, mix(pc, WhiteC, 0.55), A, true); }
+    else P.diamond(px, cy, 4.5, pc, A * 0.5, false);
+  }
+  // --- the grapple: an arc over the ring that closes as it recharges ---
+  { const ready = 1 - S.grapple, full = ready >= 0.999;
+    P.ring(cx, cy, 21, 1.5, WhiteC, 0.2 * A, -GrappleArc, GrappleArc);
+    P.ring(cx, cy, 21, 1.5, full ? Lt : WhiteC, (full ? 0.95 : 0.5) * A, -GrappleArc, -GrappleArc + 2 * GrappleArc * ready);
+    if (full) { P.disc(cx, cy - 21, 1.8, WhiteC, A); }
+    if (S.grappleFlash > 0) P.glow(cx, cy - 21, 18, L, 0.9 * A * S.grappleFlash); }
+  // --- overdrive: an arc under the ring that drains ---
+  if (S.overdrive > 0) { P.glow(cx, cy + 21, 20, Ice, 0.6 * A); P.ring(cx, cy, 21, 2, Ice, A, 0.5 - 0.16 * S.overdrive, 0.5 + 0.16 * S.overdrive); }
+
+  // --- health: cells of light, left of the ring; the last one is the one nearest the ring ---
+  const low = S.health === 1, lp = lowPulse();
+  for (let k = 0; k < S.maxHealth; k++) {
+    const x = cx - HealthStart - k * HealthPitch, pts = cell(x, cy, 9.5, 7.5, -3.5);
+    if (k < S.health) {
+      const gain = S.cellGain[k];
+      const col = low ? mix(Red, WhiteC, 0.2 + 0.4 * lp) : mix(L, WhiteC, 0.82);
+      P.glow(x, cy, 17 + (low ? 10 * lp : 0) + 14 * gain, low ? Red : L, A * Math.min(1, (low ? 0.6 + 0.4 * lp : 0.5) + 0.5 * gain));
+      P.poly(pts, col, A * 0.97);
+      if (gain > 0) P.ring(x, cy, 9 + 16 * eo(1 - gain), 1.2, WhiteC, 0.8 * A * gain);
+    } else {
+      outline(pts, 1, WhiteC, 0.26 * A);
+      const t = S.cellLost[k];
+      if (t < CellShatter) {   // the cell flickers out and throws its shards
+        const flick = t < 0.05 ? 1 : t < 0.09 ? 0.2 : t < 0.15 ? 0.85 : 0.7 * Math.exp(-12 * (t - 0.15)), u = t / CellShatter;
+        P.glow(x, cy, 26, Red, 0.9 * A * flick);
+        P.poly(pts, mix(WhiteC, Red, clamp01(u * 3)), A * flick);
+        for (let j = 0; j < 5; j++) { const an = -2.6 + j * 0.62 + k, dd = 9 + 38 * eo(u), c = Math.cos(an), sn = Math.sin(an);
+          P.line(x + c * dd, cy + sn * dd, x + c * (dd + 7 * (1 - u)), cy + sn * (dd + 7 * (1 - u)), 1.5, mix(Red, WhiteC, 0.5), A * (1 - u), A * (1 - u)); }
+      }
+    }
+  }
+  P.text('HEALTH', F.Label, cx - HealthStart - (S.maxHealth - 1) * HealthPitch / 2, cy + LabelDrop, low ? mix(Red, WhiteC, 0.45) : WhiteC, (low ? 0.6 + 0.4 * lp : 0.46) * A, 0.5);
+
+  // --- energy: three charges, right of the ring ---
+  for (let k = 0; k < S.maxEnergy; k++) {
+    const x = cx + EnergyStart + k * EnergyPitch, f = clamp01(S.energy - k), full = f >= 0.999, fl = S.energyFlash[k];
+    if (full) P.glow(x, cy, 24 + 22 * fl, Violet, A * (0.55 + 0.45 * fl));
+    if (f > 0) P.poly(cell(x, cy, 18, 5.5, 2.5, -18, -18 + 36 * f), full ? mix(Violet, WhiteC, 0.5 + 0.5 * fl) : Violet, A * (full ? 0.97 : 0.55));
+    outline(cell(x, cy, 18, 5.5, 2.5), 1, full ? mix(Violet, WhiteC, 0.6) : WhiteC, (full ? 0.9 : 0.28) * A);
+    if (!full && f > 0) P.line(x - 18 + 36 * f, cy - 5.5, x - 18 + 36 * f, cy + 5.5, 1.5, WhiteC, 0.9 * A, 0.9 * A);
+    if (fl > 0) { P.fadeLine(x, cy, 26 + 44 * eo(1 - fl), 1.5, WhiteC, A * fl); P.ring(x, cy, 12 + 26 * eo(1 - fl), 1.2, mix(Violet, WhiteC, 0.5), 0.8 * A * fl); }
+  }
+  P.text('ENERGY', F.Label, cx + EnergyStart + (S.maxEnergy - 1) * EnergyPitch / 2, cy + LabelDrop, WhiteC, 0.46 * A, 0.5);
+
+  // --- hairlines between the groups ---
+  for (const side of [-1, 1]) { const x = cx + side * GroupGap; P.line(x, cy - 16, x, cy, 1, WhiteC, 0, 0.2 * A); P.line(x, cy, x, cy + 16, 1, WhiteC, 0.2 * A, 0); }
+
+  // --- skills, right: lit when there is a charge to spend ---
+  const can = S.energy >= 1;
+  for (let i = 0; i < 3; i++) {
+    const x = cx + SlotStart + i * SlotPitch, y = cy - 3, fl = S.skillFlash[i];
+    const col = can ? mix(Violet, WhiteC, 0.65 + 0.35 * fl) : WhiteC, a = (can ? 1 : 0.3) * A;
+    if (can || fl > 0) P.glow(x, y, 24 + 20 * fl, Violet, A * Math.min(1, (can ? 0.42 : 0) + 0.6 * fl));
+    skillGlyph(i, x, y, col, a);
+    if (fl > 0) P.ring(x, y, 14 + 24 * eo(1 - fl), 1.2, WhiteC, 0.8 * A * fl);
+    if (i === 1 && S.overdrive > 0) { P.glow(x, y, 34, Ice, 0.5 * A); P.ring(x, y, 16, 2, Ice, A, 0, S.overdrive); }
+    badge(S.pad ? ['X', 'B', 'R3'][i] : ['F', 'R', 'C'][i], x + 19, y - 12, S.pad, (can ? 1 : 0.55) * A);
+    P.text(['NOVA', 'OVERDRIVE', 'SWARM'][i], F.Tiny, x, cy + LabelDrop, WhiteC, (can ? 0.82 : 0.36) * A, 0.5);
+  }
+
+  // --- weapons, left: the ones found, the one in hand lit ---
+  for (let i = 0; i < 3; i++) {
+    const x = cx - SlotStart - (2 - i) * SlotPitch, y = cy - 3, cur = i === S.weapon, fl = cur ? S.weaponFlash : 0;
+    if (!(S.owned >> i & 1)) { P.ring(x, y, 2.5, 1, WhiteC, 0.22 * A); continue; }   // not found yet
+    if (cur) { P.glow(x, y, 26 + 20 * fl, L, A * (0.5 + 0.5 * fl)); P.fadeLine(x, cy + 13, 20 + 14 * fl, 1.5, Lt, 0.95 * A); }
+    weaponGlyph(i, x, y, 1, cur ? mix(L, WhiteC, 0.8) : WhiteC, (cur ? 1 : 0.42) * A);
+    if (fl > 0) P.ring(x, y, 14 + 24 * eo(1 - fl), 1.2, WhiteC, 0.8 * A * fl);
+    if (!S.pad) badge(String(i + 1), x + 19, y - 12, false, (cur ? 1 : 0.55) * A);
+    P.text(WeaponNames[i], F.Tiny, x, cy + LabelDrop, WhiteC, (cur ? 0.9 : 0.36) * A, 0.5);
+  }
+}
+const GrappleArc = 0.085, HealthStart = 88, HealthPitch = 27, EnergyStart = 99, EnergyPitch = 43, LabelDrop = 31, GroupGap = 236, SlotStart = 284, SlotPitch = 88, CellShatter = 0.5;
+const WeaponNames = ['PULSE', 'SCATTER', 'LANCE'];
+
+function paintAim(A) {
+  const L = S.light, Lt = mix(L, WhiteC, 0.45), ax = S.aimX * W, ay = S.aimY * H, px = S.playerX, py = S.playerY;
+  if (S.weaponName < 0.9) {  // the weapon's name at the robot, for a moment after a switch
+    const t = S.weaponName, an = A * eo(clamp01(t / 0.12)) * (1 - clamp01((t - 0.55) / 0.35)), y = py - 58 - 6 * eo(clamp01(t / 0.3));
+    P.glowE(px, y - 4, 70, 26, [0, 0, 0], 0.5 * an); P.text(WeaponNames[S.weapon], F.Label, px, y, mix(L, WhiteC, 0.7), an, 0.5, 4 * (1 - clamp01(t / 0.2))); }
+  if (S.aimLine > 0.002) {   // mouse: a faint line a short way toward the crosshair
+    const dx = ax - px, dy = ay - py, len = Math.hypot(dx, dy);
+    if (len > 70) { const ux = dx / len, uy = dy / len, a1 = Math.min(48 + 86, len - 18);
+      P.line(px + ux * 48, py + uy * 48, px + ux * a1, py + uy * a1, 1.5, Lt, 0.6 * S.aimLine * A, 0);
+      P.disc(px + ux * 48, py + uy * 48, 1.6, WhiteC, 0.8 * S.aimLine * A); }
+  }
+  if (S.aimRet > 0.002) {    // stick: the reticle
+    const a = S.aimRet * A;
+    P.ring(ax, ay, 11, 4, [0, 0, 0], 0.4 * a); P.glow(ax, ay, 22, L, 0.35 * a);
+    P.ring(ax, ay, 11, 1.5, mix(L, WhiteC, 0.7), a);
+    for (let j = 0; j < 4; j++) { const c = Math.cos(j * Math.PI / 2), sn = Math.sin(j * Math.PI / 2); P.line(ax + c * 15, ay + sn * 15, ax + c * 21, ay + sn * 21, 1.5, WhiteC, a, a); }
+    P.disc(ax, ay, 1.6, WhiteC, a);
+  }
+  if (S.lance > 0.002 || S.lanceSnap > 0.002) {   // the lance charging: an arc closing around the aim point
+    const full = S.lance >= 0.999, r = 27;
+    P.ring(ax, ay, r, 3.5, [0, 0, 0], 0.35 * A); P.ring(ax, ay, r, 1, WhiteC, 0.25 * A);
+    P.ring(ax, ay, r, 2.5, mix(L, WhiteC, 0.4 + 0.6 * S.lance), A, 0, S.lance);
+    if (full) P.glow(ax, ay, 50, L, 0.45 * A);
+    if (S.lanceSnap > 0) { const sn = S.lanceSnap; P.glow(ax, ay, 80, L, 0.7 * A * sn); P.ring(ax, ay, r + 30 * eo(1 - sn), 1.5, WhiteC, A * sn);
+      for (let j = 0; j < 4; j++) { const an = Math.PI / 4 + j * Math.PI / 2, c = Math.cos(an), s2 = Math.sin(an); P.line(ax + c * (r + 4 + 18 * sn), ay + s2 * (r + 4 + 18 * sn), ax + c * (r + 12 + 18 * sn), ay + s2 * (r + 12 + 18 * sn), 2, WhiteC, A, A); } }
+    else if (full) for (let j = 0; j < 4; j++) { const an = Math.PI / 4 + j * Math.PI / 2, c = Math.cos(an), s2 = Math.sin(an); P.line(ax + c * (r + 4), ay + s2 * (r + 4), ax + c * (r + 12), ay + s2 * (r + 12), 2, WhiteC, A, A); }
+  }
+}
+
+const fmtScore = n => String(Math.round(n)).padStart(6, '0');
+function paintScore(A) {
+  // --- score, beside the time ---
+  { const x = W - 56 - 168 - 40, y = 52, pu = S.scorePulse;
+    P.glowE(x - 60, y + 30, 170, 90, [0, 0, 0], 0.45 * A);
+    P.text(fmtScore(S.score), F.Timer, x, y + 30 - 2 * pu, mix(WhiteC, Hot, 0.5 * pu), A * (0.86 + 0.14 * pu), 1);
+    P.line(x - 132, y + 48, x, y + 48, 1, WhiteC, A * 0.05, A * 0.2);
+    P.text('SCORE', F.Label, x, y + 67, WhiteC, A * 0.46, 1); }
+  // --- combo, under the time: hotter and less steady as it climbs ---
+  if (S.comboShow > 0 && S.comboShown >= 2) {
+    const heat = clamp01((S.comboShown - 2) / 18), pu = S.comboPulse, ac = A * clamp01(S.comboShow / 0.4);
+    let col = heat < 0.5 ? mix(WhiteC, Hot, heat * 2) : mix(Hot, Red, (heat - 0.5) * 1.6); col = mix(col, WhiteC, 0.7 * pu);
+    const shake = (0.3 + 2.4 * heat) * (0.35 + pu), sx = Math.sin(S.hudTime * 61) * shake, sy = Math.sin(S.hudTime * 47 + 1.3) * shake;
+    const x = W - 56, y = 52 + 150;
+    P.glowE(x - 70, y - 12, 210, 96, [0, 0, 0], 0.5 * ac);
+    P.glow(x - 46, y - 20, 64 + 50 * heat + 40 * pu, heat < 0.5 ? Hot : Red, ac * (0.12 + 0.3 * heat + 0.4 * pu));
+    const w = P.text(String(S.comboShown), F.Combo, x + sx, y + sy - 5 * pu, col, ac, 1);
+    P.text('x', F.Count, x + sx - w - 5, y + sy - 5 * pu, col, 0.8 * ac, 1);
+    P.line(x - 168, y + 18, x, y + 18, 1, WhiteC, 0.05 * ac, 0.2 * ac);
+    P.line(x - 168 * S.comboLeft, y + 18, x, y + 18, 2, col, 0.5 * ac, ac);
+    P.disc(x - 168 * S.comboLeft, y + 18, 1.6, WhiteC, ac);
+    P.text('COMBO', F.Label, x, y + 37, WhiteC, 0.5 * ac, 1);
+  }
+}
+
+function paintArena(A) {
+  if (S.arenaIn <= 0.002) return;
+  const a = A * S.arenaIn, cx = W / 2, y0 = 52 + (S.bossIn > 0 ? 70 : 0), fl = S.waveFlash;
+  P.glowE(cx, y0 + 30, 250, 84, [0, 0, 0], 0.5 * a);
+  if (fl > 0) P.glowE(cx, y0 + 24, 220, 40, Red, 0.5 * fl * a);
+  P.text(`WAVE ${S.wave} / ${S.waves}`, F.Notice, cx, y0 + 16, mix(WhiteC, Red, 0), a, 0.5, 10 * fl);
+  P.fadeLine(cx, y0 + 30, 110 + 90 * fl, 1, mix(Red, WhiteC, 0.25 + 0.75 * fl), 0.95 * a);
+  const n = Math.min(S.left, 20);
+  for (let i = 0; i < n; i++) { const x = cx + (i - (n - 1) / 2) * 14; P.glow(x, y0 + 47, 8, Red, 0.5 * a); P.diamond(x, y0 + 47, 3.5, mix(Red, WhiteC, 0.5), a, true); }
+  P.text(S.left > 0 ? `${S.left} LEFT` : 'INCOMING', F.Label, cx, y0 + 71, WhiteC, 0.55 * a, 0.5);
+}
+
+function paintBoss(A) {
+  if (S.bossIn <= 0.002) return;
+  const down = S.bossDown, gone = down < 0 ? 0 : clamp01((down - 0.9) / 0.6), a = A * clamp01(S.bossIn * 3) * (1 - gone);
+  if (a <= 0.002) return;
+  const cx = W / 2 + Math.sin(S.hudTime * 71) * 5 * S.bossHit, y = 52 + 28, half = 330 * eo(S.bossIn), x0 = cx - half, x1 = cx + half;
+  const xf = x0 + 2 * half * S.bossHealth, xg = x0 + 2 * half * Math.max(S.bossGhost, S.bossHealth);
+  P.glowE(cx, y - 8, 500, 74, [0, 0, 0], 0.55 * a);
+  P.text('THE WARDEN', F.Notice, cx, y - 16, WhiteC, a, 0.5, 14 * (1 - eo(S.bossIn)));
+  P.text(`PHASE ${S.bossPhase}`, F.Label, x0, y - 16, mix(Red, WhiteC, 0.5 + 0.5 * S.bossHit), (0.6 + 0.4 * S.bossHit) * a * clamp01(S.bossIn * 2 - 1));
+  for (let i = 0; i < 3; i++) { const x = x1 - 5 - (2 - i) * 15, on = i < S.bossPhase, now = i === S.bossPhase - 1;
+    if (now) P.glow(x, y - 20, 12 + 14 * S.bossHit, Red, a); P.diamond(x, y - 20, now ? 4.5 : 3.5, on ? mix(Red, WhiteC, now ? 0.6 : 0.2) : WhiteC, (on ? 1 : 0.35) * a, on); }
+  P.line(x0, y, x1, y, BossBar, WhiteC, 0.14 * a, 0.14 * a);
+  P.line(xf, y, xg, y, BossBar, WhiteC, 0.8 * a, 0.8 * a);                                   // the damage ghost
+  P.line(x0, y, xf, y, BossBar, Red, 0.9 * a, a, mix(Red, WhiteC, 0.3));
+  if (S.bossHit > 0) { P.line(x0, y, xf, y, BossBar, WhiteC, 0.9 * S.bossHit * a, 0.9 * S.bossHit * a); P.glowE(cx, y, half + 60, 40, Red, 0.6 * S.bossHit * a); }
+  if (S.bossHealth > 0) { P.glow(xf, y, 16, Red, 0.9 * a); P.line(xf, y - 7, xf, y + 7, 1.5, WhiteC, a, a); }
+  P.line(x0 - 5, y - 7, x0 - 5, y + 7, 1, WhiteC, 0.55 * a, 0.55 * a); P.line(x1 + 5, y - 7, x1 + 5, y + 7, 1, WhiteC, 0.55 * a, 0.55 * a);
+  for (let i = 1; i < 3; i++) { const x = x0 + 2 * half * i / 3; P.line(x, y - 4, x, y + 4, 2, [3, 5, 9], a, a); P.diamond(x, y + 10, 2.5, WhiteC, 0.7 * a, true); }   // phase marks
+  if (down >= 0 && down < 1.5) {   // the finale: the bar bursts into light
+    const u = clamp01(down / 1.5), f = Math.exp(-4 * down);
+    P.glowE(cx, y, half + 200 * eo(u), 60 + 80 * eo(u), WhiteC, 0.7 * f * A); P.fadeLine(cx, y, half + 500 * eo(u), 2, WhiteC, f * A);
+    for (let j = 0; j < 12; j++) { const x = x0 + (j + 0.5) / 12 * 2 * half, dy = (j % 2 ? 1 : -1) * (10 + 5 * (j % 3)) * eo(u) * 4; P.line(x - 14, y + dy, x + 14, y + dy * 1.2, 2, mix(Red, WhiteC, 0.6), (1 - u) * A, (1 - u) * A); }
+  }
+}
+
+// kind: 0 lockdown, 1 clear, 2 weapon, 3 boss, 4 boss down
+const BossBar = 7;
+const MomentLength = [1.5, 1.9, 2.6, 2.4, 3.4];
+function paintMoment() {
+  const m = S.moment; if (!m) return;
+  const t = m.t, len = MomentLength[m.kind], inn = clamp01(t / 0.16), out = clamp01((t - (len - 0.4)) / 0.4), a = Math.min(1, inn * 2) * (1 - out);
+  if (a <= 0.002) return;
+  const closing = m.kind === 0 || m.kind === 3;
+  const col = closing ? Red : S.light, lt = mix(col, WhiteC, 0.45), cx = W / 2, y = H * 0.335;
+  const spread = 26 * Math.pow(1 - eo(inn), 2) + 16 * out + 2 * Math.min(t, 3);
+  const half = (P.measure(m.text, F.Moment) + spread * (m.text.length - 1)) / 2 + 30, lineY = y - capH(F.Moment.size) / 2;
+  const flash = Math.exp(-7 * t);
+  if (closing) P.vignette(Red, 0.4 * flash, 0.4);
+  P.glowE(cx, lineY, half + 280, 130, [0, 0, 0], 0.62 * a);
+  P.glowE(cx, lineY, half + 80, 70, col, (0.16 + 0.3 * flash) * a);
+  P.text(m.text, F.Moment, cx, y, mix(WhiteC, col, closing ? 0.12 : 0), a, 0.5, spread);
+  // The gates: lines that slam in from the screen edges, or open outward from the word.
+  if (closing) { const e = eo(inn);
+    P.line(0, lineY, lerp(0, cx - half, e), lineY, 2, col, 0, a, lt); P.line(lerp(W, cx + half, e), lineY, W, lineY, 2, lt, a, 0, col);
+    P.diamond(lerp(0, cx - half, e), lineY, 4, WhiteC, a, true); P.diamond(lerp(W, cx + half, e), lineY, 4, WhiteC, a, true);
+  } else { const e = eo(clamp01(t / 0.5)), reach = 60 + 300 * e + 30 * t;
+    P.line(cx - half - reach, lineY, cx - half, lineY, 1.5, col, 0, a, lt); P.line(cx + half, lineY, cx + half + reach, lineY, 1.5, lt, a, 0, col);
+    P.diamond(cx - half, lineY, 3.5, WhiteC, a, true); P.diamond(cx + half, lineY, 3.5, WhiteC, a, true); }
+  if (m.sub) P.text(m.sub, F.Notice, cx, y + 38, lt, a * clamp01((t - 0.12) / 0.25), 0.5);
+  if (m.kind === 2) { const gy = lineY - 78, ga = a * clamp01(t / 0.3);
+    P.glow(cx, gy, 70, col, 0.5 * ga); P.ring(cx, gy, 34, 1, WhiteC, 0.35 * ga); P.ring(cx, gy, 34 + 40 * eo(clamp01(t / 0.6)), 1.2, lt, ga * (1 - clamp01(t / 0.6)));
+    weaponGlyph(m.weapon, cx, gy, 2.2, WhiteC, ga); }
+}
+
+// ---- controls: a short list at the lower left; rows leave as their move is used and the next ones come up ----
+const HintRows = [
+  ['MOVE', ['A', 'D'], 'L'], ['AIM', ['MOUSE'], 'R'], ['JUMP', ['SPACE'], 'A'], ['FIRE', ['LMB'], 'RT'], ['BLADE', ['RMB'], 'RB'], ['DASH', ['SHIFT'], 'LT'],
+  ['AIR JUMP', ['SPACE', 'SPACE'], 'A A'], ['GLIDE', ['HOLD SPACE'], 'HOLD A'], ['GRAPPLE', ['Q'], 'LB'], ['SLIDE', ['RUN + S'], null], ['COLOR', ['E'], 'Y'],
+  ['NOVA', ['F'], 'X'], ['OVERDRIVE', ['R'], 'B'], ['SWARM', ['C'], 'R3'], ['WEAPON', ['1', '2', '3'], 'D-PAD'], ['RESTART', ['F5'], null],
+];
+const HintRowPitch = 31, HintRowsShown = 6, HintKeysX = 118;
+function paintHints(A) {
+  if (!S.hints) return;
+  const Lt = mix(S.light, WhiteC, 0.45), x0 = 56, top = H - 62 - (HintRowsShown - 1) * HintRowPitch;
+  let any = 0; S.hints.forEach(h => any = Math.max(any, h.alpha));
+  if (any <= 0.002) return;
+  P.glowE(x0 + 120, top + 70, 300, 170, [0, 0, 0], 0.5 * A * any);
+  P.text('CONTROLS', F.Label, x0, top - 30, Lt, 0.8 * A * any);
+  P.line(x0, top - 22, x0 + 250, top - 22, 1, WhiteC, 0.3 * A * any, 0);
+  S.hints.forEach(h => { const a = A * smooth(h.alpha); if (a <= 0.002) return; const row = HintRows[h.row], cy = top + h.slot * HintRowPitch;
+    P.text(row[0], F.Label, x0, cy + capH(F.Label.size) / 2, WhiteC, 0.82 * a);
+    let x = x0 + HintKeysX;
+    row[1].forEach(k => { key(k, x, cy, false, a); x += keyW(k, false) + 5; });
+    if (row[2]) { P.disc(x + 3.5, cy, 1.2, WhiteC, a * 0.4); key(row[2], x + 12, cy, row[2].length <= 2, a); }
+  });
+}
 
 function paintLive() {
   const A = S.hudAlpha; if (A <= 0.002) return;
-  const L = S.light, Lt = mix(L, WhiteC, 0.45);
+  const L = S.light;
   // --- motes, top left ---
   { const x = 56, y = 52; const pulse = 0.5 + 0.5 * Math.sin(S.hudTime * 2.1);
     const ix = x + 12, iy = y + 16;
@@ -136,36 +432,7 @@ function paintLive() {
     P.line(x - 168, y + 48, x, y + 48, 1, WhiteC, A * 0.05, A * 0.2);
     P.text('TIME', F.Label, x, y + 67, WhiteC, A * 0.46, 1);
   }
-  // --- dash and light, bottom center ---
-  { const cx = W / 2, cy = H - 62; const d = S.dash;
-    P.glowE(cx, cy, 150, 60, [0, 0, 0], 0.45 * A);
-    P.glow(cx, cy, 30 + 14 * S.dashFlash, L, A * Math.min(0.42 * d + 0.6 * S.dashFlash, 1));
-    P.ring(cx, cy, 13, 1.5, WhiteC, A * 0.22);
-    P.ring(cx, cy, 13, 1.5, Lt, A * 0.95, 0, d);
-    P.disc(cx, cy, 4.5 * d + 3 * S.dashFlash, WhiteC, A * d);
-    if (S.dashRipple < 1) P.ring(cx, cy, 13 + 24 * S.dashRipple, 1.2, Lt, A * 0.7 * (1 - S.dashRipple));
-    for (const side of [-1, 1]) {
-      const pc = side < 0 ? Cyan : Amber, on = (side < 0) === (S.polarity === 0);
-      const px = cx + side * 52;
-      P.line(cx + side * 21, cy, px - side * 10, cy, 1, WhiteC, A * 0.26, A * 0.06);
-      if (on) { P.glow(px, cy, 20 + 26 * S.switchBloom, pc, A * (0.6 + 0.4 * S.switchBloom)); P.diamond(px, cy, 5.5, mix(pc, WhiteC, 0.55), A, true); }
-      else P.diamond(px, cy, 4.5, pc, A * 0.5, false);
-    }
-  }
-  // --- controls hint ---
-  { const cy = H - 150, cols = [['MOVE', ['A', 'D'], 'L'], ['JUMP', ['SPACE'], 'A'], ['DASH', ['SHIFT'], 'X'], ['LIGHT', ['E'], 'Y']];
-    const pitch = 196, x0 = W / 2 - pitch * 1.5;
-    cols.forEach((c, i) => { const a = A * S.hint[i]; if (a <= 0.002) return; const cx = x0 + i * pitch;
-      P.glowE(cx, cy - 6, 110, 50, [0, 0, 0], 0.3 * a);
-      P.text(c[0], F.HintCap, cx, cy - 20, Lt, a * 0.8, 0.5);
-      // measure the row: key caps, a dot, the pad button
-      const ws = c[1].map(k => Math.max(26, P.measure(k, F.Key) + 18)); const total = ws.reduce((s, w) => s + w + 5, 0) + 12 + 24;
-      let x = cx - total / 2;
-      c[1].forEach((k, j) => { P.cap(x, cy - 12, ws[j], 24, 5, WhiteC, a * 0.35, a * 0.5); P.text(k, F.Key, x + ws[j] / 2, cy + capH(F.Key.size) / 2, WhiteC, a * 0.92, 0.5); x += ws[j] + 5; });
-      P.disc(x + 3.5, cy, 1.2, WhiteC, a * 0.4); x += 12;
-      P.cap(x, cy - 12, 24, 24, 12, WhiteC, a * 0.35, a * 0.5); P.text(c[2], F.Key, x + 12, cy + capH(F.Key.size) / 2, WhiteC, a * 0.92, 0.5);
-    });
-  }
+  paintScore(A); paintArena(A); paintBoss(A); paintCluster(A); paintAim(A); paintHints(A);
   // --- flying spark ---
   if (S.fly) { const f = S.fly, tx = 68, ty = 68; const e = f.t * f.t * (3 - 2 * f.t);
     const bx = lerp(f.x, tx, 0.5) - 120, by = lerp(f.y, ty, 0.5) - 160;   // control point
@@ -199,10 +466,8 @@ function paintTitle() {
   P.text('A SMALL LIGHT IN A VAST DARK MACHINE', F.Sub, cx, base + 68, WhiteC, 0.72 * a * clamp01(S.titleIn * 2 - 1), 0.5);
 }
 
-function paintDeath() { if (S.death <= 0.002) return; P.vignette(S.light, 0.55 * S.death, 0.35); P.rect(0, 0, W, H, S.light, 0.07 * S.death); }
-
 function paintFinish() {
-  const f = S.finish; if (f <= 0.002) return; const ph = (s, d) => clamp01((f * 3.2 - s) / d), eo = t => 1 - Math.pow(1 - t, 3);
+  const f = S.finish; if (f <= 0.002) return; const ph = (s, d) => clamp01((f * 3.2 - s) / d);
   const L = S.light, Lt = mix(L, WhiteC, 0.45), cx = W / 2, cy = H / 2 - 16;
   P.rect(0, 0, W, H, [3, 5, 9], 0.66 * ph(0, 0.6)); P.vignette([0, 0, 0], 0.6 * ph(0, 0.6), 0.3);
   P.glowE(cx, cy - 110, 620, 240, L, 0.10 * ph(0.2, 0.8));
@@ -210,15 +475,15 @@ function paintFinish() {
   P.text('THE LIGHT IS HOME', F.Kicker, cx, cy - 232 + 10 * (1 - a), Lt, a, 0.5);
   a = eo(ph(0.5, 0.6)); const t = S.time * eo(ph(0.5, 1.0));
   P.text(`${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${Math.floor(t * 10 % 10)}`, F.Hero, cx, cy - 96, WhiteC, a, 0.5);
-  a = eo(ph(0.8, 0.6)); P.fadeLine(cx, cy - 56, 300 * a, 1, WhiteC, 0.7 * a); P.glow(cx, cy - 56, 16, L, 0.9 * a); P.spark(cx, cy - 56, 6, WhiteC, a);
-  // stats
-  a = eo(ph(1.1, 0.5));
-  { const x = cx - 170, y = cy + 6; const w1 = P.measure(String(S.motes), F.Stat), w2 = P.measure(' / ' + S.moteTotal, F.StatSmall);
-    P.text(String(S.motes), F.Stat, x - (w1 + w2) / 2, y, WhiteC, a); P.text(' / ' + S.moteTotal, F.StatSmall, x - (w1 + w2) / 2 + w1, y, WhiteC, a * 0.55);
-    P.text('MOTES', F.Label, x, y + 32, WhiteC, a * 0.5, 0.5); }
-  a = eo(ph(1.25, 0.5));
-  { const x = cx + 170, y = cy + 6; P.text(String(S.deaths), F.Stat, x, y, WhiteC, a, 0.5); P.text(S.deaths === 1 ? 'DEATH' : 'DEATHS', F.Label, x, y + 32, WhiteC, a * 0.5, 0.5); }
-  a = eo(ph(1.2, 0.5)); P.line(cx, cy - 26, cx, cy + 34, 1, WhiteC, 0.0, 0.22 * a);
+  a = eo(ph(0.8, 0.6)); P.fadeLine(cx, cy - 56, 380 * a, 1, WhiteC, 0.7 * a); P.glow(cx, cy - 56, 16, L, 0.9 * a); P.spark(cx, cy - 56, 6, WhiteC, a);
+  // five stats in a row: motes, kills, score, best combo, deaths
+  const stats = [[String(Math.round(S.motes * eo(ph(1.1, 0.7)))), ' / ' + S.moteTotal, 'MOTES'], [String(Math.round(S.kills * eo(ph(1.18, 0.7)))), '', S.kills === 1 ? 'KILL' : 'KILLS'],
+    [String(Math.round(S.score * eo(ph(1.26, 0.9)))), '', 'SCORE'], [S.bestCombo >= 2 ? 'x' + Math.round(S.bestCombo * eo(ph(1.34, 0.7))) : '-', '', 'BEST COMBO'], [String(Math.round(S.deaths * eo(ph(1.42, 0.7)))), '', S.deaths === 1 ? 'DEATH' : 'DEATHS']];
+  stats.forEach((st, i) => { const ai = eo(ph(1.1 + i * 0.08, 0.5)), x = cx + (i - 2) * FinishStatPitch, y = cy + 6;
+    const w1 = P.measure(st[0], F.Stat), w2 = st[1] ? P.measure(st[1], F.StatSmall) : 0;
+    P.text(st[0], F.Stat, x - (w1 + w2) / 2, y, i === 2 ? Lt : WhiteC, ai); if (st[1]) P.text(st[1], F.StatSmall, x - (w1 + w2) / 2 + w1, y, WhiteC, ai * 0.55);
+    P.text(st[2], F.Label, x, y + 32, WhiteC, ai * 0.5, 0.5);
+    if (i > 0) P.line(x - FinishStatPitch / 2, cy - 26, x - FinishStatPitch / 2, cy + 34, 1, WhiteC, 0.0, 0.22 * ai); });
   // mote dots
   { const n = S.moteTotal, pitch = Math.min(15, 560 / Math.max(n, 1)), y = cy + 80; const x0 = cx - pitch * (n - 1) / 2;
     for (let i = 0; i < n; i++) { const ai = eo(ph(1.4 + i * 0.03, 0.3)); const x = x0 + i * pitch;
@@ -235,21 +500,40 @@ function paintFinish() {
       P.text(gl[0], F.Goal, x + 20, y, WhiteC, ai * (gl[1] ? 0.92 : 0.4)); x += ws[i] + gap; }); }
   // prompt
   a = eo(ph(2.9, 0.5)) * (0.78 + 0.22 * Math.sin(S.hudTime * 2.4));
-  { const y = cy + 290; const items = [['R', 'RUN AGAIN'], ['ESC', 'QUIT']]; const ws = items.map(it => Math.max(26, P.measure(it[0], F.Key) + 18) + 12 + P.measure(it[1], F.Prompt)); const gap = 56; const total = ws[0] + ws[1] + gap; let x = cx - total / 2;
-    items.forEach((it, i) => { const kw = Math.max(26, P.measure(it[0], F.Key) + 18); P.cap(x, y - 12, kw, 24, 5, WhiteC, a * 0.35, a * 0.55); P.text(it[0], F.Key, x + kw / 2, y + capH(F.Key.size) / 2, WhiteC, a * 0.95, 0.5);
+  { const y = cy + 290; const items = [['SPACE', 'NEXT LEVEL'], ['F5', 'RUN AGAIN']]; const ws = items.map(it => keyW(it[0], false) + 12 + P.measure(it[1], F.Prompt)); const gap = 56; const total = ws[0] + ws[1] + gap; let x = cx - total / 2;
+    items.forEach((it, i) => { const kw = keyW(it[0], false); key(it[0], x, y, false, a);
       P.text(it[1], F.Prompt, x + kw + 12, y + capH(F.Prompt.size) / 2, WhiteC, a * 0.7); x += ws[i] + gap; }); }
 }
+const FinishStatPitch = 172;
 
+const hintSet = (rows, alphas) => rows.map((r, i) => ({ row: r, alpha: alphas ? alphas[i] : 1, slot: i }));
 function apply() {
-  if (view === 'title') { S.hudAlpha = 0.0; S.hint = [0, 0, 0, 0]; S.titleIn = +(q.get('t') || 1); S.motes = 0; S.time = 0; }
-  if (view === 'titleout') { S.titleOut = 0.5; S.motes = 0; S.time = 1.2; S.hint = [0.6, 0.6, 0.6, 0.6]; }
-  if (view === 'play') { S.hint = [0, 0.4, 1, 1]; S.notice = 'CHECKPOINT'; S.noticeT = 1.0; S.fly = { x: W * 0.55, y: H * 0.5, t: 0.55 }; S.dash = 0.6; S.dashFlash = 0; S.dashRipple = 0.4; S.switchBloom = 0.6; S.titleIn = 0; }
-  if (view === 'plain') { S.hint = [0, 0, 0, 0]; S.titleIn = 0; S.dash = 0; S.motePulse = 0.8; S.motes = 8; }
-  if (view === 'death') { S.hint = [0, 0, 0, 0]; S.titleIn = 0; S.death = 1; }
-  if (view === 'finish') { S.hudAlpha = 0; S.hint = [0, 0, 0, 0]; S.titleIn = 0; S.finish = +(q.get('t') || 1.2); S.motes = +(q.get('motes') || 21); S.hudTime = 0.6; }
+  const n = k => q.has(k) ? +q.get(k) : null;
+  S.titleIn = 0;
+  if (view === 'title') { S.hudAlpha = 0.0; S.titleIn = +(q.get('t') || 1); S.motes = 0; S.time = 0; }
+  if (view === 'titleout') { S.titleIn = 1; S.titleOut = 0.5; S.motes = 0; S.time = 1.2; }
+  if (view === 'play') { S.hints = hintSet([0, 1, 2, 3, 4, 5], [0.3, 1, 1, 1, 1, 1]); S.notice = 'CHECKPOINT'; S.noticeT = 1.0; S.fly = { x: W * 0.55, y: H * 0.5, t: 0.55 }; S.dash = 0.6; S.dashRipple = 0.4; S.switchBloom = 0.6; S.aimLine = 1; S.energy = 0.4; }
+  if (view === 'plain') { S.dash = 0; S.motePulse = 0.8; S.motes = 8; S.aimLine = 1; S.energy = 1.4; S.owned = 3; }
+  if (view === 'death') { S.death = 1; S.health = 0; }
+  // In the thick of it: an arena, a combo, a cell just lost, a charge just ready, the lance charging.
+  if (view === 'combat') { S.health = 3; S.cellLost[3] = 0.12; S.sinceHurt = 0.12; S.energy = 2.35; S.energyFlash[1] = 0.6; S.weapon = 2; S.owned = 7; S.lance = 0.7; S.aimLine = 1; S.grapple = 0.55;
+    S.comboShown = 14; S.comboShow = 1.6; S.comboPulse = 0.5; S.comboLeft = 0.62; S.score = 18450; S.scorePulse = 0.5; S.arenaIn = 1; S.wave = 2; S.left = 7; S.dash = 0; S.kills = 31; }
+  // The pad: reticle, a full lance, a skill just used, weapon just switched.
+  if (view === 'pad') { S.pad = true; S.aimRet = 1; S.health = 4; S.energy = 1.0; S.energyFlash[0] = 1; S.skillFlash[0] = 0.7; S.weapon = 2; S.owned = 7; S.weaponFlash = 0.8; S.weaponName = 0.3; S.lance = 1; S.lanceSnap = 0.7;
+    S.comboShown = 4; S.comboShow = 1.6; S.comboLeft = 0.9; S.score = 2300; S.hints = hintSet([6, 7, 8, 9, 10, 11]); S.cellGain[3] = 0.6; }
+  if (view === 'boss') { S.bossIn = 1; S.bossHealth = 0.52; S.bossGhost = 0.61; S.bossPhase = 2; S.bossHit = n('hit') || 0; S.health = 1; S.energy = 3; S.overdrive = 0.6; S.overdriveIn = 1; S.weapon = 1; S.owned = 7; S.aimLine = 1;
+    S.comboShown = 22; S.comboShow = 1.6; S.comboPulse = 0.2; S.comboLeft = 0.3; S.score = 96300; S.arenaIn = n('arena') || 0; S.left = 12; S.wave = 3; }
+  if (view === 'lockdown') { S.moment = { kind: 0, text: 'LOCKDOWN', sub: '3 WAVES', t: n('t') ?? 0.5 }; S.arenaIn = clamp01(((n('t') ?? 0.5) - 0.9) / 0.4); S.wave = 1; S.left = 9; S.waveFlash = 1; S.owned = 3; S.energy = 0.8; S.aimLine = 1; }
+  if (view === 'clear') { S.moment = { kind: 1, text: 'CLEAR', sub: 'THE GATES OPEN', t: n('t') ?? 0.6 }; S.owned = 3; S.energy = 2.2; S.score = 7400; S.comboShown = 9; S.comboShow = 0.3; S.comboLeft = 0; }
+  if (view === 'pickup') { S.moment = { kind: 2, text: 'SCATTER', sub: 'ACQUIRED', weapon: 1, t: n('t') ?? 0.7 }; S.owned = 3; S.weapon = 1; S.weaponFlash = 0.6; S.hints = hintSet([14]); }
+  if (view === 'bossin') { const t = n('t') ?? 0.6; S.moment = { kind: 3, text: 'THE WARDEN', sub: 'IT HAS SEEN YOUR LIGHT', t }; S.bossIn = clamp01(t / 1.2); S.owned = 7; S.energy = 3; }
+  if (view === 'bossdown') { const t = n('t') ?? 0.5; S.moment = { kind: 4, text: 'WARDEN DOWN', sub: 'THE DARK LETS GO', t }; S.bossIn = 1; S.bossHealth = 0; S.bossGhost = Math.max(0, 0.12 - t * 0.5); S.bossPhase = 3; S.bossDown = t; S.owned = 7; S.energy = 1.2; S.score = 152800; }
+  if (view === 'hints') { S.hints = hintSet([0, 1, 2, 3, 4, 5]); S.aimLine = 1; }
+  if (view === 'finish') { S.hudAlpha = 0; S.finish = +(q.get('t') || 1.2); S.motes = +(q.get('motes') || 21); S.hudTime = 0.6; S.kills = 87; S.bestCombo = 23; S.score = 152800; }
+  if (n('health') !== null) S.health = n('health');
 }
 
 document.fonts.load('10px RLight').then(() => Promise.all(['RRegular', 'RMedium', 'RBold'].map(f => document.fonts.load('10px ' + f)))).then(() => {
-  apply(); scene(); paintDeath(); paintLive(); paintNotice(); paintTitle(); paintFinish(); document.title = 'done';
+  apply(); scene(); paintEdges(); paintLive(); paintNotice(); paintMoment(); paintTitle(); paintFinish(); document.title = 'done';
 });
 </script></body></html>
