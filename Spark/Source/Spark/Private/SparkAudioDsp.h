@@ -10,10 +10,14 @@
 //              five-note scale: D minor (cyan light) or D major (amber light)
 //   robot      its hum, and a cue for every move
 //   world      enemies bursting, turrets, spring pads, sockets and doors, brittle floors, the two chasers
+//   combat     the gun, the blade, skills and the grapple; explosions, arenas and the boss; and a
+//              driving layer of the music (kick, gated bass, hats, snare, arpeggio, stabs) that grows
+//              with FParams::Combat, in the same key and on the same chords as the pad
 //   space      one long hall reverb, a far-wall echo, and a limiter on the way out
 //
-// Signal flow: voices write into three buses (ambience, music, sfx), each with a dry pair, a reverb
-// send pair and an echo send. Game thread -> audio thread: FParams (levels) and FEvent (cues).
+// Signal flow: voices write into four buses (ambience, music, sfx, and "hit" for the few sounds that
+// duck the rest), each with a dry pair, a reverb send pair and an echo send. Overdrive slows the
+// whole render like a held-back tape. Game thread -> audio thread: FParams (levels) and FEvent (cues).
 
 #include <atomic>
 #include <cmath>
@@ -50,6 +54,10 @@ namespace SparkDsp
 	constexpr float BellGapRich = 4.0f;         // ...and in a woken one
 	constexpr float ChordMin = 16.0f;           // seconds per pad chord
 	constexpr float ChordMax = 26.0f;
+	constexpr float CombatBpmLow = 120.0f;      // tempo of the combat layer as it fades in...
+	constexpr float CombatBpmHigh = 140.0f;     // ...and at Combat 1 (the boss)
+	constexpr float OverdriveRate = 0.6674f;    // Overdrive plays everything at this speed: a fifth lower
+	constexpr float OverdriveLowpassHz = 2400.0f;
 
 	// ---------------------------------------------------------------------------------------------
 	// Game thread -> audio thread
@@ -68,6 +76,11 @@ namespace SparkDsp
 		float Grinder = 0.0f;     // the giant gear chasing the robot: 0 none, up to 1 on its heels
 		float Glide = 0.0f;       // gliding on the fins
 		float Surge = 0.0f;       // 1 when the chaser is the molten surge below, not the gear behind: Grinder then drives a roar
+		float Combat = 0.0f;      // how hot the fight is: 0 calm, 0.7 an arena, 1 the boss. Drives the combat music
+		float Overdrive = 0.0f;   // 1 while time is slowed: everything drops a fifth and goes under water
+		float LowHealth = 0.0f;   // 1 on the last point of health: a heartbeat
+		float Charge = 0.0f;      // the lance charging, 0..1 (0 when it is not): a rising whine
+		float Skid = 0.0f;        // sliding along the ground
 		float Volume = 1.0f;
 	};
 
@@ -100,6 +113,37 @@ namespace SparkDsp
 		Crumble,        // A: pan -1..1, B: nearness 0..1
 		Cell,           // A: cells so far (1 for the first)
 		SurgeStart,
+		// Combat.
+		ShotPulse,      // A: aim X -1..1. Up to nine a second
+		ShotScatter,    // A: aim X
+		ShotLance,      // A: aim X
+		BladeSwing,     // A: combo step (1, 2, 3: the heavy one), B: aim X
+		BladeHit,       // A: pan -1..1, B: nearness 0..1
+		Deflect,        // A: pan -1..1
+		EnemyHit,       // A: pan -1..1, B: nearness 0..1. Tiny: ten a second is fine
+		EnemyShotCyan,  // A: pan -1..1, B: nearness 0..1. Thins itself out when they come in storms
+		EnemyShotAmber, // A: pan -1..1, B: nearness 0..1
+		PlayerHurt,     // A: health left. Ducks everything else for a moment
+		Explosion,      // A: size 0..1, B: pan -1..1, C: nearness 0..1
+		Break,          // A: pan -1..1, B: nearness 0..1
+		DoubleJump,
+		Slam,           // A: strength 0..1
+		GrappleFire,    // A: aim X
+		GrappleLatch,   // A: pan of the anchor -1..1
+		Nova,
+		OverdriveOn,    // (the slowing itself follows FParams::Overdrive)
+		OverdriveOff,
+		Swarm,
+		EnergyFull,     // A: charges now (1, 2, ...)
+		WeaponPickup,   // A: weapon (1 scatter, 2 lance)
+		WeaponSwitch,   // A: weapon now selected (0 pulse, 1 scatter, 2 lance)
+		HealthPickup,
+		ArenaStart,
+		WaveStart,      // A: wave number (1, 2, ...)
+		ArenaClear,
+		BossStart,
+		BossPhase,      // A: the phase beginning (2, 3)
+		BossDown,
 	};
 
 	struct FEvent
@@ -107,6 +151,7 @@ namespace SparkDsp
 		ECue Cue = ECue::Jump;
 		float A = 0.0f;
 		float B = 0.0f;
+		float C = 0.0f;
 	};
 
 	// ---------------------------------------------------------------------------------------------
@@ -283,7 +328,7 @@ namespace SparkDsp
 	// ---------------------------------------------------------------------------------------------
 	// Buses
 
-	enum EBus : int32_t { Bus_Ambience, Bus_Music, Bus_Sfx, Bus_Num };
+	enum EBus : int32_t { Bus_Ambience, Bus_Music, Bus_Sfx, Bus_Hit, Bus_Num };   // Bus_Hit: sfx that are not ducked (the robot being hurt)
 
 	/** What one sample of one bus collects from the voices. */
 	struct FBusFrame
@@ -562,6 +607,7 @@ namespace SparkDsp
 		float Hold = 0.8f;
 		float Release = 3.0f;         // seconds to -60 dB
 		float Strum = 0.0f;           // each next note starts this much later
+		float Delay = 0.0f;           // the whole chord starts this much later
 		float Bright = 0.5f;          // level of the upper harmonics
 		float Send = 0.6f;
 		int32_t Bus = Bus_Sfx;
@@ -605,7 +651,7 @@ namespace SparkDsp
 			bool bAny = false;
 			for (int32_t i = 0; i < Spec.Count; ++i)
 			{
-				const float T = Time - static_cast<float>(i) * Spec.Strum;
+				const float T = Time - Spec.Delay - static_cast<float>(i) * Spec.Strum;
 				if (T < 0.0f)
 				{
 					bAny = true;
@@ -952,6 +998,98 @@ namespace SparkDsp
 	};
 
 	// ---------------------------------------------------------------------------------------------
+	// Drums and saws for the combat music.
+
+	/** A sine whose pitch drops as it decays: the kick, the snare's body, the heartbeat. */
+	struct FThump
+	{
+		float Phase = 0.0f, Env = 0.0f, Pitch = 0.0f, Amp = 0.0f, Attack = 1.0f;
+		float EnvDec = 0.999f, PitchDec = 0.99f, Base = 46.0f, Drop = 120.0f, Drive = 2.0f;
+
+		/** Falls from BaseHz + DropHz to BaseHz in about PitchSeconds, and to silence in Seconds. Drive adds harmonics to the attack. */
+		void Trigger(float InAmp, float SampleRate, float BaseHz, float DropHz, float Seconds, float PitchSeconds, float InDrive)
+		{
+			Amp = InAmp;
+			Base = BaseHz;
+			Drop = DropHz;
+			Drive = InDrive;
+			Env = 1.0f;
+			Pitch = 1.0f;
+			Phase = 0.0f;
+			Attack = 0.0f;
+			EnvDec = DecayPerSample(Seconds, SampleRate);
+			PitchDec = DecayPerSample(PitchSeconds, SampleRate);
+		}
+
+		float Tick(float SampleRate)
+		{
+			if (Env < 1.e-4f)
+			{
+				return 0.0f;
+			}
+			Phase += (Base + Drop * Pitch) / SampleRate;
+			if (Phase >= 1.0f)
+			{
+				Phase -= 1.0f;
+			}
+			Pitch *= PitchDec;
+			if (Attack < 1.0f)
+			{
+				Attack += 1.0f / (0.0012f * SampleRate);
+			}
+			const float Out = SoftClip(Drive * SinTurn(Phase) * Env) * Amp * (Attack < 1.0f ? Attack : 1.0f) / Drive;
+			Env *= EnvDec;
+			return Out;
+		}
+	};
+
+	/** A burst of filtered noise: hats and the snare's wires. */
+	struct FNoiseHit
+	{
+		FSvf Filter;
+		FNoise Random;
+		float Env = 0.0f, Dec = 0.99f, Amp = 0.0f;
+		float GainL = 0.7f, GainR = 0.7f;
+		bool bHigh = true;
+
+		void Trigger(float InAmp, float Seconds, float SampleRate, float Pan)
+		{
+			Amp = InAmp;
+			Env = 1.0f;
+			Dec = DecayPerSample(Seconds, SampleRate);
+			PanGains(Pan, GainL, GainR);
+		}
+
+		float Tick()
+		{
+			if (Env < 1.e-4f)
+			{
+				return 0.0f;
+			}
+			Filter.Process(Random.Bipolar());
+			const float Out = (bHigh ? Filter.High : Filter.Band) * Env * Amp;
+			Env *= Dec;
+			return Out;
+		}
+	};
+
+	/** The correction that takes the aliasing out of a sawtooth's step (polyBLEP). */
+	inline float PolyBlep(float Phase, float Inc)
+	{
+		if (Phase < Inc)
+		{
+			const float T = Phase / Inc;
+			return T + T - T * T - 1.0f;
+		}
+		if (Phase > 1.0f - Inc)
+		{
+			const float T = (Phase - 1.0f) / Inc;
+			return T * T + T + T + 1.0f;
+		}
+		return 0.0f;
+	}
+
+	// ---------------------------------------------------------------------------------------------
 	// Scale
 
 	/** Semitones above D for a scale degree: D minor (cyan) or D major (amber), five notes each. */
@@ -1006,6 +1144,20 @@ namespace SparkDsp
 			SurgeRoil.SetCutoff(SampleRate, 3.5f);
 			GlideNoise.Seed(Seed * 13u + 9u);
 			HumLp.SetCutoff(SampleRate, 1400.0f);
+			ChargeNoise.Seed(Seed * 19u + 11u);
+			SkidNoise.Seed(Seed * 23u + 13u);
+			SkidRough.SetCutoff(SampleRate, 40.0f);
+			SkidBand.Set(SampleRate, 1900.0f, 1.0f);
+			SkidHiss.Set(SampleRate, 5200.0f, 0.8f);
+			SeqRandom.Seed(Seed * 29u + 17u);
+			Hat.Random.Seed(Seed * 37u + 19u);
+			Hat.bHigh = true;
+			Hat.Filter.Set(SampleRate, 7200.0f, 1.2f);
+			Snare.Random.Seed(Seed * 41u + 23u);
+			Snare.bHigh = false;
+			Snare.Filter.Set(SampleRate, 2100.0f, 0.7f);
+			BassAttack = SlewCoef(0.002f, 1.0f / SampleRate);
+			BassRelease = SlewCoef(0.012f, 1.0f / SampleRate);
 
 			NextClank = Random.Range(5.0f, 9.0f);
 			NextGroan = Random.Range(7.0f, 12.0f);
@@ -1483,8 +1635,11 @@ namespace SparkDsp
 				// The reward: a crack of light, a punch, the shell ringing apart, and a bright three-note
 				// zing that climbs the scale with every kill in the chain.
 				const int32_t Step = static_cast<int32_t>(Clamp(Event.A - 1.0f, 0.0f, 9.0f));
+				// In a swarm, kills come several a second: then each one is lighter (no shell, a softer punch).
+				const bool bCrowded = SinceKill < 0.18f;
+				SinceKill = 0.0f;
 				FSweepSpec Crack;
-				Crack.Noise = 0.5f;
+				Crack.Noise = bCrowded ? 0.36f : 0.5f;
 				Crack.F0 = 1500.0f;
 				Crack.F1 = 6200.0f;
 				Crack.Time = 0.06f;
@@ -1497,7 +1652,7 @@ namespace SparkDsp
 				Crack.Echo = 0.35f;
 				Play(Crack);
 				FSweepSpec Punch;
-				Punch.Tone = 0.42f;
+				Punch.Tone = bCrowded ? 0.24f : 0.42f;
 				Punch.ToneEdge = 0.25f;
 				Punch.F0 = 210.0f;
 				Punch.F1 = 62.0f;
@@ -1508,7 +1663,7 @@ namespace SparkDsp
 				Punch.Decay = 0.14f;
 				Punch.Send = 0.12f;
 				Play(Punch);
-				for (int32_t i = 0; i < 4; ++i)
+				for (int32_t i = 0; i < (bCrowded ? 1 : 4); ++i)
 				{
 					FBellSpec Shard;
 					Shard.Timbre = Timbre_Plate;
@@ -1521,7 +1676,7 @@ namespace SparkDsp
 					Shard.Echo = 0.3f;
 					Play(Shard, i == 0 ? 0.0f : Random.Range(0.01f, 0.1f));
 				}
-				for (int32_t i = 0; i < 3; ++i)
+				for (int32_t i = 0; i < (bCrowded ? 1 : 3); ++i)
 				{
 					FBellSpec Fleck;
 					Fleck.Timbre = Timbre_Crystal;
@@ -1539,7 +1694,7 @@ namespace SparkDsp
 					FBellSpec Zing;
 					Zing.Timbre = i < 2 ? Timbre_Glass : Timbre_Pure;
 					Zing.Freq = MidiToHz(RootMidi + 12.0f + ScaleSemis(bAmber, Step + 2 * i));
-					Zing.Amp = 0.15f - 0.035f * static_cast<float>(i);
+					Zing.Amp = (0.15f - 0.035f * static_cast<float>(i)) * (bCrowded ? 0.7f : 1.0f);
 					Zing.Decay = 0.75f - 0.1f * static_cast<float>(i);
 					Zing.Attack = 0.002f;
 					Zing.GlideFrom = 0.75f;
@@ -2140,6 +2295,1211 @@ namespace SparkDsp
 				Play(Dread);
 				break;
 			}
+			// ---- combat ----
+			case ECue::ShotPulse:
+			{
+				// Nine a second: short, tight and mostly midrange, so it never tires. No two are alike:
+				// the pitch drifts a little and it lands on the root and the fifth in turn.
+				const float Aim = Clamp(Event.A, -1.0f, 1.0f);
+				const float Vary = Random.Range(0.95f, 1.05f);
+				bShotFlip = !bShotFlip;
+				const float End = MidiToHz(RootMidi + (bShotFlip ? 12.0f : 7.0f)) * Vary;
+				FSweepSpec Pew = ToneSweep(0.2f, End * 3.4f, End, 0.04f, 0.012f, 0.055f, 0.35f);
+				Pew.Curve = 0.5f;
+				Pew.Attack = 0.001f;
+				Pew.Pan0 = Pew.Pan1 = 0.2f * Aim;
+				Pew.Send = 0.12f;
+				Play(Pew);
+				FSweepSpec Snap = NoiseSweep(0.3f, Filter_Band, 2700.0f * Vary, 1500.0f, 0.012f, 1.6f, 0.0f, 0.022f);
+				Snap.Attack = 0.0006f;
+				Snap.Pan0 = Snap.Pan1 = 0.2f * Aim;
+				Snap.Send = 0.1f;
+				Play(Snap);
+				FSweepSpec Kick = ToneSweep(0.22f, 175.0f, 82.0f, 0.03f, 0.004f, 0.05f);
+				Kick.Attack = 0.001f;
+				Kick.Send = 0.05f;
+				Play(Kick);
+				break;
+			}
+			case ECue::ShotScatter:
+			{
+				// A fat blast: a wide roar of noise closing down, a punch under it, a bark in the middle.
+				const float Aim = Clamp(Event.A, -1.0f, 1.0f);
+				FSweepSpec Blast = NoiseSweep(0.62f, Filter_Low, 4400.0f, 520.0f, 0.1f, 0.8f, 0.015f, 0.17f);
+				Blast.Curve = 0.6f;
+				Blast.Attack = 0.0008f;
+				Blast.Pan0 = Blast.Pan1 = 0.25f * Aim;
+				Blast.Send = 0.25f;
+				Blast.Echo = 0.2f;
+				Play(Blast);
+				FSweepSpec Punch = ToneSweep(0.5f, 165.0f, 48.0f, 0.08f, 0.02f, 0.16f, 0.3f);
+				Punch.Attack = 0.0015f;
+				Punch.Send = 0.1f;
+				Play(Punch);
+				FSweepSpec Bark = ToneSweep(0.2f, 520.0f, 150.0f, 0.07f, 0.01f, 0.09f, 1.0f);
+				Bark.Fm = 0.2f;
+				Bark.Attack = 0.001f;
+				Play(Bark);
+				FSweepSpec Crack = NoiseSweep(0.36f, Filter_High, 4500.0f, 3000.0f, 0.02f, 0.8f, 0.0f, 0.04f);
+				Crack.Attack = 0.0005f;
+				Crack.Send = 0.2f;
+				Play(Crack);
+				FBellSpec Shell;
+				Shell.Timbre = Timbre_Plate;
+				Shell.Freq = Random.Range(560.0f, 700.0f);
+				Shell.Amp = 0.045f;
+				Shell.Decay = 0.16f;
+				Shell.Attack = 0.001f;
+				Shell.Pan = 0.3f * Aim;
+				Shell.Send = 0.3f;
+				Play(Shell);
+				break;
+			}
+			case ECue::ShotLance:
+			{
+				// The charge let go: a crack, a beam searing down four octaves, a deep kick, and the
+				// root and fifth left ringing in the hall.
+				const float Aim = Clamp(Event.A, -1.0f, 1.0f);
+				FSweepSpec Crack = NoiseSweep(0.55f, Filter_High, 5200.0f, 2400.0f, 0.03f, 0.8f, 0.006f, 0.06f);
+				Crack.Attack = 0.0005f;
+				Crack.Send = 0.35f;
+				Crack.Echo = 0.4f;
+				Play(Crack);
+				FSweepSpec Beam = ToneSweep(0.26f, MidiToHz(RootMidi + 48.0f), MidiToHz(RootMidi), 0.24f, 0.07f, 0.34f, 1.0f);
+				Beam.Fm = 0.06f;
+				Beam.Curve = 0.55f;
+				Beam.Attack = 0.001f;
+				Beam.Pan0 = 0.0f;
+				Beam.Pan1 = 0.7f * Aim;
+				Beam.Send = 0.4f;
+				Beam.Echo = 0.45f;
+				Play(Beam);
+				FSweepSpec Sear = NoiseSweep(0.5f, Filter_Band, 5200.0f, 650.0f, 0.3f, 2.2f, 0.08f, 0.4f);
+				Sear.Curve = 0.6f;
+				Sear.Pan0 = 0.0f;
+				Sear.Pan1 = 0.8f * Aim;
+				Sear.Send = 0.45f;
+				Sear.Echo = 0.45f;
+				Play(Sear);
+				FSweepSpec Punch = ToneSweep(0.62f, 140.0f, 36.0f, 0.12f, 0.03f, 0.34f, 0.4f);
+				Punch.Send = 0.15f;
+				Play(Punch);
+				for (int32_t i = 0; i < 3; ++i)
+				{
+					FBellSpec Ring;
+					Ring.Timbre = i == 0 ? Timbre_Crystal : Timbre_Glass;
+					Ring.Freq = MidiToHz(RootMidi + (i == 0 ? 24.0f : (i == 1 ? 19.0f : 31.0f)));
+					Ring.Amp = 0.085f - 0.02f * static_cast<float>(i);
+					Ring.Decay = 1.1f;
+					Ring.Attack = 0.002f;
+					Ring.GlideFrom = 2.0f;
+					Ring.GlideTime = 0.12f;
+					Ring.Pan = Clamp(0.5f * Aim + 0.4f * static_cast<float>(i - 1), -1.0f, 1.0f);
+					Ring.Send = 0.7f;
+					Ring.Echo = 0.45f;
+					Play(Ring, 0.02f + 0.015f * static_cast<float>(i));
+				}
+				Duck(0.0f, 0.3f);
+				break;
+			}
+			case ECue::BladeSwing:
+			{
+				// Light through air: up, back down, then the heavy one, longer and lower with a kick in it.
+				// Each swing hums a note of the scale: root, third, fifth.
+				const int32_t Step = static_cast<int32_t>(Clamp(Event.A, 1.0f, 3.0f));
+				const bool bHeavy = Step >= 3;
+				const bool bBack = Step == 2;
+				const float Aim = Clamp(Event.B, -1.0f, 1.0f) * (bBack ? -1.0f : 1.0f);
+				FSweepSpec Whoosh = NoiseSweep(bHeavy ? 0.6f : 0.4f, Filter_Band, bBack ? 4400.0f : (bHeavy ? 480.0f : 850.0f), bBack ? 900.0f : (bHeavy ? 5600.0f : 4400.0f),
+					bHeavy ? 0.16f : 0.09f, 2.2f, bHeavy ? 0.07f : 0.035f, bHeavy ? 0.16f : 0.08f);
+				Whoosh.Curve = 0.8f;
+				Whoosh.Attack = bHeavy ? 0.02f : 0.012f;
+				Whoosh.Pan0 = -0.5f * Aim;
+				Whoosh.Pan1 = 0.65f * Aim;
+				Whoosh.Send = 0.25f;
+				Whoosh.Echo = 0.15f;
+				Play(Whoosh);
+				const float Note = MidiToHz(RootMidi + 12.0f + ScaleSemis(bAmber, Step == 1 ? 0 : (Step == 2 ? 2 : 3)));
+				FSweepSpec Hum = ToneSweep(bHeavy ? 0.13f : 0.085f, bBack ? Note * 1.5f : Note * 0.6f, Note, bHeavy ? 0.14f : 0.08f, bHeavy ? 0.08f : 0.04f, bHeavy ? 0.2f : 0.1f, 0.5f);
+				Hum.Fm = 0.03f;
+				Hum.Attack = 0.01f;
+				Hum.Pan0 = Whoosh.Pan0;
+				Hum.Pan1 = Whoosh.Pan1;
+				Hum.Send = 0.35f;
+				Hum.Echo = 0.2f;
+				Play(Hum);
+				if (bHeavy)
+				{
+					FSweepSpec Punch = ToneSweep(0.36f, 135.0f, 48.0f, 0.08f, 0.02f, 0.14f, 0.3f);
+					Punch.Send = 0.1f;
+					Play(Punch, 0.05f);
+					FBellSpec Glint;
+					Glint.Timbre = Timbre_Glass;
+					Glint.Freq = MidiToHz(RootMidi + 31.0f);
+					Glint.Amp = 0.06f;
+					Glint.Decay = 0.5f;
+					Glint.GlideFrom = 0.6f;
+					Glint.GlideTime = 0.08f;
+					Glint.Pan = 0.5f * Aim;
+					Glint.Send = 0.5f;
+					Glint.Echo = 0.3f;
+					Play(Glint, 0.06f);
+				}
+				break;
+			}
+			case ECue::BladeHit:
+			{
+				// A cut through metal: the edge singing, a sheet of steel ringing short, a chop under it.
+				const float Level = Lerp(0.5f, 1.0f, Clamp01(Event.B));
+				const float Pan = 0.7f * Clamp(Event.A, -1.0f, 1.0f);
+				FSweepSpec Shing = NoiseSweep(0.42f * Level, Filter_High, 5200.0f, 3200.0f, 0.05f, 0.8f, 0.004f, 0.09f);
+				Shing.Attack = 0.0006f;
+				Shing.Pan0 = Shing.Pan1 = Pan;
+				Shing.Echo = 0.2f;
+				Play(Shing);
+				FBellSpec Cut;
+				Cut.Timbre = Timbre_Plate;
+				Cut.Freq = Random.Range(1050.0f, 1450.0f);
+				Cut.Amp = 0.11f * Level;
+				Cut.Decay = 0.24f;
+				Cut.Attack = 0.001f;
+				Cut.Pan = Pan;
+				Cut.Send = 0.4f;
+				Cut.Echo = 0.25f;
+				Play(Cut);
+				Cut.Freq *= 1.5f;
+				Cut.Amp *= 0.5f;
+				Cut.Decay = 0.16f;
+				Play(Cut, 0.006f);
+				FSweepSpec Chop = ToneSweep(0.34f * Level, 250.0f, 85.0f, 0.05f, 0.006f, 0.09f, 0.3f);
+				Chop.Attack = 0.001f;
+				Chop.Pan0 = Chop.Pan1 = 0.5f * Pan;
+				Play(Chop);
+				break;
+			}
+			case ECue::Deflect:
+			{
+				// The parry: one bright, clean ring (the fifth, high), the bolt zipping back, a spark.
+				const float Pan = 0.6f * Clamp(Event.A, -1.0f, 1.0f);
+				FBellSpec Ting;
+				Ting.Timbre = Timbre_Crystal;
+				Ting.Freq = MidiToHz(RootMidi + 31.0f);     // A6
+				Ting.Amp = 0.17f;
+				Ting.Decay = 1.2f;
+				Ting.Attack = 0.001f;
+				Ting.Pan = Pan;
+				Ting.Send = 0.55f;
+				Ting.Echo = 0.4f;
+				Play(Ting);
+				Ting.Timbre = Timbre_Glass;
+				Ting.Freq = MidiToHz(RootMidi + 36.0f);     // D7
+				Ting.Amp = 0.1f;
+				Ting.Decay = 0.9f;
+				Ting.Pan = -Pan;
+				Play(Ting, 0.012f);
+				Ting.Timbre = Timbre_Pure;
+				Ting.Freq = MidiToHz(RootMidi + 24.0f);     // D6: body under the ring
+				Ting.Amp = 0.09f;
+				Ting.Decay = 0.7f;
+				Ting.Pan = 0.0f;
+				Play(Ting, 0.004f);
+				FSweepSpec Spark = NoiseSweep(0.46f, Filter_High, 6000.0f, 3500.0f, 0.02f, 0.8f, 0.0f, 0.035f);
+				Spark.Attack = 0.0005f;
+				Spark.Pan0 = Spark.Pan1 = Pan;
+				Spark.Echo = 0.3f;
+				Play(Spark);
+				FSweepSpec Zap = ToneSweep(0.17f, 700.0f, 2900.0f, 0.05f, 0.02f, 0.06f, 0.5f);
+				Zap.Attack = 0.001f;
+				Zap.Pan0 = 0.0f;
+				Zap.Pan1 = Pan * 1.4f;
+				Zap.Send = 0.3f;
+				Zap.Echo = 0.3f;
+				Play(Zap, 0.01f);
+				FSweepSpec Clank = ToneSweep(0.3f, 310.0f, 120.0f, 0.03f, 0.005f, 0.07f, 0.4f);
+				Clank.Attack = 0.001f;
+				Play(Clank);
+				break;
+			}
+			case ECue::EnemyHit:
+			{
+				// A tick and a blip: enough to know it landed, small enough for ten a second.
+				const float Level = Lerp(0.5f, 1.0f, Clamp01(Event.B));
+				const float Pan = 0.7f * Clamp(Event.A, -1.0f, 1.0f);
+				FSweepSpec Tick = NoiseSweep(0.3f * Level, Filter_Band, 2700.0f, 1700.0f, 0.008f, 2.5f, 0.0f, 0.02f);
+				Tick.Attack = 0.0005f;
+				Tick.Pan0 = Tick.Pan1 = Pan;
+				Tick.Send = 0.1f;
+				Play(Tick);
+				FBellSpec Blip;
+				Blip.Timbre = Timbre_Pure;
+				Blip.Freq = Random.Range(1300.0f, 1900.0f);
+				Blip.Amp = 0.05f * Level;
+				Blip.Decay = 0.07f;
+				Blip.Attack = 0.001f;
+				Blip.Pan = Pan;
+				Blip.Send = 0.2f;
+				Play(Blip);
+				break;
+			}
+			case ECue::EnemyShotCyan:
+			case ECue::EnemyShotAmber:
+			{
+				// A small falling note of the scale, cyan an octave above amber. In a storm they get
+				// quieter and lose their click, so many of them make a bubbling texture, not a wall.
+				const bool bBolt = Event.Cue == ECue::EnemyShotAmber;
+				const float Near = Clamp01(Event.B);
+				const float Heat = ShotHeat;
+				ShotHeat += 1.0f;
+				const float Level = Lerp(0.3f, 1.0f, Near) / (1.0f + 0.45f * Heat);
+				const float Pan = 0.8f * Clamp(Event.A, -1.0f, 1.0f);
+				const float End = MidiToHz(RootMidi + (bBolt ? 0.0f : 12.0f) + ScaleSemis(bAmber, Random.Int(5)));
+				FSweepSpec Pew = ToneSweep(0.13f * Level, End * 2.5f, End, 0.05f, 0.01f, 0.07f, bBolt ? 0.6f : 0.25f);
+				Pew.Curve = 0.55f;
+				Pew.Pan0 = Pew.Pan1 = Pan;
+				Pew.Send = Lerp(0.5f, 0.25f, Near);
+				Pew.Echo = 0.15f;
+				Play(Pew);
+				if (Heat < 2.5f)
+				{
+					FSweepSpec Zap = NoiseSweep(0.14f * Level, Filter_Band, bBolt ? 2400.0f : 3600.0f, 1400.0f, 0.03f, 1.8f, 0.0f, 0.04f);
+					Zap.Pan0 = Zap.Pan1 = Pan;
+					Zap.Send = Pew.Send;
+					Play(Zap);
+				}
+				break;
+			}
+			case ECue::PlayerHurt:
+			{
+				// Unmistakable: everything else ducks, and into the gap a hard crunch, a punch, glass
+				// cracking and a sour buzz falling an octave. On the last point of health it hits lower.
+				const bool bLast = Event.A < 1.5f;
+				FSweepSpec Crunch = NoiseSweep(0.8f, Filter_Band, 1150.0f, 300.0f, 0.09f, 1.1f, 0.02f, 0.16f);
+				Crunch.Bus = Bus_Hit;
+				Crunch.Attack = 0.0006f;
+				Crunch.Send = 0.2f;
+				Play(Crunch);
+				FSweepSpec Punch = ToneSweep(0.62f, 195.0f, 42.0f, 0.09f, 0.025f, bLast ? 0.34f : 0.2f, 0.4f);
+				Punch.Bus = Bus_Hit;
+				Punch.Attack = 0.001f;
+				Punch.Send = 0.1f;
+				Play(Punch);
+				FSweepSpec Buzz = ToneSweep(0.2f, MidiToHz(RootMidi + 13.0f), MidiToHz(RootMidi + 1.0f), 0.16f, 0.08f, 0.12f, 1.0f);
+				Buzz.Bus = Bus_Hit;
+				Buzz.Fm = 0.12f;
+				Buzz.Send = 0.3f;
+				Buzz.Echo = 0.2f;
+				Play(Buzz);
+				FSweepSpec Crack = NoiseSweep(0.45f, Filter_High, 5000.0f, 2500.0f, 0.03f, 0.8f, 0.0f, 0.06f);
+				Crack.Bus = Bus_Hit;
+				Crack.Attack = 0.0005f;
+				Play(Crack);
+				for (int32_t i = 0; i < 3; ++i)
+				{
+					FBellSpec Shard;
+					Shard.Bus = Bus_Hit;
+					Shard.Timbre = Timbre_Crystal;
+					Shard.Freq = Random.Range(2200.0f, 5000.0f);
+					Shard.Amp = Random.Range(0.04f, 0.07f);
+					Shard.Decay = Random.Range(0.12f, 0.3f);
+					Shard.Pan = Random.Range(-0.8f, 0.8f);
+					Shard.Send = 0.5f;
+					Shard.Echo = 0.3f;
+					Play(Shard, 0.01f + 0.05f * static_cast<float>(i) * Random.Unipolar());
+				}
+				Duck(0.7f, 0.0f);
+				break;
+			}
+			case ECue::Explosion:
+			{
+				// A deep boom, a crack on top, a body of noise and a tail of debris. Booms in a chain are
+				// tuned apart and the later ones carry less sub, so five barrels stay five explosions.
+				const float Size = Clamp01(Event.A);
+				const float Pan = 0.7f * Clamp(Event.B, -1.0f, 1.0f);
+				const float Level = Lerp(0.45f, 1.0f, Clamp01(Event.C));
+				const float Heat = BlastHeat;
+				BlastHeat += Size;
+				const float Thin = 1.0f / (1.0f + 0.55f * Heat);
+				const float Tune = Random.Range(0.85f, 1.18f);
+				FSweepSpec Boom = ToneSweep((0.3f + 0.5f * Size) * Level * Thin, Lerp(520.0f, 400.0f, Size) * Tune, 115.0f * Tune, Lerp(0.1f, 0.28f, Size), 0.03f + 0.03f * Size, Lerp(0.25f, 0.85f, Size), 0.35f);
+				Boom.ToneRatio = 0.27f;
+				Boom.Noise = (0.25f + 0.4f * Size) * Level * Thin;
+				Boom.Filter = Filter_Low;
+				Boom.Q = 0.8f;
+				Boom.Attack = 0.0015f;
+				Boom.Pan0 = Boom.Pan1 = 0.4f * Pan;
+				Boom.Send = 0.3f;
+				Boom.Echo = 0.25f;
+				Play(Boom);
+				FSweepSpec Crack = NoiseSweep((0.35f + 0.3f * Size) * Level, Filter_High, 3800.0f * Tune, 1800.0f, 0.04f, 0.8f, 0.004f, 0.05f + 0.05f * Size);
+				Crack.Attack = 0.0005f;
+				Crack.Pan0 = Crack.Pan1 = Pan;
+				Crack.Send = 0.35f;
+				Crack.Echo = 0.35f;
+				Play(Crack);
+				FSweepSpec Body = NoiseSweep((0.3f + 0.35f * Size) * Level * std::sqrt(Thin), Filter_Band, 1500.0f * Tune, 260.0f, 0.22f, 0.7f, 0.03f, Lerp(0.2f, 0.55f, Size));
+				Body.Curve = 0.7f;
+				Body.Attack = 0.002f;
+				Body.Pan0 = Body.Pan1 = Pan;
+				Body.Send = 0.45f;
+				Body.Echo = 0.4f;
+				Play(Body);
+				if (Size > 0.45f)
+				{
+					FSweepSpec Sub = ToneSweep(0.3f * Size * Level * Thin, 62.0f * Tune, 30.0f, 0.35f, 0.1f, 0.9f);
+					Sub.Attack = 0.03f;
+					Play(Sub, 0.04f);
+					FSweepSpec Dust = NoiseSweep(0.12f * Size * Level, Filter_Band, 2800.0f, 450.0f, 0.7f, 0.8f, 0.1f, 0.5f + 0.5f * Size);
+					Dust.Attack = 0.05f;
+					Dust.Pan0 = Dust.Pan1 = Pan;
+					Dust.Send = 0.45f;
+					Play(Dust, 0.05f);
+				}
+				const int32_t Pieces = Size > 0.45f ? (Heat > 1.2f ? 3 : 6) : 2;
+				for (int32_t i = 0; i < Pieces; ++i)
+				{
+					FBellSpec Piece;
+					Piece.Timbre = Timbre_Plate;
+					Piece.Freq = Random.Range(260.0f, 1100.0f);
+					Piece.Amp = Random.Range(0.035f, 0.075f) * Level * (0.4f + 0.6f * Size);
+					Piece.Decay = Random.Range(0.08f, 0.25f);
+					Piece.Attack = 0.001f;
+					Piece.Pan = Clamp(Pan + Random.Range(-0.6f, 0.6f), -1.0f, 1.0f);
+					Piece.Send = 0.45f;
+					Piece.Echo = 0.3f;
+					Play(Piece, Random.Range(0.12f, 0.3f + 0.7f * Size));
+				}
+				Duck(0.0f, 0.4f * Size * Level);
+				break;
+			}
+			case ECue::Break:
+			{
+				// A wall block going: the crack, the thud, a girder ringing, rubble raining down.
+				const float Level = Lerp(0.45f, 1.0f, Clamp01(Event.B));
+				const float Pan = 0.7f * Clamp(Event.A, -1.0f, 1.0f);
+				FSweepSpec Crack = NoiseSweep(0.55f * Level, Filter_Band, 2300.0f, 700.0f, 0.05f, 1.1f, 0.008f, 0.09f);
+				Crack.Attack = 0.0008f;
+				Crack.Pan0 = Crack.Pan1 = Pan;
+				Crack.Send = 0.35f;
+				Crack.Echo = 0.3f;
+				Play(Crack);
+				FSweepSpec Thud = ToneSweep(0.36f * Level, 560.0f, 180.0f, 0.07f, 0.012f, 0.14f, 0.3f);
+				Thud.ToneRatio = 0.3f;
+				Thud.Noise = 0.25f * Level;
+				Thud.Filter = Filter_Low;
+				Thud.Q = 0.8f;
+				Thud.Pan0 = Thud.Pan1 = 0.5f * Pan;
+				Play(Thud);
+				FBellSpec Clang;
+				Clang.Timbre = Timbre_Beam;
+				Clang.Freq = Random.Range(210.0f, 300.0f);
+				Clang.Amp = 0.1f * Level;
+				Clang.Decay = 0.45f;
+				Clang.Attack = 0.001f;
+				Clang.Pan = Pan;
+				Clang.Send = 0.5f;
+				Clang.Echo = 0.3f;
+				Play(Clang);
+				float When = 0.03f;
+				float Gap = 0.055f;
+				for (int32_t i = 0; i < 6; ++i)
+				{
+					const float Fade = 1.0f - 0.1f * static_cast<float>(i);
+					FBellSpec Stone;
+					Stone.Timbre = Timbre_Plate;
+					Stone.Freq = Random.Range(340.0f, 950.0f) * Fade;
+					Stone.Amp = Random.Range(0.07f, 0.12f) * Level * Fade;
+					Stone.Decay = Random.Range(0.06f, 0.14f);
+					Stone.Attack = 0.001f;
+					Stone.Pan = Clamp(Pan + Random.Range(-0.4f, 0.4f), -1.0f, 1.0f);
+					Stone.Send = 0.35f;
+					Stone.Echo = 0.25f;
+					Play(Stone, When);
+					When += Gap * Random.Range(0.6f, 1.4f);
+					Gap *= 1.08f;
+				}
+				FSweepSpec Dust = NoiseSweep(0.13f * Level, Filter_Band, 2400.0f, 500.0f, 0.35f, 0.8f, 0.06f, 0.4f);
+				Dust.Attack = 0.03f;
+				Dust.Pan0 = Dust.Pan1 = Pan;
+				Dust.Send = 0.4f;
+				Play(Dust, 0.02f);
+				break;
+			}
+			case ECue::DoubleJump:
+			{
+				// The jump's chirp an octave up, pushed off a puff of air, with a glint on top.
+				FSweepSpec Chirp = ToneSweep(0.12f, MidiToHz(RootMidi + 12.0f) * 2.5f, MidiToHz(RootMidi + 24.0f) * 2.5f, 0.08f, 0.025f, 0.13f, 0.12f);
+				Chirp.ToneRatio = 0.4f;
+				Chirp.Curve = 0.8f;
+				Chirp.Noise = 0.16f;
+				Chirp.Q = 1.3f;
+				Chirp.Attack = 0.004f;
+				Chirp.Send = 0.22f;
+				Chirp.Echo = 0.1f;
+				Play(Chirp);
+				FSweepSpec Puff = NoiseSweep(0.24f, Filter_Band, 1400.0f, 4200.0f, 0.06f, 1.2f, 0.01f, 0.07f);
+				Puff.Attack = 0.002f;
+				Puff.Send = 0.25f;
+				Play(Puff);
+				FBellSpec Glint;
+				Glint.Timbre = Timbre_Pure;
+				Glint.Freq = MidiToHz(RootMidi + 31.0f);
+				Glint.Amp = 0.055f;
+				Glint.Decay = 0.32f;
+				Glint.GlideFrom = 0.7f;
+				Glint.GlideTime = 0.04f;
+				Glint.Send = 0.45f;
+				Glint.Echo = 0.2f;
+				Play(Glint, 0.02f);
+				break;
+			}
+			case ECue::Slam:
+			{
+				// The ground pound: a sub drop, a crack, the shock running out along the floor both ways.
+				const float Strength = Clamp01(Event.A);
+				FSweepSpec Drop = ToneSweep(0.45f + 0.3f * Strength, 480.0f + 80.0f * Strength, 100.0f, 0.14f, 0.03f, 0.3f + 0.3f * Strength, 0.4f);
+				Drop.ToneRatio = 0.3f;
+				Drop.Noise = 0.3f + 0.3f * Strength;
+				Drop.Filter = Filter_Low;
+				Drop.Q = 0.8f;
+				Drop.Attack = 0.0015f;
+				Drop.Send = 0.3f;
+				Drop.Echo = 0.3f;
+				Play(Drop);
+				FSweepSpec Crack = NoiseSweep(0.3f + 0.2f * Strength, Filter_Band, 2400.0f, 700.0f, 0.05f, 1.0f, 0.006f, 0.09f);
+				Crack.Attack = 0.0008f;
+				Crack.Echo = 0.3f;
+				Play(Crack);
+				for (int32_t i = 0; i < 2; ++i)
+				{
+					FSweepSpec Shock = NoiseSweep(0.3f * Strength, Filter_Band, 300.0f, 1900.0f, 0.25f, 1.4f, 0.05f, 0.25f);
+					Shock.Curve = 0.8f;
+					Shock.Attack = 0.02f;
+					Shock.Pan0 = 0.0f;
+					Shock.Pan1 = i == 0 ? -0.95f : 0.95f;
+					Shock.Send = 0.4f;
+					Play(Shock, 0.02f);
+				}
+				for (int32_t i = 0; i < 3; ++i)
+				{
+					FBellSpec Rattle;
+					Rattle.Timbre = Timbre_Plate;
+					Rattle.Freq = Random.Range(300.0f, 800.0f);
+					Rattle.Amp = Random.Range(0.04f, 0.08f) * (0.4f + 0.6f * Strength);
+					Rattle.Decay = Random.Range(0.1f, 0.25f);
+					Rattle.Attack = 0.001f;
+					Rattle.Pan = Random.Range(-0.8f, 0.8f);
+					Rattle.Send = 0.4f;
+					Rattle.Echo = 0.25f;
+					Play(Rattle, Random.Range(0.06f, 0.3f));
+				}
+				Duck(0.0f, 0.3f * Strength);
+				break;
+			}
+			case ECue::GrappleFire:
+			{
+				// The tether: a click and a zip running up three octaves, out to the side it flies.
+				const float Aim = Clamp(Event.A, -1.0f, 1.0f);
+				FSweepSpec Zip = ToneSweep(0.14f, 420.0f, 3400.0f, 0.1f, 0.07f, 0.04f, 0.6f);
+				Zip.Curve = 0.7f;
+				Zip.Noise = 0.32f;
+				Zip.Q = 5.0f;
+				Zip.Pan0 = 0.0f;
+				Zip.Pan1 = 0.8f * Aim;
+				Zip.Send = 0.2f;
+				Zip.Echo = 0.2f;
+				Play(Zip);
+				FSweepSpec Click = NoiseSweep(0.36f, Filter_Band, 2200.0f, 1400.0f, 0.01f, 3.0f, 0.0f, 0.02f);
+				Click.Attack = 0.0006f;
+				Click.Send = 0.15f;
+				Play(Click);
+				break;
+			}
+			case ECue::GrappleLatch:
+			{
+				// It bites: a clink of steel, then the line reeling in, rising to the octave.
+				const float Pan = 0.7f * Clamp(Event.A, -1.0f, 1.0f);
+				FBellSpec Clink;
+				Clink.Timbre = Timbre_Plate;
+				Clink.Freq = 1500.0f;
+				Clink.Amp = 0.11f;
+				Clink.Decay = 0.22f;
+				Clink.Attack = 0.001f;
+				Clink.Pan = Pan;
+				Clink.Send = 0.4f;
+				Clink.Echo = 0.3f;
+				Play(Clink);
+				Clink.Timbre = Timbre_Crystal;
+				Clink.Freq = 2900.0f;
+				Clink.Amp = 0.06f;
+				Play(Clink, 0.008f);
+				FSweepSpec Click = NoiseSweep(0.3f, Filter_Band, 3000.0f, 1800.0f, 0.012f, 2.5f, 0.0f, 0.025f);
+				Click.Attack = 0.0006f;
+				Click.Pan0 = Click.Pan1 = Pan;
+				Play(Click);
+				FSweepSpec Reel = NoiseSweep(0.3f, Filter_Band, 450.0f, 3200.0f, 0.32f, 2.0f, 0.06f, 0.1f);
+				Reel.Curve = 1.3f;
+				Reel.Attack = 0.22f;
+				Reel.Pan0 = Pan;
+				Reel.Pan1 = 0.0f;
+				Reel.Echo = 0.2f;
+				Play(Reel, 0.02f);
+				FSweepSpec Rise = ToneSweep(0.08f, MidiToHz(RootMidi), MidiToHz(RootMidi + 12.0f), 0.3f, 0.05f, 0.1f, 0.4f);
+				Rise.Curve = 1.2f;
+				Rise.Attack = 0.2f;
+				Rise.Pan0 = Pan;
+				Rise.Pan1 = 0.0f;
+				Rise.Send = 0.3f;
+				Play(Rise, 0.02f);
+				break;
+			}
+			case ECue::Nova:
+			{
+				// The shockwave: a sub drop, a ring of bright noise opening outwards to both sides, and
+				// the chord of the moment struck in glass, sliding up into tune.
+				FSweepSpec Sub = ToneSweep(0.7f, 112.0f, 27.0f, 0.38f, 0.08f, 0.8f, 0.3f);
+				Sub.Curve = 0.7f;
+				Sub.Attack = 0.003f;
+				Sub.Send = 0.2f;
+				Play(Sub);
+				FSweepSpec Crack = NoiseSweep(0.5f, Filter_High, 4000.0f, 2000.0f, 0.03f, 0.8f, 0.004f, 0.05f);
+				Crack.Attack = 0.0005f;
+				Crack.Echo = 0.3f;
+				Play(Crack);
+				for (int32_t i = 0; i < 2; ++i)
+				{
+					FSweepSpec Ring = NoiseSweep(0.4f, Filter_Band, 500.0f, 8200.0f, 0.5f, 2.5f, 0.3f, 0.25f);
+					Ring.Curve = 0.8f;
+					Ring.Attack = 0.01f;
+					Ring.Pan0 = 0.0f;
+					Ring.Pan1 = i == 0 ? -0.95f : 0.95f;
+					Ring.Send = 0.45f;
+					Ring.Echo = 0.4f;
+					Play(Ring);
+				}
+				FSweepSpec Rise = ToneSweep(0.1f, MidiToHz(RootMidi), MidiToHz(RootMidi + 24.0f), 0.45f, 0.3f, 0.25f, 0.3f);
+				Rise.Curve = 0.8f;
+				Rise.Attack = 0.01f;
+				Rise.Send = 0.5f;
+				Rise.Echo = 0.3f;
+				Play(Rise);
+				static const int32_t Degrees[4] = { 0, 3, 5, 7 };
+				for (int32_t i = 0; i < 4; ++i)
+				{
+					FBellSpec Note;
+					Note.Timbre = Timbre_Glass;
+					Note.Freq = MidiToHz(RootMidi + 12.0f + ScaleSemis(bAmber, Degrees[i]));
+					Note.Amp = 0.1f;
+					Note.Decay = 1.6f;
+					Note.Attack = 0.003f;
+					Note.GlideFrom = 0.5f;
+					Note.GlideTime = 0.22f;
+					Note.Pan = -0.6f + 0.4f * static_cast<float>(i);
+					Note.Send = 0.7f;
+					Note.Echo = 0.4f;
+					Play(Note, 0.02f * static_cast<float>(i));
+				}
+				Duck(0.0f, 0.45f);
+				break;
+			}
+			case ECue::OverdriveOn:
+			{
+				// Time is pulled back: a tone and the air falling three octaves, and one deep thud.
+				// (The slowing of everything else follows FParams::Overdrive.)
+				FSweepSpec Fall = ToneSweep(0.16f, MidiToHz(RootMidi + 24.0f), MidiToHz(RootMidi - 12.0f), 0.55f, 0.35f, 0.35f, 0.5f);
+				Fall.Curve = 0.7f;
+				Fall.Fm = 0.02f;
+				Fall.Attack = 0.004f;
+				Fall.Send = 0.4f;
+				Fall.Echo = 0.3f;
+				Play(Fall);
+				FSweepSpec Suck = NoiseSweep(0.36f, Filter_Band, 7000.0f, 250.0f, 0.55f, 1.8f, 0.35f, 0.3f);
+				Suck.Curve = 0.7f;
+				Suck.Attack = 0.005f;
+				Suck.Send = 0.4f;
+				Play(Suck);
+				FSweepSpec Thud = ToneSweep(0.5f, 92.0f, 36.0f, 0.15f, 0.04f, 0.5f);
+				Thud.Attack = 0.003f;
+				Play(Thud);
+				break;
+			}
+			case ECue::OverdriveOff:
+			{
+				// And let go: the air rushing back up, landing on a bell at the octave.
+				FSweepSpec Rise = ToneSweep(0.12f, MidiToHz(RootMidi - 12.0f), MidiToHz(RootMidi + 12.0f), 0.3f, 0.12f, 0.12f, 0.4f);
+				Rise.Curve = 1.2f;
+				Rise.Attack = 0.15f;
+				Rise.Send = 0.3f;
+				Play(Rise);
+				FSweepSpec Air = NoiseSweep(0.3f, Filter_Band, 300.0f, 6500.0f, 0.3f, 1.8f, 0.08f, 0.12f);
+				Air.Curve = 1.2f;
+				Air.Attack = 0.2f;
+				Air.Send = 0.35f;
+				Play(Air);
+				FBellSpec Ping;
+				Ping.Timbre = Timbre_Glass;
+				Ping.Freq = MidiToHz(RootMidi + 24.0f);
+				Ping.Amp = 0.09f;
+				Ping.Decay = 0.6f;
+				Ping.Send = 0.5f;
+				Ping.Echo = 0.3f;
+				Play(Ping, 0.3f);
+				break;
+			}
+			case ECue::Swarm:
+			{
+				// Six darts leaving one after another, left and right, each a step further up the scale.
+				for (int32_t i = 0; i < 6; ++i)
+				{
+					const float Side = (i & 1) ? -1.0f : 1.0f;
+					const float From = Random.Range(480.0f, 760.0f);
+					FSweepSpec Fwip = ToneSweep(0.085f, From, From * 3.2f, 0.07f, 0.03f, 0.06f, 0.4f);
+					Fwip.Curve = 0.8f;
+					Fwip.Noise = 0.22f;
+					Fwip.Q = 3.0f;
+					Fwip.Attack = 0.004f;
+					Fwip.Pan0 = 0.0f;
+					Fwip.Pan1 = Side * Random.Range(0.4f, 0.9f);
+					Fwip.Send = 0.25f;
+					Fwip.Echo = 0.15f;
+					Play(Fwip, 0.05f * static_cast<float>(i));
+					FBellSpec Dart;
+					Dart.Timbre = Timbre_Pure;
+					Dart.Freq = MidiToHz(RootMidi + 24.0f + ScaleSemis(bAmber, i));
+					Dart.Amp = 0.04f;
+					Dart.Decay = 0.25f;
+					Dart.Pan = Side * 0.5f;
+					Dart.Send = 0.45f;
+					Dart.Echo = 0.2f;
+					Play(Dart, 0.02f + 0.05f * static_cast<float>(i));
+				}
+				FSweepSpec Kick = ToneSweep(0.26f, 180.0f, 70.0f, 0.05f, 0.01f, 0.1f);
+				Play(Kick);
+				break;
+			}
+			case ECue::EnergyFull:
+			{
+				// Ready: fifth, octave, fifth, quick and high, a step up the scale for every charge held.
+				const int32_t Step = static_cast<int32_t>(Clamp(Event.A - 1.0f, 0.0f, 3.0f));
+				static const int32_t Degrees[3] = { 3, 5, 8 };
+				for (int32_t i = 0; i < 3; ++i)
+				{
+					FBellSpec Note;
+					Note.Timbre = i < 2 ? Timbre_Glass : Timbre_Pure;
+					Note.Freq = MidiToHz(RootMidi + 12.0f + ScaleSemis(bAmber, Degrees[i] + Step));
+					Note.Amp = i < 2 ? 0.1f : 0.075f;
+					Note.Decay = i < 2 ? 0.45f : 0.9f;
+					Note.Attack = 0.002f;
+					Note.Pan = -0.3f + 0.3f * static_cast<float>(i);
+					Note.Send = 0.5f;
+					Note.Echo = 0.3f;
+					Play(Note, 0.065f * static_cast<float>(i));
+				}
+				FBellSpec Body;
+				Body.Timbre = Timbre_Warm;
+				Body.Freq = MidiToHz(RootMidi + ScaleSemis(bAmber, 3 + Step));
+				Body.Amp = 0.06f;
+				Body.Decay = 0.4f;
+				Body.Send = 0.4f;
+				Play(Body);
+				break;
+			}
+			case ECue::WeaponPickup:
+			{
+				// Racked and powered: two clacks, then three warm notes up to the octave. The scatter
+				// gun climbs from D, the lance from A.
+				const bool bLance = Event.A > 1.5f;
+				FSweepSpec Clack = NoiseSweep(0.42f, Filter_Band, 1700.0f, 1300.0f, 0.01f, 3.0f, 0.0f, 0.03f);
+				Clack.Attack = 0.0006f;
+				Clack.Send = 0.2f;
+				Play(Clack);
+				Clack.F0 = 2500.0f;
+				Clack.F1 = 1900.0f;
+				Play(Clack, 0.085f);
+				FSweepSpec Body = ToneSweep(0.22f, 150.0f, 90.0f, 0.04f, 0.01f, 0.08f, 0.3f);
+				Play(Body);
+				Play(Body, 0.085f);
+				const float Base = RootMidi + (bLance ? 7.0f : 0.0f);
+				const float Steps[3] = { 0.0f, bLance ? 5.0f : 7.0f, 12.0f };
+				for (int32_t i = 0; i < 3; ++i)
+				{
+					FBellSpec Note;
+					Note.Timbre = Timbre_Warm;
+					Note.Freq = MidiToHz(Base + Steps[i]);
+					Note.Amp = 0.11f;
+					Note.Decay = i == 2 ? 1.1f : 0.6f;
+					Note.Attack = 0.004f;
+					Note.Pan = -0.3f + 0.3f * static_cast<float>(i);
+					Note.Send = 0.5f;
+					Note.Echo = 0.25f;
+					Play(Note, 0.13f + 0.075f * static_cast<float>(i));
+				}
+				FBellSpec Top;
+				Top.Timbre = Timbre_Glass;
+				Top.Freq = MidiToHz(Base + 24.0f);
+				Top.Amp = 0.05f;
+				Top.Decay = 0.8f;
+				Top.Pan = 0.4f;
+				Top.Send = 0.6f;
+				Top.Echo = 0.3f;
+				Play(Top, 0.36f);
+				FSweepSpec Charge = NoiseSweep(0.12f, Filter_Band, 700.0f, 4500.0f, 0.3f, 2.0f, 0.05f, 0.12f);
+				Charge.Curve = 1.2f;
+				Charge.Attack = 0.22f;
+				Charge.Send = 0.4f;
+				Play(Charge, 0.08f);
+				break;
+			}
+			case ECue::WeaponSwitch:
+			{
+				// A click-clack and the weapon's own note: pulse a glass D, scatter a warm low A, lance a crystal high A.
+				const int32_t Weapon = static_cast<int32_t>(Clamp(Event.A + 0.5f, 0.0f, 2.0f));
+				FSweepSpec Click = NoiseSweep(0.36f, Filter_Band, 1900.0f + 400.0f * static_cast<float>(Weapon), 1500.0f, 0.01f, 3.5f, 0.0f, 0.02f);
+				Click.Attack = 0.0006f;
+				Click.Send = 0.15f;
+				Play(Click);
+				Click.Noise = 0.22f;
+				Click.F0 *= 1.3f;
+				Play(Click, 0.04f);
+				FSweepSpec Body = ToneSweep(0.13f, 185.0f, 120.0f, 0.03f, 0.005f, 0.05f);
+				Play(Body);
+				FBellSpec Note;
+				Note.Timbre = Weapon == 0 ? Timbre_Glass : (Weapon == 1 ? Timbre_Warm : Timbre_Crystal);
+				Note.Freq = MidiToHz(RootMidi + (Weapon == 0 ? 12.0f : (Weapon == 1 ? 7.0f : 19.0f)));
+				Note.Amp = Weapon == 1 ? 0.1f : 0.075f;
+				Note.Decay = 0.26f;
+				Note.Attack = 0.002f;
+				Note.Send = 0.35f;
+				Play(Note, 0.04f);
+				break;
+			}
+			case ECue::HealthPickup:
+			{
+				// A heartbeat coming back, and the third opening up to the fifth above it, warm.
+				FSweepSpec Beat = ToneSweep(0.26f, 112.0f, 68.0f, 0.05f, 0.02f, 0.1f, 0.2f);
+				Beat.Attack = 0.004f;
+				Play(Beat);
+				Beat.Tone = 0.19f;
+				Play(Beat, 0.17f);
+				const float Third = ScaleSemis(bAmber, 2);
+				FBellSpec Bloom;
+				Bloom.Timbre = Timbre_Warm;
+				Bloom.Attack = 0.006f;
+				Bloom.Send = 0.5f;
+				Bloom.Echo = 0.25f;
+				Bloom.Freq = MidiToHz(RootMidi + 12.0f + Third);
+				Bloom.Amp = 0.11f;
+				Bloom.Decay = 0.9f;
+				Bloom.Pan = -0.2f;
+				Play(Bloom, 0.03f);
+				Bloom.Freq = MidiToHz(RootMidi + 19.0f);
+				Bloom.Pan = 0.2f;
+				Play(Bloom, 0.17f);
+				Bloom.Timbre = Timbre_Pure;
+				Bloom.Freq = MidiToHz(RootMidi + 24.0f + Third);
+				Bloom.Amp = 0.06f;
+				Bloom.Decay = 1.1f;
+				Bloom.Pan = 0.0f;
+				Play(Bloom, 0.3f);
+				FSwellSpec Chord;
+				Chord.Count = 3;
+				Chord.Freq[0] = MidiToHz(RootMidi - 12.0f);
+				Chord.Freq[1] = MidiToHz(RootMidi - 5.0f);
+				Chord.Freq[2] = MidiToHz(RootMidi + Third);
+				Chord.Amp = 0.03f;
+				Chord.Attack = 0.14f;
+				Chord.Hold = 0.2f;
+				Chord.Release = 1.3f;
+				Chord.Bright = 0.5f;
+				Chord.Send = 0.6f;
+				Play(Chord);
+				break;
+			}
+			case ECue::ArenaStart:
+			{
+				// Locked in: a gate slams on the left, then the right, and a horn sounds the alarm, three
+				// times two notes a step apart (a half step in cyan), over a low open fifth.
+				for (int32_t i = 0; i < 2; ++i)
+				{
+					const float Side = i == 0 ? -0.65f : 0.65f;
+					const float When = 0.17f * static_cast<float>(i);
+					FSweepSpec Slam = ToneSweep(0.36f, 500.0f, 150.0f, 0.08f, 0.02f, 0.3f, 0.3f);
+					Slam.ToneRatio = 0.3f;
+					Slam.Curve = 0.7f;
+					Slam.Noise = 0.34f;
+					Slam.Filter = Filter_Low;
+					Slam.Q = 0.8f;
+					Slam.Pan0 = Slam.Pan1 = Side;
+					Slam.Send = 0.4f;
+					Slam.Echo = 0.3f;
+					Play(Slam, When);
+					FSweepSpec Bang = NoiseSweep(0.4f, Filter_Band, 1900.0f, 700.0f, 0.03f, 1.2f, 0.004f, 0.07f);
+					Bang.Pan0 = Bang.Pan1 = Side;
+					Bang.Send = 0.4f;
+					Bang.Echo = 0.3f;
+					Play(Bang, When);
+					FBellSpec Slab;
+					Slab.Timbre = Timbre_Beam;
+					Slab.Freq = i == 0 ? 147.0f : 165.0f;
+					Slab.Amp = 0.12f;
+					Slab.Decay = 0.9f;
+					Slab.Attack = 0.002f;
+					Slab.Pan = Side;
+					Slab.Send = 0.7f;
+					Slab.Echo = 0.4f;
+					Play(Slab, When);
+				}
+				for (int32_t i = 0; i < 6; ++i)
+				{
+					const float Note = MidiToHz(RootMidi + 12.0f + ScaleSemis(bAmber, (i & 1) ? 1 : 2));
+					FSweepSpec Horn = ToneSweep(0.11f, Note, Note, 0.1f, 0.09f, 0.07f, 1.0f);
+					Horn.Fm = 0.008f;
+					Horn.Attack = 0.008f;
+					Horn.Pan0 = Horn.Pan1 = (i & 1) ? 0.25f : -0.25f;
+					Horn.Send = 0.45f;
+					Horn.Echo = 0.3f;
+					Play(Horn, 0.42f + 0.13f * static_cast<float>(i));
+				}
+				FSwellSpec Floor;
+				Floor.Count = 4;
+				Floor.Freq[0] = MidiToHz(RootMidi - 24.0f);
+				Floor.Freq[1] = MidiToHz(RootMidi - 17.0f);
+				Floor.Freq[2] = MidiToHz(RootMidi - 12.0f);
+				Floor.Freq[3] = MidiToHz(RootMidi - 5.0f);
+				Floor.Amp = 0.04f;
+				Floor.Attack = 0.5f;
+				Floor.Hold = 0.5f;
+				Floor.Release = 1.5f;
+				Floor.Bright = 0.8f;
+				Floor.Send = 0.6f;
+				Play(Floor);
+				Duck(0.0f, 0.3f);
+				break;
+			}
+			case ECue::WaveStart:
+			{
+				// Here they come: a quick riser into a hit and a short bright chord, whose top note
+				// sits a step higher with every wave.
+				const int32_t Wave = static_cast<int32_t>(Clamp(Event.A - 1.0f, 0.0f, 5.0f));
+				FSweepSpec Riser = NoiseSweep(0.26f, Filter_Band, 400.0f, 5000.0f, 0.22f, 2.0f, 0.03f, 0.08f);
+				Riser.Curve = 1.3f;
+				Riser.Attack = 0.18f;
+				Play(Riser);
+				FSweepSpec Up = ToneSweep(0.1f, MidiToHz(RootMidi - 12.0f), MidiToHz(RootMidi), 0.22f, 0.05f, 0.06f, 0.6f);
+				Up.Curve = 1.2f;
+				Up.Attack = 0.15f;
+				Play(Up);
+				FSwellSpec Stab;
+				Stab.Count = 4;
+				Stab.Freq[0] = MidiToHz(RootMidi - 12.0f);
+				Stab.Freq[1] = MidiToHz(RootMidi - 5.0f);
+				Stab.Freq[2] = MidiToHz(RootMidi);
+				Stab.Freq[3] = MidiToHz(RootMidi + ScaleSemis(bAmber, 2 + Wave));
+				Stab.Amp = 0.055f;
+				Stab.Attack = 0.02f;
+				Stab.Hold = 0.12f;
+				Stab.Release = 0.7f;
+				Stab.Bright = 1.0f;
+				Stab.Delay = 0.22f;
+				Stab.Send = 0.5f;
+				Play(Stab);
+				FSweepSpec Hit = ToneSweep(0.38f, 155.0f, 50.0f, 0.06f, 0.015f, 0.14f, 0.3f);
+				Play(Hit, 0.22f);
+				FSweepSpec Rim = NoiseSweep(0.36f, Filter_Band, 1900.0f, 900.0f, 0.04f, 1.0f, 0.005f, 0.1f);
+				Rim.Echo = 0.3f;
+				Play(Rim, 0.22f);
+				break;
+			}
+			case ECue::ArenaClear:
+			{
+				// Release: the gates let go, and the chord comes home, with a run of glass up through it.
+				FSweepSpec Open = ToneSweep(0.3f, 500.0f, 150.0f, 0.08f, 0.02f, 0.28f, 0.3f);
+				Open.ToneRatio = 0.3f;
+				Open.Noise = 0.3f;
+				Open.Filter = Filter_Low;
+				Open.Q = 0.8f;
+				Open.Send = 0.35f;
+				Open.Echo = 0.3f;
+				Play(Open);
+				const float Third = ScaleSemis(bAmber, 2);
+				const float Notes[7] = { -24.0f, -17.0f, -12.0f, -5.0f, 0.0f, Third, 7.0f };
+				FSwellSpec Chord;
+				Chord.Count = 7;
+				for (int32_t i = 0; i < 7; ++i)
+				{
+					Chord.Freq[i] = MidiToHz(RootMidi + Notes[i]);
+				}
+				Chord.Amp = 0.038f;
+				Chord.Attack = 0.3f;
+				Chord.Hold = 0.7f;
+				Chord.Release = 2.8f;
+				Chord.Strum = 0.03f;
+				Chord.Bright = 0.5f;
+				Chord.Send = 0.7f;
+				Play(Chord);
+				static const int32_t Run[5] = { 0, 2, 3, 5, 7 };
+				for (int32_t i = 0; i < 5; ++i)
+				{
+					FBellSpec Note;
+					Note.Timbre = Timbre_Glass;
+					Note.Freq = MidiToHz(RootMidi + 12.0f + ScaleSemis(bAmber, Run[i]));
+					Note.Amp = 0.085f;
+					Note.Decay = i == 4 ? 1.8f : 1.1f;
+					Note.Pan = -0.5f + 0.25f * static_cast<float>(i);
+					Note.Send = 0.7f;
+					Note.Echo = 0.3f;
+					Play(Note, 0.12f + 0.08f * static_cast<float>(i));
+				}
+				PadLift = 1.0f;
+				break;
+			}
+			case ECue::BossStart:
+			{
+				// Something enormous arrives: a boom from the floor and a girder ringing, a growl and a
+				// roar of air rising for two seconds, then the second blow and a chord with the half
+				// step above home leaning on it.
+				FSweepSpec Boom = ToneSweep(0.6f, 112.0f, 32.0f, 0.3f, 0.08f, 1.4f, 0.5f);
+				Boom.Attack = 0.004f;
+				Boom.Send = 0.5f;
+				Boom.Echo = 0.3f;
+				Play(Boom);
+				FSweepSpec Crack = NoiseSweep(0.4f, Filter_Band, 1800.0f, 500.0f, 0.08f, 0.9f, 0.01f, 0.2f);
+				Crack.Send = 0.5f;
+				Crack.Echo = 0.4f;
+				Play(Crack);
+				FBellSpec Girder;
+				Girder.Timbre = Timbre_Beam;
+				Girder.Freq = MidiToHz(RootMidi - 24.0f);
+				Girder.Amp = 0.13f;
+				Girder.Decay = 3.0f;
+				Girder.Attack = 0.003f;
+				Girder.Send = 0.8f;
+				Girder.Echo = 0.4f;
+				Play(Girder);
+				FSweepSpec Roar = NoiseSweep(0.34f, Filter_Band, 180.0f, 1700.0f, 2.2f, 1.1f, 0.2f, 0.5f);
+				Roar.Curve = 1.3f;
+				Roar.Attack = 2.0f;
+				Roar.Send = 0.5f;
+				Roar.Echo = 0.2f;
+				Play(Roar, 0.1f);
+				FSweepSpec Growl = ToneSweep(0.15f, MidiToHz(RootMidi - 36.0f), MidiToHz(RootMidi - 24.0f), 2.2f, 0.3f, 0.4f, 1.0f);
+				Growl.Curve = 1.3f;
+				Growl.Fm = 0.2f;
+				Growl.Attack = 1.8f;
+				Growl.Send = 0.4f;
+				Play(Growl, 0.1f);
+				FSwellSpec Dread;
+				Dread.Count = 4;
+				Dread.Freq[0] = MidiToHz(RootMidi - 24.0f);
+				Dread.Freq[1] = MidiToHz(RootMidi - 17.0f);
+				Dread.Freq[2] = MidiToHz(RootMidi - 12.0f);
+				Dread.Freq[3] = MidiToHz(RootMidi - 11.0f);
+				Dread.Amp = 0.045f;
+				Dread.Attack = 1.9f;
+				Dread.Hold = 0.4f;
+				Dread.Release = 1.2f;
+				Dread.Bright = 1.0f;
+				Dread.Send = 0.6f;
+				Play(Dread);
+				// The second blow.
+				const float Then = 2.4f;
+				FSweepSpec Blow = ToneSweep(0.72f, 135.0f, 30.0f, 0.25f, 0.08f, 1.6f, 0.5f);
+				Blow.Attack = 0.003f;
+				Blow.Send = 0.5f;
+				Blow.Echo = 0.3f;
+				Play(Blow, Then);
+				FSweepSpec Snap = NoiseSweep(0.55f, Filter_High, 3500.0f, 1500.0f, 0.05f, 0.8f, 0.006f, 0.1f);
+				Snap.Attack = 0.0005f;
+				Snap.Echo = 0.4f;
+				Play(Snap, Then);
+				FSweepSpec Wash = NoiseSweep(0.5f, Filter_Band, 1500.0f, 240.0f, 0.4f, 0.7f, 0.05f, 0.9f);
+				Wash.Send = 0.6f;
+				Wash.Echo = 0.4f;
+				Play(Wash, Then);
+				FSwellSpec Braam;
+				Braam.Count = 5;
+				Braam.Freq[0] = MidiToHz(RootMidi - 24.0f);
+				Braam.Freq[1] = MidiToHz(RootMidi - 12.0f);
+				Braam.Freq[2] = MidiToHz(RootMidi - 5.0f);
+				Braam.Freq[3] = MidiToHz(RootMidi);
+				Braam.Freq[4] = MidiToHz(RootMidi + 1.0f);
+				Braam.Amp = 0.06f;
+				Braam.Attack = 0.05f;
+				Braam.Hold = 0.8f;
+				Braam.Release = 2.0f;
+				Braam.Bright = 1.0f;
+				Braam.Delay = Then;
+				Braam.Send = 0.6f;
+				Play(Braam);
+				Duck(0.0f, 0.5f);
+				break;
+			}
+			case ECue::BossPhase:
+			{
+				// It gets worse: a blow, a short hard chord, and a horn climbing (to the fifth; to the
+				// octave for the last phase).
+				const bool bLast = Event.A > 2.5f;
+				FSweepSpec Blow = ToneSweep(0.68f, 140.0f, 32.0f, 0.2f, 0.06f, 0.9f, 0.5f);
+				Blow.Attack = 0.003f;
+				Blow.Send = 0.4f;
+				Blow.Echo = 0.3f;
+				Play(Blow);
+				FSweepSpec Snap = NoiseSweep(0.5f, Filter_High, 3500.0f, 1500.0f, 0.05f, 0.8f, 0.006f, 0.09f);
+				Snap.Attack = 0.0005f;
+				Snap.Echo = 0.4f;
+				Play(Snap);
+				FSweepSpec Wash = NoiseSweep(0.4f, Filter_Band, 1400.0f, 260.0f, 0.3f, 0.7f, 0.04f, 0.6f);
+				Wash.Send = 0.5f;
+				Wash.Echo = 0.4f;
+				Play(Wash);
+				FSwellSpec Braam;
+				Braam.Count = bLast ? 5 : 4;
+				Braam.Freq[0] = MidiToHz(RootMidi - 24.0f);
+				Braam.Freq[1] = MidiToHz(RootMidi - 12.0f);
+				Braam.Freq[2] = MidiToHz(RootMidi - 5.0f);
+				Braam.Freq[3] = MidiToHz(RootMidi + 1.0f);
+				Braam.Freq[4] = MidiToHz(RootMidi + 7.0f);
+				Braam.Amp = 0.058f;
+				Braam.Attack = 0.03f;
+				Braam.Hold = 0.4f;
+				Braam.Release = 1.3f;
+				Braam.Bright = 1.0f;
+				Braam.Send = 0.55f;
+				Play(Braam);
+				FSweepSpec Horn = ToneSweep(0.13f, MidiToHz(RootMidi), MidiToHz(RootMidi + (bLast ? 12.0f : 7.0f)), 0.45f, 0.42f, 0.25f, 1.0f);
+				Horn.Curve = 1.2f;
+				Horn.Fm = 0.01f;
+				Horn.Attack = 0.05f;
+				Horn.Send = 0.5f;
+				Horn.Echo = 0.4f;
+				Play(Horn, 0.12f);
+				for (int32_t i = 0; i < 4; ++i)
+				{
+					FBellSpec Piece;
+					Piece.Timbre = Timbre_Plate;
+					Piece.Freq = Random.Range(300.0f, 1100.0f);
+					Piece.Amp = Random.Range(0.04f, 0.08f);
+					Piece.Decay = Random.Range(0.1f, 0.3f);
+					Piece.Attack = 0.001f;
+					Piece.Pan = Random.Range(-0.9f, 0.9f);
+					Piece.Send = 0.5f;
+					Piece.Echo = 0.3f;
+					Play(Piece, Random.Range(0.1f, 0.6f));
+				}
+				Duck(0.0f, 0.45f);
+				break;
+			}
+			case ECue::BossDown:
+			{
+				// The long fall: it is hit, groans down three octaves while it blows apart from the
+				// inside, one last enormous blast, and then the chord of home, major, with bells climbing.
+				FSweepSpec First = ToneSweep(0.6f, 480.0f, 110.0f, 0.2f, 0.05f, 0.7f, 0.4f);
+				First.ToneRatio = 0.28f;
+				First.Noise = 0.5f;
+				First.Filter = Filter_Low;
+				First.Q = 0.8f;
+				First.Send = 0.4f;
+				First.Echo = 0.3f;
+				Play(First);
+				FSweepSpec Snap = NoiseSweep(0.55f, Filter_High, 3800.0f, 1600.0f, 0.05f, 0.8f, 0.006f, 0.1f);
+				Snap.Attack = 0.0005f;
+				Snap.Echo = 0.4f;
+				Play(Snap);
+				FSweepSpec Groan = ToneSweep(0.2f, 300.0f, 38.0f, 2.3f, 1.9f, 0.5f, 1.0f);
+				Groan.Curve = 0.9f;
+				Groan.Fm = 0.12f;
+				Groan.Noise = 0.3f;
+				Groan.Q = 2.5f;
+				Groan.Attack = 0.03f;
+				Groan.Pan0 = -0.3f;
+				Groan.Pan1 = 0.3f;
+				Groan.Send = 0.5f;
+				Groan.Echo = 0.3f;
+				Play(Groan, 0.05f);
+				static const float Blasts[6] = { 0.3f, 0.58f, 0.92f, 1.2f, 1.5f, 1.76f };
+				for (int32_t i = 0; i < 6; ++i)
+				{
+					const float Pan = Random.Range(-0.8f, 0.8f);
+					const float Tune = Random.Range(0.8f, 1.25f);
+					FSweepSpec Pop = ToneSweep(0.34f, 460.0f * Tune, 130.0f, 0.12f, 0.03f, 0.4f, 0.35f);
+					Pop.ToneRatio = 0.27f;
+					Pop.Noise = 0.36f;
+					Pop.Filter = Filter_Low;
+					Pop.Q = 0.8f;
+					Pop.Pan0 = Pop.Pan1 = 0.5f * Pan;
+					Pop.Send = 0.35f;
+					Pop.Echo = 0.3f;
+					Play(Pop, Blasts[i]);
+					FSweepSpec Spit = NoiseSweep(0.36f, Filter_High, 3600.0f * Tune, 1700.0f, 0.04f, 0.8f, 0.004f, 0.08f);
+					Spit.Attack = 0.0005f;
+					Spit.Pan0 = Spit.Pan1 = Pan;
+					Spit.Send = 0.4f;
+					Spit.Echo = 0.35f;
+					Play(Spit, Blasts[i]);
+				}
+				for (int32_t i = 0; i < 10; ++i)
+				{
+					FBellSpec Piece;
+					Piece.Timbre = (i & 1) ? Timbre_Plate : Timbre_Beam;
+					Piece.Freq = Random.Range(200.0f, 1200.0f);
+					Piece.Amp = Random.Range(0.04f, 0.09f);
+					Piece.Decay = Random.Range(0.12f, 0.45f);
+					Piece.Attack = 0.001f;
+					Piece.Pan = Random.Range(-0.9f, 0.9f);
+					Piece.Send = 0.5f;
+					Piece.Echo = 0.3f;
+					Play(Piece, Random.Range(0.3f, 3.2f));
+				}
+				const float Then = 2.15f;
+				FSweepSpec Last = ToneSweep(0.74f, 520.0f, 96.0f, 0.34f, 0.08f, 1.8f, 0.5f);
+				Last.ToneRatio = 0.29f;
+				Last.Noise = 0.6f;
+				Last.Filter = Filter_Low;
+				Last.Q = 0.8f;
+				Last.Attack = 0.003f;
+				Last.Send = 0.5f;
+				Last.Echo = 0.3f;
+				Play(Last, Then);
+				FSweepSpec Wash = NoiseSweep(0.6f, Filter_Band, 1600.0f, 200.0f, 0.5f, 0.7f, 0.06f, 0.9f);
+				Wash.Send = 0.6f;
+				Wash.Echo = 0.4f;
+				Play(Wash, Then);
+				FSweepSpec Rip = NoiseSweep(0.55f, Filter_High, 4200.0f, 1500.0f, 0.06f, 0.8f, 0.008f, 0.12f);
+				Rip.Attack = 0.0005f;
+				Rip.Echo = 0.4f;
+				Play(Rip, Then);
+				FSwellSpec Home;
+				static const float Notes[8] = { -24.0f, -17.0f, -12.0f, -5.0f, 0.0f, 4.0f, 7.0f, 12.0f };
+				Home.Count = 8;
+				for (int32_t i = 0; i < 8; ++i)
+				{
+					Home.Freq[i] = MidiToHz(RootMidi + Notes[i]);
+				}
+				Home.Amp = 0.046f;
+				Home.Attack = 0.45f;
+				Home.Hold = 1.3f;
+				Home.Release = 3.6f;
+				Home.Strum = 0.04f;
+				Home.Bright = 0.6f;
+				Home.Delay = Then + 0.2f;
+				Home.Send = 0.8f;
+				Play(Home);
+				static const float Climb[7] = { 12.0f, 16.0f, 19.0f, 24.0f, 28.0f, 31.0f, 36.0f };
+				for (int32_t i = 0; i < 7; ++i)
+				{
+					FBellSpec Bell;
+					Bell.Timbre = Timbre_Glass;
+					Bell.Freq = MidiToHz(RootMidi + Climb[i]);
+					Bell.Amp = 0.09f - 0.006f * static_cast<float>(i);
+					Bell.Decay = 2.8f;
+					Bell.Pan = -0.6f + 0.2f * static_cast<float>(i);
+					Bell.Send = 0.9f;
+					Bell.Echo = 0.35f;
+					Play(Bell, Then + 0.45f + 0.12f * static_cast<float>(i));
+				}
+				PadLift = 1.0f;
+				Duck(0.0f, 0.6f);
+				break;
+			}
 			}
 		}
 
@@ -2150,87 +3510,34 @@ namespace SparkDsp
 		{
 			for (int32_t Frame = 0; Frame < NumFrames; ++Frame)
 			{
-				if (--ControlCountdown <= 0)
+				float L, R;
+				if (Warp > 0.0005f)
 				{
-					ControlCountdown = ControlSamples;
-					Control();
-				}
-
-				FBusFrame Bus[Bus_Num];
-				TickAmbience(Bus[Bus_Ambience]);
-				TickPad(Bus[Bus_Music]);
-				TickRobot(Bus[Bus_Sfx]);
-
-				for (FBell& Bell : Bells)
-				{
-					if (Bell.bActive)
+					// Overdrive: the world is rendered slower than it is played, like a tape held back.
+					// Every pitch, every decay and the music's tempo drop together; then it goes under water.
+					WarpPos += 1.0f - (1.0f - OverdriveRate) * Warp;
+					if (WarpPos >= 1.0f)
 					{
-						Bus[Bell.Bus].Add(Bell.Tick(), Bell.GainL, Bell.GainR, Bell.Send, Bell.Echo);
+						WarpPos -= 1.0f;
+						WarpFrom[0] = WarpTo[0];
+						WarpFrom[1] = WarpTo[1];
+						Generate(WarpTo[0], WarpTo[1]);
 					}
+					L = Lerp(WarpFrom[0], WarpTo[0], WarpPos);
+					R = Lerp(WarpFrom[1], WarpTo[1], WarpPos);
+					WaterLp[0].Process(L);
+					WaterLp[1].Process(R);
+					const float Wet = 0.88f * Clamp01(Warp * 3.0f);
+					L = Lerp(L, WaterLp[0].Low, Wet);
+					R = Lerp(R, WaterLp[1].Low, Wet);
 				}
-				for (FSweep& Sweep : Sweeps)
+				else
 				{
-					if (Sweep.bActive)
-					{
-						Bus[Sweep.Spec.Bus].Add(Sweep.Tick(), Sweep.GainL, Sweep.GainR, Sweep.Spec.Send, Sweep.Spec.Echo);
-					}
+					Generate(L, R);
+					WarpTo[0] = L;
+					WarpTo[1] = R;
+					WarpPos = 1.0f;
 				}
-				for (FSwell& Swell : Swells)
-				{
-					if (Swell.bActive)
-					{
-						float L, R;
-						Swell.Tick(L, R);
-						FBusFrame& To = Bus[Swell.Spec.Bus];
-						To.DryL += L;
-						To.DryR += R;
-						To.RevL += L * Swell.Spec.Send;
-						To.RevR += R * Swell.Spec.Send;
-					}
-				}
-				for (FLamp& Lamp : Lamps)
-				{
-					if (Lamp.bActive)
-					{
-						Bus[Bus_Sfx].Add(Lamp.Tick(SampleRate) * 0.5f, Lamp.GainL, Lamp.GainR, 0.45f, 0.1f);
-					}
-				}
-				for (FGroan& Groan : Groans)
-				{
-					if (Groan.bActive)
-					{
-						Bus[Bus_Ambience].Add(Groan.Tick() * GroanGain, Groan.GainL * 0.25f, Groan.GainR * 0.25f, 4.0f, 0.0f);
-					}
-				}
-
-				// Music goes dark with the light.
-				FBusFrame& Music = Bus[Bus_Music];
-				Music.DryL = MusicLp[0].Process(Music.DryL);
-				Music.DryR = MusicLp[1].Process(Music.DryR);
-
-				const float GA = Mix.Ambience;
-				const float GM = Mix.Music * MusicGain;
-				const float GS = Mix.Sfx;
-				float DryL = GA * Bus[Bus_Ambience].DryL + GM * Music.DryL + GS * Bus[Bus_Sfx].DryL;
-				float DryR = GA * Bus[Bus_Ambience].DryR + GM * Music.DryR + GS * Bus[Bus_Sfx].DryR;
-				float RevL = GA * Bus[Bus_Ambience].RevL + GM * Music.RevL + GS * Bus[Bus_Sfx].RevL;
-				float RevR = GA * Bus[Bus_Ambience].RevR + GM * Music.RevR + GS * Bus[Bus_Sfx].RevR;
-				const float EchoIn = GA * Bus[Bus_Ambience].Echo + GM * Music.Echo + GS * Bus[Bus_Sfx].Echo;
-
-				float EchoL, EchoR;
-				Echo.Process(EchoIn, EchoL, EchoR);
-				DryL += 0.35f * EchoL;
-				DryR += 0.35f * EchoR;
-				RevL += 0.5f * EchoL;
-				RevR += 0.5f * EchoR;
-
-				float WetL, WetR;
-				Reverb.Process(RevL, RevR, WetL, WetR);
-
-				float L = DryL + Mix.Reverb * WetL;
-				float R = DryR + Mix.Reverb * WetR;
-				L -= DcBlock[0].Process(L);
-				R -= DcBlock[1].Process(R);
 				const float Gain = Mix.Master * Volume * MasterFade * MasterGain;
 				L *= Gain;
 				R *= Gain;
@@ -2241,10 +3548,152 @@ namespace SparkDsp
 		}
 
 	private:
+		/** One frame of everything, before the master gain and the limiter. */
+		void Generate(float& OutL, float& OutR)
+		{
+			if (--ControlCountdown <= 0)
+			{
+				ControlCountdown = ControlSamples;
+				Control();
+			}
+
+			FBusFrame Bus[Bus_Num];
+			TickAmbience(Bus[Bus_Ambience]);
+			TickPad(Bus[Bus_Music]);
+			TickCombat(Bus[Bus_Music], Bus[Bus_Hit]);
+			TickRobot(Bus[Bus_Sfx]);
+
+			for (FBell& Bell : Bells)
+			{
+				if (Bell.bActive)
+				{
+					Bus[Bell.Bus].Add(Bell.Tick(), Bell.GainL, Bell.GainR, Bell.Send, Bell.Echo);
+				}
+			}
+			for (FSweep& Sweep : Sweeps)
+			{
+				if (Sweep.bActive)
+				{
+					Bus[Sweep.Spec.Bus].Add(Sweep.Tick(), Sweep.GainL, Sweep.GainR, Sweep.Spec.Send, Sweep.Spec.Echo);
+				}
+			}
+			for (FSwell& Swell : Swells)
+			{
+				if (Swell.bActive)
+				{
+					float L, R;
+					Swell.Tick(L, R);
+					FBusFrame& To = Bus[Swell.Spec.Bus];
+					To.DryL += L;
+					To.DryR += R;
+					To.RevL += L * Swell.Spec.Send;
+					To.RevR += R * Swell.Spec.Send;
+				}
+			}
+			for (FLamp& Lamp : Lamps)
+			{
+				if (Lamp.bActive)
+				{
+					Bus[Bus_Sfx].Add(Lamp.Tick(SampleRate) * 0.5f, Lamp.GainL, Lamp.GainR, 0.45f, 0.1f);
+				}
+			}
+			for (FGroan& Groan : Groans)
+			{
+				if (Groan.bActive)
+				{
+					Bus[Bus_Ambience].Add(Groan.Tick() * GroanGain, Groan.GainL * 0.25f, Groan.GainR * 0.25f, 4.0f, 0.0f);
+				}
+			}
+
+			// Music goes dark with the light.
+			FBusFrame& Music = Bus[Bus_Music];
+			Music.DryL = MusicLp[0].Process(Music.DryL);
+			Music.DryR = MusicLp[1].Process(Music.DryR);
+
+			// Ducking: a hit on the robot pushes everything else down for a moment; the big blasts push the music.
+			const float Under = 1.0f - DuckAll;
+			const float GA = Mix.Ambience * Under;
+			const float GM = Mix.Music * MusicGain * Under * (1.0f - DuckMusic);
+			const float GS = Mix.Sfx;
+			const FBusFrame& Hit = Bus[Bus_Hit];
+			const FBusFrame& Sfx = Bus[Bus_Sfx];
+			float DryL = GA * Bus[Bus_Ambience].DryL + GM * Music.DryL + GS * (Under * Sfx.DryL + Hit.DryL);
+			float DryR = GA * Bus[Bus_Ambience].DryR + GM * Music.DryR + GS * (Under * Sfx.DryR + Hit.DryR);
+			float RevL = GA * Bus[Bus_Ambience].RevL + GM * Music.RevL + GS * (Under * Sfx.RevL + Hit.RevL);
+			float RevR = GA * Bus[Bus_Ambience].RevR + GM * Music.RevR + GS * (Under * Sfx.RevR + Hit.RevR);
+			const float EchoIn = GA * Bus[Bus_Ambience].Echo + GM * Music.Echo + GS * (Under * Sfx.Echo + Hit.Echo);
+
+			float EchoL, EchoR;
+			Echo.Process(EchoIn, EchoL, EchoR);
+			DryL += 0.35f * EchoL;
+			DryR += 0.35f * EchoR;
+			RevL += 0.5f * EchoL;
+			RevR += 0.5f * EchoR;
+
+			float WetL, WetR;
+			Reverb.Process(RevL, RevR, WetL, WetR);
+
+			float L = DryL + Mix.Reverb * WetL;
+			float R = DryR + Mix.Reverb * WetR;
+			OutL = L - DcBlock[0].Process(L);
+			OutR = R - DcBlock[1].Process(R);
+		}
+
 		// Overall levels, set by measurement (Tools/Audio).
 		static constexpr float MasterGain = 1.0f;
 		static constexpr float GroanGain = 9.0f;
 		static constexpr int32_t ControlSamples = 16;
+
+		// ---- shorthands for the two commonest sweeps ----
+
+		/** A tone gliding from F0 to F1 (Hz, times ToneRatio if that is set afterwards). */
+		static FSweepSpec ToneSweep(float Level, float F0, float F1, float Time, float Hold, float Decay, float Edge = 0.0f)
+		{
+			FSweepSpec Spec;
+			Spec.Tone = Level;
+			Spec.ToneEdge = Edge;
+			Spec.F0 = F0;
+			Spec.F1 = F1;
+			Spec.Time = Time;
+			Spec.Curve = 0.6f;
+			Spec.Attack = 0.002f;
+			Spec.Hold = Hold;
+			Spec.Decay = Decay;
+			Spec.Send = 0.15f;
+			return Spec;
+		}
+
+		/** Noise through a filter moving from F0 to F1. */
+		static FSweepSpec NoiseSweep(float Level, int32_t Filter, float F0, float F1, float Time, float Q, float Hold, float Decay)
+		{
+			FSweepSpec Spec;
+			Spec.Noise = Level;
+			Spec.Filter = Filter;
+			Spec.F0 = F0;
+			Spec.F1 = F1;
+			Spec.Time = Time;
+			Spec.Q = Q;
+			Spec.Attack = 0.001f;
+			Spec.Hold = Hold;
+			Spec.Decay = Decay;
+			Spec.Send = 0.3f;
+			return Spec;
+		}
+
+		/** Pushes everything but Bus_Hit down by All, and the music by Music (0..1), for a moment. */
+		void Duck(float All, float Music)
+		{
+			if (All > DuckAllTarget)
+			{
+				DuckAllTarget = All;
+				DuckAllHold = 0.1f;
+			}
+			if (Music > DuckMusicTarget)
+			{
+				DuckMusicTarget = Music;
+				DuckMusicHold = 0.08f;
+			}
+		}
 
 		// ---- voice pools ----
 
@@ -2349,6 +3798,52 @@ namespace SparkDsp
 			GlideGain += SlewCoef(Params.Glide > GlideGain ? 0.07f : 0.16f, Dt) * (Clamp01(Params.Glide) - GlideGain);
 			PadLift *= std::exp(-Dt / 2.5f);
 
+			// Combat.
+			const float SkidNow = Clamp01(Params.Skid);
+			SkidGain += SlewCoef(SkidNow > SkidGain ? 0.03f : 0.09f, Dt) * (SkidNow - SkidGain);
+			const float ChargeNow = Clamp01(Params.Charge);
+			if (ChargeNow > 0.005f)
+			{
+				ChargeLevel += SlewCoef(0.04f, Dt) * (ChargeNow - ChargeLevel);
+			}
+			else if (ChargeGain < 0.002f)
+			{
+				ChargeLevel = 0.0f;
+			}
+			const float ChargeWanted = ChargeNow > 0.005f ? 0.3f + 0.7f * ChargeNow : 0.0f;
+			ChargeGain += SlewCoef(ChargeWanted > ChargeGain ? 0.05f : 0.035f, Dt) * (ChargeWanted - ChargeGain);
+			ShotHeat -= ShotHeat * SlewCoef(0.3f, Dt);
+			BlastHeat -= BlastHeat * SlewCoef(0.45f, Dt);
+			SinceKill += Dt;
+			DuckAll += SlewCoef(DuckAllTarget > DuckAll ? 0.004f : 0.06f, Dt) * (DuckAllTarget - DuckAll);
+			DuckMusic += SlewCoef(DuckMusicTarget > DuckMusic ? 0.006f : 0.08f, Dt) * (DuckMusicTarget - DuckMusic);
+			if ((DuckAllHold -= Dt) <= 0.0f)
+			{
+				DuckAllTarget -= DuckAllTarget * SlewCoef(0.2f, Dt);
+			}
+			if ((DuckMusicHold -= Dt) <= 0.0f)
+			{
+				DuckMusicTarget -= DuckMusicTarget * SlewCoef(0.3f, Dt);
+			}
+			const float WarpNow = Clamp01(Params.Overdrive);
+			Warp += SlewCoef(WarpNow > Warp ? 0.12f : 0.16f, Dt) * (WarpNow - Warp);
+			if (Warp > 0.0005f)
+			{
+				if (!bWarping)
+				{
+					bWarping = true;
+					WaterLp[0].Reset();
+					WaterLp[1].Reset();
+				}
+				const float Cutoff = 16000.0f * std::pow(OverdriveLowpassHz / 16000.0f, Warp);
+				WaterLp[0].Set(SampleRate, Cutoff, 0.8f);
+				WaterLp[1].Set(SampleRate, Cutoff, 0.8f);
+			}
+			else
+			{
+				bWarping = false;
+			}
+
 			// Pending cues.
 			for (FPending& P : Pending)
 			{
@@ -2425,6 +3920,7 @@ namespace SparkDsp
 
 			ControlAmbience(Dt);
 			ControlMusic(Dt, bAmber || bFinished);
+			ControlCombat(Dt, bAmber || bFinished);
 			ControlRobot(Dt);
 		}
 
@@ -2652,7 +4148,7 @@ namespace SparkDsp
 		void ControlMusic(float Dt, bool bAmber)
 		{
 			// The chord moves rarely, and only under a fade.
-			ChordTimer -= Dt;
+			ChordTimer -= Dt * (1.0f + 1.5f * Combat);   // in a fight the harmony moves sooner
 			if (ChordTimer <= 0.0f && ChordFade >= 1.0f)
 			{
 				bChordLeaving = true;
@@ -2810,12 +4306,263 @@ namespace SparkDsp
 					R += Gain * (0.15f * Stack[0] + 0.85f * Stack[1]);
 				}
 			}
-			L = PadLp[0].Process(L) * PadLevel;
-			R = PadLp[1].Process(R) * PadLevel;
+			const float Level = PadLevel * (1.0f - 0.3f * KickDuck);     // the pad breathes with the kick
+			L = PadLp[0].Process(L) * Level;
+			R = PadLp[1].Process(R) * Level;
 			Bus.DryL += L;
 			Bus.DryR += R;
 			Bus.RevL += 0.8f * L;
 			Bus.RevR += 0.8f * R;
+		}
+
+		// ---- combat music ----
+		//
+		// A sixteenth-note clock drives a kick, a hat, a snare, a gated bass, an arpeggio of bells and,
+		// for the boss, chord stabs. Each comes in at its own point as Combat rises, so the music
+		// grows instead of switching: ticks and a sparse bass first (0.1), the kick (0.25), the
+		// arpeggio and the snare (0.5), everything doubled up and the stabs (0.9). All of it follows
+		// the pad's chord (taken at each bar line) and the light's scale.
+
+		static constexpr float KickLevel = 0.42f;
+		static constexpr float BassAmp = 0.15f;
+		static constexpr float HatLevel = 0.055f;
+		static constexpr float SnareLevel = 0.16f;
+		static constexpr float ArpLevel = 0.05f;
+		static constexpr float StabAmp = 0.036f;
+		static constexpr float HeartLevel = 0.5f;
+		static constexpr int32_t StabNotes = 4;
+
+		void ControlCombat(float Dt, bool bAmber)
+		{
+			const float Wanted = Clamp01(Params.Combat);
+			Combat += SlewCoef(Wanted > Combat ? 0.7f : 1.3f, Dt) * (Wanted - Combat);
+			const float LowNow = Params.LowHealth > 0.5f && Params.Dead < 0.5f ? 1.0f : 0.0f;
+			HeartGain += SlewCoef(0.25f, Dt) * (LowNow - HeartGain);
+			KickDuck += SlewCoef(0.003f, Dt) * (KickDuckTarget - KickDuck);
+			KickDuckTarget -= KickDuckTarget * SlewCoef(0.09f, Dt);
+
+			if (Combat < 0.004f && HeartGain < 0.01f)
+			{
+				// Idle: the next fight starts on a downbeat.
+				SeqStep = -1;
+				SeqTime = 100.0f;
+				return;
+			}
+
+			const float C = Combat;
+			const float StepLen = 15.0f / Lerp(CombatBpmLow, CombatBpmHigh, C);
+			BassLp.Set(SampleRate, 200.0f + 500.0f * C + BassBite * (500.0f + 1500.0f * C), 1.5f);
+			BassBite -= BassBite * SlewCoef(0.05f, Dt);
+			const float StabCutoff = 700.0f + StabBite * 2600.0f;
+			StabLp[0].Set(SampleRate, StabCutoff, 1.0f);
+			StabLp[1].Set(SampleRate, StabCutoff, 1.0f);
+			StabBite -= StabBite * SlewCoef(0.09f, Dt);
+
+			SeqTime += Dt;
+			if (SeqTime >= StepLen)
+			{
+				SeqTime = SeqTime > 2.0f * StepLen ? 0.0f : SeqTime - StepLen;
+				++SeqStep;
+				SeqTick(C, StepLen, bAmber);
+			}
+		}
+
+		void SeqTick(float C, float StepLen, bool bAmber)
+		{
+			const int32_t S = SeqStep & 15;            // sixteenth in the bar
+			const int32_t Bar = (SeqStep >> 4) & 3;    // bar in the four-bar phrase
+			if (S == 0)
+			{
+				SeqRoot = static_cast<float>(ChordRoot);
+			}
+			const float Vel = SeqRandom.Range(0.85f, 1.0f);
+
+			// Low health: a heartbeat on the half bar, lub and dub, with the music if there is any.
+			if (HeartGain > 0.01f)
+			{
+				if ((S & 7) == 0)
+				{
+					Heart.Trigger(HeartLevel * HeartGain, SampleRate, 52.0f, 60.0f, 0.24f, 0.05f, 3.0f);
+				}
+				else if ((S & 7) == 2)
+				{
+					Heart.Trigger(0.7f * HeartLevel * HeartGain, SampleRate, 60.0f, 70.0f, 0.2f, 0.05f, 3.0f);
+				}
+			}
+			if (C < 0.004f)
+			{
+				return;
+			}
+
+			// Kick: half time at first, four on the floor from about 0.4, pushes added near the top.
+			const float KickGain = Smoothstep((C - 0.14f) / 0.22f);
+			float KickHit = 0.0f;
+			if ((S & 7) == 0)
+			{
+				KickHit = 1.0f;
+			}
+			else if ((S & 3) == 0)
+			{
+				KickHit = Smoothstep((C - 0.32f) / 0.15f);
+			}
+			else if (S == 14 && (Bar & 1) != 0)
+			{
+				KickHit = 0.8f * Smoothstep((C - 0.55f) / 0.15f);
+			}
+			else if ((S == 7 && Bar == 3) || (S == 11 && Bar == 1))
+			{
+				KickHit = 0.75f * Smoothstep((C - 0.85f) / 0.1f);
+			}
+			if (KickGain * KickHit > 0.01f)
+			{
+				KickDrum.Trigger(KickLevel * KickGain * KickHit, SampleRate, 47.0f, 125.0f, 0.3f, 0.07f, 2.6f);
+				KickDuckTarget = KickGain * KickHit;
+			}
+
+			// Hat: eighth-note ticks first, then sixteenths with the off-beat open.
+			const float HatGain = Smoothstep((C - 0.03f) / 0.2f);
+			const float HatHit = (S & 1) != 0 ? 0.45f * Smoothstep((C - 0.25f) / 0.15f) : ((S & 3) == 2 ? 1.0f : 0.7f);
+			if (HatGain * HatHit > 0.01f)
+			{
+				const bool bOpen = (S & 3) == 2 && C > 0.55f;
+				Hat.Trigger(HatLevel * HatGain * HatHit * Vel, bOpen ? 0.16f : 0.04f, SampleRate, (S & 1) != 0 ? 0.3f : -0.2f);
+			}
+
+			// Snare on two and four; a roll into the phrase's end when it is a boss.
+			const float SnareGain = Smoothstep((C - 0.45f) / 0.2f);
+			float SnareHit = 0.0f;
+			if ((S & 7) == 4)
+			{
+				SnareHit = 1.0f;
+			}
+			else if (Bar == 3 && S >= 13)
+			{
+				SnareHit = (0.35f + 0.15f * static_cast<float>(S - 13)) * Smoothstep((C - 0.8f) / 0.1f);
+			}
+			if (SnareGain * SnareHit > 0.01f)
+			{
+				Snare.Trigger(SnareLevel * SnareGain * SnareHit * Vel, 0.16f, SampleRate, 0.08f);
+				SnareBody.Trigger(0.8f * SnareLevel * SnareGain * SnareHit, SampleRate, 165.0f, 70.0f, 0.11f, 0.03f, 1.5f);
+			}
+
+			// Bass: a gated ostinato on the chord's root, reaching for the octave, the fifth and the seventh.
+			static constexpr int32_t Rest = -99;
+			static const int32_t BassA[16] = { 0, Rest, 0, 0, Rest, 0, 5, 0, 0, Rest, 0, 3, Rest, 0, 4, 5 };
+			static const int32_t BassB[16] = { 0, Rest, 0, 0, Rest, 0, 5, 0, 0, Rest, 0, 5, 4, Rest, 3, 2 };
+			const float BassGain = Smoothstep((C - 0.06f) / 0.25f);
+			const int32_t BassNote = ((Bar & 1) != 0 ? BassB : BassA)[S];
+			if (BassGain > 0.01f && BassNote != Rest && ((S & 1) == 0 || C > 0.42f))
+			{
+				BassInc = MidiToHz(RootMidi - 24.0f + SeqRoot + ScaleSemis(bAmber, BassNote)) / SampleRate;
+				BassLevel = BassAmp * BassGain * ((S & 3) == 0 ? 1.0f : 0.8f);
+				BassHold = static_cast<int32_t>(0.5f * StepLen * SampleRate);
+				BassBite = 1.0f;
+			}
+
+			// Arpeggio: bells running up and down the scale over the chord, eighths, then sixteenths.
+			static const int32_t Shape[8] = { 0, 2, 3, 5, 7, 5, 3, 2 };
+			static const int32_t Lift[4] = { 0, 0, 1, -1 };
+			const float ArpGain = Smoothstep((C - 0.34f) / 0.3f);
+			if (ArpGain > 0.01f && ((S & 1) == 0 || C > 0.6f))
+			{
+				FBellSpec Note;
+				Note.Bus = Bus_Music;
+				Note.Timbre = bAmber ? Timbre_Warm : Timbre_Glass;
+				Note.Freq = MidiToHz(RootMidi + 12.0f + SeqRoot + ScaleSemis(bAmber, Shape[S & 7] + Lift[Bar]));
+				Note.Amp = ArpLevel * ArpGain * ((S & 3) == 0 ? 1.0f : 0.7f) * Vel;
+				Note.Decay = 0.26f;
+				Note.Attack = 0.002f;
+				Note.Pan = (S & 1) != 0 ? 0.45f : -0.45f;
+				Note.Send = 0.5f;
+				Note.Echo = 0.12f;
+				Play(Note);
+			}
+
+			// Stabs: the boss's chord, hammered against the beat.
+			const float StabGain = Smoothstep((C - 0.8f) / 0.17f);
+			const bool bStab = S == 0 || S == 3 || S == 6 || ((Bar & 1) != 0 && (S == 10 || S == 12));
+			if (StabGain > 0.01f && bStab)
+			{
+				const float Base = RootMidi - 12.0f + SeqRoot;
+				const float Notes[StabNotes] = { Base, Base + 7.0f, Base + 12.0f, Base + 12.0f + ScaleSemis(bAmber, 2) };
+				for (int32_t i = 0; i < StabNotes; ++i)
+				{
+					StabInc[i] = MidiToHz(Notes[i]) * (1.0f + 0.003f * static_cast<float>(i - 1)) / SampleRate;
+				}
+				StabLevel = StabAmp * StabGain * (S == 0 ? 1.0f : 0.8f);
+				StabHold = static_cast<int32_t>(0.6f * StepLen * SampleRate);
+				StabBite = 1.0f;
+			}
+		}
+
+		void TickCombat(FBusFrame& Music, FBusFrame& Hit)
+		{
+			const float Beat = Heart.Tick(SampleRate);
+			Hit.DryL += 0.7071f * Beat;
+			Hit.DryR += 0.7071f * Beat;
+
+			const float Drum = KickDrum.Tick(SampleRate) + SnareBody.Tick(SampleRate);
+			Music.DryL += 0.7071f * Drum;
+			Music.DryR += 0.7071f * Drum;
+			if (Hat.Env >= 1.e-4f)
+			{
+				Music.Add(Hat.Tick(), Hat.GainL, Hat.GainR, 0.12f, 0.0f);
+			}
+			if (Snare.Env >= 1.e-4f)
+			{
+				Music.Add(Snare.Tick(), Snare.GainL, Snare.GainR, 0.3f, 0.0f);
+			}
+
+			// Bass: a sawtooth and its fundamental, through a filter that snaps shut after every note.
+			const float BassTarget = BassHold > 0 ? BassLevel : 0.0f;
+			if (BassHold > 0)
+			{
+				--BassHold;
+			}
+			BassEnv += (BassTarget > BassEnv ? BassAttack : BassRelease) * (BassTarget - BassEnv);
+			if (BassEnv > 1.e-4f)
+			{
+				BassPhase += BassInc;
+				if (BassPhase >= 1.0f)
+				{
+					BassPhase -= 1.0f;
+				}
+				BassLp.Process(2.0f * BassPhase - 1.0f - PolyBlep(BassPhase, BassInc));
+				const float Bass = (BassLp.Low + 0.7f * SinTurn(BassPhase)) * BassEnv * (1.0f - 0.5f * KickDuck);
+				Music.DryL += 0.7071f * Bass;
+				Music.DryR += 0.7071f * Bass;
+			}
+
+			const float StabTarget = StabHold > 0 ? StabLevel : 0.0f;
+			if (StabHold > 0)
+			{
+				--StabHold;
+			}
+			StabEnv += (StabTarget > StabEnv ? BassAttack : 0.25f * BassRelease) * (StabTarget - StabEnv);
+			if (StabEnv > 1.e-4f)
+			{
+				float L = 0.0f;
+				float R = 0.0f;
+				for (int32_t i = 0; i < StabNotes; ++i)
+				{
+					StabPhase[i] += StabInc[i];
+					if (StabPhase[i] >= 1.0f)
+					{
+						StabPhase[i] -= 1.0f;
+					}
+					const float Saw = 2.0f * StabPhase[i] - 1.0f - PolyBlep(StabPhase[i], StabInc[i]);
+					L += (i & 1) != 0 ? 0.35f * Saw : Saw;
+					R += (i & 1) != 0 ? Saw : 0.35f * Saw;
+				}
+				StabLp[0].Process(L);
+				StabLp[1].Process(R);
+				L = StabLp[0].Low * StabEnv;
+				R = StabLp[1].Low * StabEnv;
+				Music.DryL += L;
+				Music.DryR += R;
+				Music.RevL += 0.35f * L;
+				Music.RevR += 0.35f * R;
+			}
 		}
 
 		/** The title: an open fifth rising out of the dark, and one bell. */
@@ -2911,6 +4658,10 @@ namespace SparkDsp
 			GlideAir.Set(SampleRate, 1250.0f + 700.0f * GlideWander.Value, 0.7f);
 			GlideBody.Set(SampleRate, 540.0f + 120.0f * GlideWander.Value, 1.4f);
 			FlutterRate = 15.0f + 7.0f * GlideWander.Value;
+			// The lance charging: a whine climbing two octaves, D4 to D6, trembling faster as it fills.
+			ChargeFreq = MidiToHz(RootMidi) * std::exp2(2.0f * ChargeLevel);
+			ChargeBand.Set(SampleRate, 2.0f * ChargeFreq, 4.0f);
+			ChargeTremRate = 9.0f + 22.0f * ChargeLevel;
 		}
 
 		void TickRobot(FBusFrame& Bus)
@@ -2959,6 +4710,32 @@ namespace SparkDsp
 				GlideAir.Process(Air);
 				GlideBody.Process(Air);
 				Mono += (GlideAir.Band * (0.3f + 0.7f * Flap) + 0.8f * GlideBody.Band * (1.0f - 0.7f * Flap)) * GlideLevel * GlideGain;
+			}
+			// Sliding along the floor: a hissing scrape, lower and rougher than the wall's.
+			if (SkidGain > 0.001f)
+			{
+				const float White = SkidNoise.Bipolar();
+				const float Grain = SkidRough.Process(White) * 6.0f;
+				SkidBand.Process(White);
+				SkidHiss.Process(White);
+				Mono += (SkidBand.Band * (0.35f + Grain * Grain) * 0.2f + SkidHiss.High * 0.035f) * SkidGain;
+			}
+			// The lance charging.
+			if (ChargeGain > 0.001f)
+			{
+				ChargePhase += ChargeFreq / SampleRate;
+				if (ChargePhase >= 1.0f)
+				{
+					ChargePhase -= 1.0f;
+				}
+				ChargeTrem += ChargeTremRate / SampleRate;
+				if (ChargeTrem >= 1.0f)
+				{
+					ChargeTrem -= 1.0f;
+				}
+				const float Whine = SinTurn(ChargePhase) + 0.4f * SinTurn(Frac(2.0f * ChargePhase)) + 0.22f * SinTurn(Frac(3.0f * ChargePhase)) + 0.1f * SinTurn(Frac(5.0f * ChargePhase));
+				ChargeBand.Process(ChargeNoise.Bipolar());
+				Mono += (Whine * (0.75f + 0.25f * SinTurn(ChargeTrem)) * 0.04f + ChargeBand.Band * 0.05f) * ChargeGain;
 			}
 			Bus.DryL += 0.7071f * Mono;
 			Bus.DryR += 0.7071f * Mono;
@@ -3024,12 +4801,12 @@ namespace SparkDsp
 		FParams Params;
 		FNoise Random;
 
-		FBell Bells[40];
-		FSweep Sweeps[16];
-		FSwell Swells[5];
+		FBell Bells[72];
+		FSweep Sweeps[44];
+		FSwell Swells[6];
 		FLamp Lamps[3];
 		FGroan Groans[2];
-		FPending Pending[64];
+		FPending Pending[160];
 
 		FReverb Reverb;
 		FEcho Echo;
@@ -3073,6 +4850,37 @@ namespace SparkDsp
 		float PendingHome = 0.0f;
 		float PendingIntro = 0.0f;
 
+		// Combat music
+		FNoise SeqRandom;
+		float Combat = 0.0f;
+		float SeqTime = 100.0f, SeqRoot = 0.0f;
+		int32_t SeqStep = -1;
+		FThump KickDrum, SnareBody, Heart;
+		FNoiseHit Hat, Snare;
+		float KickDuck = 0.0f, KickDuckTarget = 0.0f;
+		FSvf BassLp, StabLp[2];
+		float BassPhase = 0.0f, BassInc = 0.001f, BassEnv = 0.0f, BassLevel = 0.0f, BassBite = 0.0f;
+		float BassAttack = 0.01f, BassRelease = 0.002f;
+		int32_t BassHold = 0;
+		float StabPhase[StabNotes] = {}, StabInc[StabNotes] = {};
+		float StabEnv = 0.0f, StabLevel = 0.0f, StabBite = 0.0f;
+		int32_t StabHold = 0;
+		float HeartGain = 0.0f;
+
+		// Combat cues
+		bool bShotFlip = false;
+		float ShotHeat = 0.0f;        // enemy shots lately: the more, the thinner each one
+		float BlastHeat = 0.0f;       // explosions lately
+		float SinceKill = 10.0f;
+		float DuckAll = 0.0f, DuckAllTarget = 0.0f, DuckAllHold = 0.0f;
+		float DuckMusic = 0.0f, DuckMusicTarget = 0.0f, DuckMusicHold = 0.0f;
+
+		// Overdrive
+		float Warp = 0.0f, WarpPos = 1.0f;
+		float WarpFrom[2] = { 0.0f, 0.0f }, WarpTo[2] = { 0.0f, 0.0f };
+		FSvf WaterLp[2];
+		bool bWarping = false;
+
 		// Robot
 		FNoise HumNoise, ScrapeNoise, HissNoise;
 		FOnePole HumLp, ScrapeRough;
@@ -3080,6 +4888,11 @@ namespace SparkDsp
 		FWander HumWander;
 		float HumPhase = 0.0f, HumFreq = 80.0f, HumLevel = 0.0f, WhineLevel = 0.0f;
 		float HissPhase = 0.0f;
+		FNoise SkidNoise, ChargeNoise;
+		FOnePole SkidRough;
+		FSvf SkidBand, SkidHiss, ChargeBand;
+		float SkidGain = 0.0f;
+		float ChargeGain = 0.0f, ChargeLevel = 0.0f, ChargeFreq = 300.0f, ChargePhase = 0.0f, ChargeTrem = 0.0f, ChargeTremRate = 10.0f;
 
 		// Gliding
 		static constexpr float GlideLevel = 0.27f;

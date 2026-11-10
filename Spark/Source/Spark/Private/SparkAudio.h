@@ -25,9 +25,9 @@ public:
 	void SetParams(const SparkDsp::FParams& InParams);
 
 	/** Game thread: a one-shot. */
-	void Cue(SparkDsp::ECue Type, float A = 0.0f, float B = 0.0f);
+	void Cue(SparkDsp::ECue Type, float A = 0.0f, float B = 0.0f, float C = 0.0f);
 
-	/** When set, every cue is also written here ("C <cue> <a> <b>"), for the offline replay. */
+	/** When set, every cue is also written here ("C <cue> <a> <b> <c>"), for the offline replay. */
 	TFunction<void(const FString&)> Trace;
 
 protected:
@@ -46,6 +46,11 @@ private:
 	std::atomic<float> Grinder{ 0.0f };
 	std::atomic<float> Glide{ 0.0f };
 	std::atomic<float> Surge{ 0.0f };
+	std::atomic<float> Combat{ 0.0f };
+	std::atomic<float> Overdrive{ 0.0f };
+	std::atomic<float> LowHealth{ 0.0f };
+	std::atomic<float> Charge{ 0.0f };
+	std::atomic<float> Skid{ 0.0f };
 	std::atomic<float> Volume{ 1.0f };
 
 	SparkDsp::FEventQueue Queue;
@@ -75,6 +80,9 @@ protected:
 private:
 	void OnSparkEvent(ESparkEvent Type, float Value, const FVector& Where);
 
+	/** The death cue, once: Die and a PlayerHurt that takes the last health both end up here. */
+	void PlayDeath();
+
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<USparkSynth> Synth;
 
@@ -86,6 +94,18 @@ private:
 	float BarrierHold = 0.0f;
 	float GlideHold = 0.0f;        // seconds the fins keep fluttering after the last glide event
 	bool bSurge = false;           // the chaser is the surge below (SurgeStart), not the grinder behind (ChaseStart)
+	float SkidHold = 0.0f;         // seconds the ground slide keeps scraping after its last event
+	float ChargeHold = 0.0f;       // seconds the lance's whine stays on after the last charge event
+	float ChargeLevel = 0.0f;      // the last charge heard, 0..1
+	float DeathQuiet = 0.0f;       // seconds during which a second death is not played
+	float EnemyHitQuiet = 0.0f;    // seconds until the next enemy hit may tick
+
+	// Enemy shots come in storms: at most one cue per EnemyShotGap, the rest merged into the next.
+	float EnemyShotQuiet = 0.0f;
+	int32 WaitingShots = 0;
+	int32 WaitingAmber = 0;
+	float WaitingPan = 0.0f;
+	float WaitingNear = 0.0f;
 	float SinceMote = 100.0f;
 	int32 MoteStreak = 0;
 	int32 LampsWoken = 0;
