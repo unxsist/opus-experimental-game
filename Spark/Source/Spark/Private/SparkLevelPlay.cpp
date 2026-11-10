@@ -119,85 +119,6 @@ void ASparkLevel::BuildPlay()
 			const float Floor = Y * Spark::Cell;
 			switch (Ch)
 			{
-			case 'm':
-			case 'v':
-			case 'w':
-			case 't':
-			{
-				FEnemy E;
-				E.Kind = Ch == 'm' ? EEnemy::Mite : (Ch == 'v' ? EEnemy::Sentry : (Ch == 'w' ? EEnemy::Hunter : EEnemy::Turret));
-				E.Phase = Random.FRandRange(0.0f, 6.28f);
-				E.Eye = NewGlow(Play::Red, 9.0f);
-				if (E.Kind == EEnemy::Mite)
-				{
-					// It patrols its ledge: as far as there is floor and no wall.
-					int32 L = X, R = X;
-					auto Open = [this, Y](int32 AtX)
-					{
-						const TCHAR At = Cell(AtX, Y);
-						return At != '#' && At != '^' && At != '!' && At != '@' && At != '$' && At != 'C' && At != 'S' && At != '%' && IsSolidCell(AtX, Y - 1);
-					};
-					while (Open(L - 1) && X - L < 10) { --L; }
-					while (Open(R + 1) && R - X < 10) { ++R; }
-					E.MinX = L * Spark::Cell + 45.0f;
-					E.MaxX = (R + 1) * Spark::Cell - 45.0f;
-					E.Home = FVector(C.X, 0.0f, Floor + Play::MiteWheel);
-					E.Dir = (X % 2 == 0) ? 1.0f : -1.0f;
-					if (HasKit(TEXT("mite_body")))
-					{
-						E.Body = AddKit(TEXT("mite_body"), FTransform(FQuat::Identity, E.Home, FVector(Play::EnemyScale)));
-						E.Part = AddKit(TEXT("mite_wheel"), FTransform(FQuat::Identity, E.Home, FVector(Play::EnemyScale)));
-					}
-					else
-					{
-						E.Body = AddMesh(Sphere, FTransform(FQuat::Identity, E.Home + FVector(0, 0, 14.0f), FVector(0.85f, 0.7f, 0.6f)), Shell, false);
-						E.Part = AddMesh(Sphere, FTransform(FQuat::Identity, E.Home + FVector(30.0f, 0, 22.0f), FVector(0.22f)), E.Eye, false, false);
-						E.Part->AttachToComponent(E.Body, FAttachmentTransformRules::KeepWorldTransform);
-						E.Part = nullptr;
-					}
-				}
-				else if (E.Kind == EEnemy::Turret)
-				{
-					E.Home = FVector(C.X, 0.0f, Floor);
-					E.Timer = Play::TurretPeriod * (0.6f + 0.4f * FMath::Frac(X * 0.37f));
-					if (HasKit(TEXT("turret_base")))
-					{
-						E.Body = AddKit(TEXT("turret_base"), FTransform(FQuat::Identity, E.Home, FVector(Play::EnemyScale)));
-						E.Part = AddKit(TEXT("turret_head"), FTransform(FQuat::Identity, E.Home + FVector(0, 0, 40.0f * Play::EnemyScale), FVector(Play::EnemyScale)));
-					}
-					else
-					{
-						E.Body = AddMesh(Cube, FTransform(FQuat::Identity, E.Home + FVector(0, 0, 22.0f), FVector(0.9f, 0.9f, 0.44f)), Shell, false);
-						E.Part = AddMesh(Sphere, FTransform(FQuat::Identity, E.Home + FVector(0, 0, 62.0f), FVector(0.55f)), E.Eye, false, false);
-					}
-				}
-				else
-				{
-					E.Home = C;
-					if (HasKit(TEXT("drone_body")))
-					{
-						E.Body = AddKit(TEXT("drone_body"), FTransform(FQuat::Identity, E.Home, FVector(Play::EnemyScale * 1.1f)));
-						E.Part = AddKit(TEXT("drone_rotor"), FTransform(FQuat::Identity, E.Home + FVector(-3.0f, 0, 21.5f) * Play::EnemyScale * 1.1f, FVector(Play::EnemyScale * 1.1f)));
-						if (E.Part)
-						{
-							E.Part->AttachToComponent(E.Body, FAttachmentTransformRules::KeepWorldTransform);
-						}
-					}
-					else
-					{
-						E.Body = AddMesh(Sphere, FTransform(FQuat::Identity, E.Home, FVector(0.7f, 0.6f, 0.5f)), Shell, false);
-						USceneComponent* EyeBall = AddMesh(Sphere, FTransform(FQuat::Identity, E.Home + FVector(24.0f, 0, 0), FVector(0.26f)), E.Eye, false, false);
-						EyeBall->AttachToComponent(E.Body, FAttachmentTransformRules::KeepWorldTransform);
-					}
-				}
-				SetSlot(E.Body, TEXT("Emissive_Enemy"), E.Eye);
-				SetSlot(E.Part, TEXT("Emissive_Enemy"), E.Eye);
-				E.Pos = E.Home;
-				E.Light = AddLight(E.Home + FVector(0, 90.0f, 30.0f), Play::Red, 18.0f, 420.0f);
-				Enemies.Add(E);
-				break;
-			}
-
 			case 'O':
 			{
 				FSaw S;
@@ -424,15 +345,7 @@ void ASparkLevel::BuildPlay()
 		}
 	}
 
-	// Bolts: a small pool of glowing shots.
-	for (int32 i = 0; i < 14; ++i)
-	{
-		FBolt B;
-		B.Mid = NewGlow(FLinearColor::White, 40.0f);
-		B.Mesh = AddMesh(Sphere, FTransform(FQuat::Identity, FVector(0, 0, -100000.0f), FVector(0.26f)), B.Mid, false, false);
-		B.Mesh->SetVisibility(false);
-		Bolts.Add(B);
-	}
+	BuildCombat();
 
 	if (SurgeTriggerZ >= 0.0f)
 	{
@@ -512,9 +425,9 @@ bool ASparkLevel::BoltNear(const FVector& From, float Range, ESparkPolarity& Out
 {
 	float Best = Range * Range;
 	bool bFound = false;
-	for (const FBolt& B : Bolts)
+	for (const FShot& B : Shots)
 	{
-		const float D = B.bActive ? FVector::DistSquared(FVector(B.Pos.X, 0, B.Pos.Z), FVector(From.X, 0, From.Z)) : BIG_NUMBER;
+		const float D = (B.bActive && !B.bFriendly) ? FVector::DistSquared(FVector(B.Pos.X, 0, B.Pos.Z), FVector(From.X, 0, From.Z)) : BIG_NUMBER;
 		// Only bolts that are closing in.
 		if (D < Best && FVector::DotProduct(B.Vel, From - B.Pos) > 0.0f)
 		{
@@ -544,7 +457,7 @@ bool ASparkLevel::EnemyAhead(const FVector& From, float Dir, float Range, FVecto
 	for (const FEnemy& E : Enemies)
 	{
 		const float Along = (E.Pos.X - From.X) * Dir;
-		if (E.bAlive && Along > 30.0f && Along < Range && FMath::Abs(E.Pos.Z - From.Z) < 60.0f)
+		if (E.bAlive && E.Spawn <= 0.0f && Along > 30.0f && Along < Range && FMath::Abs(E.Pos.Z - From.Z) < 60.0f)
 		{
 			OutAt = E.Pos;
 			return true;
@@ -558,19 +471,7 @@ bool ASparkLevel::EnemyAhead(const FVector& From, float Dir, float Range, FVecto
 
 void ASparkLevel::ResetPlay()
 {
-	for (FEnemy& E : Enemies)
-	{
-		E.bAlive = true;
-		E.Pos = E.Home;
-		E.Respawn = 0.0f;
-		if (E.Body) { E.Body->SetVisibility(true, true); }
-		if (E.Part) { E.Part->SetVisibility(true, true); }
-	}
-	for (FBolt& B : Bolts)
-	{
-		B.bActive = false;
-		B.Mesh->SetVisibility(false);
-	}
+	ResetCombat();
 	for (FCrumble& K : Crumbles)
 	{
 		K.State = 0;
@@ -582,264 +483,6 @@ void ASparkLevel::ResetPlay()
 		if (!S.bLocked)
 		{
 			S.bLit = false;
-		}
-	}
-}
-
-void ASparkLevel::KillEnemy(FEnemy& E, ASparkCharacter* Player, bool bStomp)
-{
-	E.bAlive = false;
-	E.Respawn = (E.Kind == EEnemy::Sentry || E.Kind == EEnemy::Hunter) ? Play::DroneRespawn : -1.0f;
-	if (E.Body) { E.Body->SetVisibility(false, true); }
-	if (E.Part) { E.Part->SetVisibility(false, true); }
-	E.Light->SetIntensity(0.0f);
-	if (ASparkFx* Fx = ASparkFx::Get(this))
-	{
-		// It bursts: hot shards and a puff of the robot's own light.
-		Fx->Burst(E.Pos, 70, 250.0f, 1500.0f, 0.7f, 6.0f, Play::Ember * 32.0f, -1100.0f, FVector(0, 0, 250.0f));
-		Fx->Burst(E.Pos, 40, 100.0f, 900.0f, 0.5f, 7.0f, Spark::Color(Polarity) * 34.0f, 0.0f);
-		Fx->Burst(E.Pos, 14, 60.0f, 260.0f, 1.1f, 9.0f, FLinearColor(0.02f, 0.02f, 0.025f), -700.0f);
-	}
-	Player->OnEnemyKilled(E.Pos, bStomp);
-}
-
-void ASparkLevel::FireBolt(const FVector& From, const FVector& Dir, ESparkPolarity Color)
-{
-	for (FBolt& B : Bolts)
-	{
-		if (!B.bActive)
-		{
-			B.bActive = true;
-			B.Pos = From;
-			B.Vel = Dir * Play::BoltSpeed;
-			B.Color = Color;
-			B.Life = 4.5f;
-			B.Mid->SetVectorParameterValue(TEXT("Color"), Spark::Color(Color));
-			B.Mesh->SetVisibility(true);
-			B.Mesh->SetWorldLocation(From);
-			FSparkEvents::Send(ESparkEvent::TurretShot, Color == ESparkPolarity::Amber ? 1.0f : 0.0f, From);
-			if (ASparkFx* Fx = ASparkFx::Get(this))
-			{
-				Fx->Burst(From, 14, 80.0f, 500.0f, 0.3f, 4.0f, Spark::Color(Color) * 30.0f, 0.0f, Dir * 300.0f);
-			}
-			return;
-		}
-	}
-}
-
-void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, float DeltaTime)
-{
-	ASparkFx* Fx = ASparkFx::Get(this);
-	const FVector P = Player->GetActorLocation();
-	const FVector V = Player->GetVelocity();
-	const bool bPlayerLive = !Player->IsDead() && !Player->IsFinished();
-	const FBox DashBox = PlayerBox.ExpandBy(FVector(30.0f, 0.0f, 30.0f));
-
-	for (FEnemy& E : Enemies)
-	{
-		if (!E.bAlive)
-		{
-			if (E.Respawn > 0.0f)
-			{
-				E.Respawn -= DeltaTime;
-				if (E.Respawn <= 0.0f)
-				{
-					if (FVector::Dist(P, E.Home) < 260.0f)
-					{
-						E.Respawn = 0.4f;   // not on top of the robot
-						continue;
-					}
-					E.bAlive = true;
-					E.Pos = E.Home;
-					if (E.Body) { E.Body->SetVisibility(true, true); }
-					if (Fx)
-					{
-						Fx->Burst(E.Home, 26, 60.0f, 500.0f, 0.5f, 5.0f, Play::Red * 26.0f, 0.0f);
-					}
-				}
-			}
-			continue;
-		}
-
-		FVector HalfSize(40.0f, 200.0f, 36.0f);
-		FVector Center = E.Pos;
-		float Pulse = 0.75f + 0.25f * FMath::Sin(Time * 5.0f + E.Phase);
-		switch (E.Kind)
-		{
-		case EEnemy::Mite:
-		{
-			E.Pos.X += E.Dir * Play::MiteSpeed * DeltaTime;
-			if (E.Pos.X > E.MaxX) { E.Pos.X = E.MaxX; E.Dir = -1.0f; }
-			if (E.Pos.X < E.MinX) { E.Pos.X = E.MinX; E.Dir = 1.0f; }
-			const float Rattle = FMath::Sin(Time * 31.0f + E.Phase) * 1.5f;
-			if (E.Body)
-			{
-				E.Body->SetWorldLocationAndRotation(E.Pos + FVector(0, 0, Rattle), FRotator(FMath::Sin(Time * 7.0f + E.Phase) * 4.0f, E.Dir > 0.0f ? 24.0f : 156.0f, 0.0f));
-			}
-			if (E.Part)
-			{
-				E.Part->SetWorldLocation(E.Pos);
-				E.Part->AddLocalRotation(FRotator(-E.Dir * Play::MiteSpeed / Play::MiteWheel * 57.3f * DeltaTime, 0.0f, 0.0f));
-			}
-			// Sparks from the wheel.
-			if (Fx && FMath::FRand() < 0.25f)
-			{
-				Fx->Emit(E.Pos + FVector(-E.Dir * 20.0f, FMath::FRandRange(-20.0f, 20.0f), -Play::MiteWheel), FVector(-E.Dir * FMath::FRandRange(80.0f, 300.0f), 0, FMath::FRandRange(60.0f, 260.0f)), 0.3f, 3.0f, Play::Ember * 20.0f, -900.0f);
-			}
-			Center = E.Pos + FVector(0, 0, 8.0f);
-			HalfSize = FVector(42.0f, 200.0f, 40.0f);
-			break;
-		}
-		case EEnemy::Sentry:
-		case EEnemy::Hunter:
-		{
-			FVector Goal = E.Home;
-			float Speed = 110.0f;
-			if (E.Kind == EEnemy::Hunter && bPlayerLive && FVector::Dist(P, E.Pos) < Play::HunterSight && FVector::Dist(P, E.Home) < Play::HunterSight + Play::HunterLeash)
-			{
-				Goal = E.Home + (P - E.Home).GetClampedToMaxSize(Play::HunterLeash);
-				Speed = Play::HunterSpeed;
-				Pulse = 0.8f + 0.5f * FMath::Abs(FMath::Sin(Time * 11.0f));
-			}
-			const FVector Step = (Goal - E.Pos).GetClampedToMaxSize(Speed * DeltaTime);
-			if (!IsHull(FMath::FloorToInt((E.Pos.X + Step.X) / Spark::Cell), FMath::FloorToInt((E.Pos.Z + Step.Z) / Spark::Cell)))
-			{
-				E.Pos += Step;
-			}
-			const FVector Hover(FMath::Sin(Time * 0.9f + E.Phase) * 22.0f, 0.0f, FMath::Sin(Time * 2.1f + E.Phase) * 16.0f);
-			Center = E.Pos + Hover;
-			if (E.Body)
-			{
-				const float Face = (P.X >= Center.X) ? 22.0f : 158.0f;
-				E.Body->SetWorldLocationAndRotation(Center, FRotator(FMath::Sin(Time * 1.7f + E.Phase) * 7.0f, Face, 0.0f));
-			}
-			if (E.Part)
-			{
-				E.Part->AddLocalRotation(FRotator(0.0f, 1500.0f * DeltaTime, 0.0f));
-			}
-			break;
-		}
-		case EEnemy::Turret:
-		{
-			const FVector Muzzle = E.Home + FVector(0, 0, 40.0f * Play::EnemyScale);
-			const FVector To = P - Muzzle;
-			const float Dist = To.Size();
-			bool bSees = bPlayerLive && Dist < Play::TurretSight && Dist > 60.0f;
-			// Line of sight: no hull in between.
-			for (float Along = 60.0f; bSees && Along < Dist - 40.0f; Along += 45.0f)
-			{
-				const FVector At = Muzzle + To / Dist * Along;
-				bSees = !IsHull(FMath::FloorToInt(At.X / Spark::Cell), FMath::FloorToInt(At.Z / Spark::Cell));
-			}
-			const ESparkPolarity Next = (E.Shots % 2 == 0) ? ESparkPolarity::Amber : ESparkPolarity::Cyan;
-			if (bSees)
-			{
-				E.Aim = FMath::FInterpTo(E.Aim, FMath::Atan2(To.Z, To.X), DeltaTime, 7.0f);
-				E.Timer -= DeltaTime;
-				if (E.Timer <= 0.0f)
-				{
-					const FVector Dir(FMath::Cos(E.Aim), 0.0f, FMath::Sin(E.Aim));
-					FireBolt(Muzzle + Dir * 55.0f, Dir, Next);
-					++E.Shots;
-					E.Timer = Play::TurretPeriod;
-				}
-			}
-			else
-			{
-				E.Timer = FMath::Max(E.Timer, Play::TurretWarn + 0.25f);
-			}
-			// The eye shows the color of the next bolt as it charges: time to match it.
-			const float Charge = bSees ? FMath::Clamp(1.0f - E.Timer / Play::TurretWarn, 0.0f, 1.0f) : 0.0f;
-			if (E.Eye)
-			{
-				E.Eye->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(Play::Red, Spark::Color(Next), FMath::Clamp(Charge * 3.0f, 0.0f, 1.0f)));
-				E.Eye->SetScalarParameterValue(TEXT("Intensity"), 8.0f + 50.0f * Charge);
-			}
-			E.Light->SetLightColor(FMath::Lerp(Play::Red, Spark::Color(Next), FMath::Clamp(Charge * 3.0f, 0.0f, 1.0f)));
-			E.Light->SetIntensity(18.0f + 90.0f * Charge);
-			if (E.Part)
-			{
-				E.Part->SetWorldRotation(FRotator(FMath::RadiansToDegrees(E.Aim), 0.0f, 0.0f));
-			}
-			Center = E.Home + FVector(0, 0, 45.0f);
-			HalfSize = FVector(46.0f, 200.0f, 45.0f);
-			break;
-		}
-		}
-		if (E.Kind != EEnemy::Turret)
-		{
-			if (E.Eye)
-			{
-				E.Eye->SetScalarParameterValue(TEXT("Intensity"), 9.0f * Pulse);
-			}
-			E.Light->SetWorldLocation(Center + FVector(0, 90.0f, 20.0f));
-			E.Light->SetIntensity(18.0f * Pulse);
-		}
-
-		if (!bPlayerLive)
-		{
-			continue;
-		}
-		const FBox Box = FBox::BuildAABB(Center, HalfSize);
-		if (Player->IsStriking())
-		{
-			if (Box.Intersect(DashBox))
-			{
-				E.Pos = Center;
-				KillEnemy(E, Player, false);
-			}
-		}
-		else if (Box.Intersect(PlayerBox))
-		{
-			// From above while falling: a stomp. Anything else hurts.
-			if (V.Z < -120.0f && P.Z - 22.0f > Center.Z)
-			{
-				E.Pos = Center;
-				KillEnemy(E, Player, true);
-			}
-			else
-			{
-				Player->Die();
-			}
-		}
-	}
-
-	// Bolts
-	for (FBolt& B : Bolts)
-	{
-		if (!B.bActive)
-		{
-			continue;
-		}
-		B.Pos += B.Vel * DeltaTime;
-		B.Life -= DeltaTime;
-		B.Mesh->SetWorldLocation(B.Pos);
-		const FLinearColor Color = Spark::Color(B.Color);
-		if (Fx)
-		{
-			Fx->Emit(B.Pos + FVector(FMath::FRandRange(-6.0f, 6.0f), 0, FMath::FRandRange(-6.0f, 6.0f)), -B.Vel * 0.1f, 0.3f, 5.0f, Color * 24.0f, 0.0f, 2.0f);
-		}
-		bool bGone = B.Life <= 0.0f || IsHull(FMath::FloorToInt(B.Pos.X / Spark::Cell), FMath::FloorToInt(B.Pos.Z / Spark::Cell));
-		if (!bGone && bPlayerLive && PlayerBox.ExpandBy(FVector(8.0f, 0.0f, 8.0f)).IsInsideOrOn(FVector(B.Pos.X, P.Y, B.Pos.Z)))
-		{
-			bGone = true;
-			if (B.Color == Polarity)
-			{
-				Player->AbsorbBolt();
-			}
-			else if (!Player->IsStriking())
-			{
-				Player->Die();
-			}
-		}
-		if (bGone)
-		{
-			B.bActive = false;
-			B.Mesh->SetVisibility(false);
-			if (Fx)
-			{
-				Fx->Burst(B.Pos, 18, 80.0f, 600.0f, 0.35f, 4.0f, Color * 28.0f, -300.0f);
-			}
 		}
 	}
 }
@@ -916,7 +559,7 @@ void ASparkLevel::UpdatePlay(ASparkCharacter* Player, const FBox& PlayerBox, flo
 		ResetPlay();
 	}
 
-	UpdateEnemies(Player, PlayerBox, DeltaTime);
+	UpdateCombat(Player, PlayerBox, DeltaTime);
 
 	for (FSaw& S : Saws)
 	{
@@ -943,7 +586,7 @@ void ASparkLevel::UpdatePlay(ASparkCharacter* Player, const FBox& PlayerBox, flo
 		}
 		if (bPlayerLive && FVector::DistSquared(FVector(P.X, 0, P.Z), FVector(S.Pos.X, 0, S.Pos.Z)) < FMath::Square(Play::SawRadius))
 		{
-			Player->Die();
+			Player->Hurt(2, S.Pos);
 		}
 	}
 
@@ -962,7 +605,7 @@ void ASparkLevel::UpdatePlay(ASparkCharacter* Player, const FBox& PlayerBox, flo
 		L.Light->SetIntensity(70.0f * Level);
 		if (bOn && bPlayerLive && L.Bounds.Intersect(PlayerBox))
 		{
-			Player->Die();
+			Player->Hurt(2, FVector(L.Bounds.GetCenter().X, 0.0f, P.Z));
 		}
 	}
 
@@ -1104,9 +747,11 @@ void ASparkLevel::UpdatePlay(ASparkCharacter* Player, const FBox& PlayerBox, flo
 	}
 	for (FDoor& D : Doors)
 	{
-		if (D.bOpen && D.Open < 1.0f)
+		const float Target = D.bOpen ? 1.0f : 0.0f;
+		if (D.Open != Target)
 		{
-			D.Open = FMath::Min(1.0f, D.Open + DeltaTime / 0.9f);
+			// Doors rise slowly; arena gates slam.
+			D.Open = D.bOpen ? FMath::Min(1.0f, D.Open + DeltaTime / 0.9f) : FMath::Max(0.0f, D.Open - DeltaTime / 0.22f);
 			const float Lift = FMath::InterpEaseInOut(0.0f, 1.0f, D.Open, 2.0f) * (D.H * Spark::Cell - 12.0f);
 			if (D.Visual)
 			{
@@ -1114,18 +759,23 @@ void ASparkLevel::UpdatePlay(ASparkCharacter* Player, const FBox& PlayerBox, flo
 			}
 			else
 			{
-				D.Box->SetWorldLocation(FVector(D.Base.X, -100.0f, D.Base.Z + D.H * Spark::Cell * 0.5f + Lift));
+				D.Box->SetVisibility(true);
+				D.Box->SetHiddenInGame(false);
 			}
-			if (D.Open > 0.35f)
-			{
-				D.Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			}
-			D.Light->SetLightColor(FLinearColor(0.3f, 1.0f, 0.5f));
+			D.Box->SetWorldLocation(FVector(D.Base.X, -100.0f, D.Base.Z + D.H * Spark::Cell * 0.5f + (D.Visual ? 0.0f : Lift)));
+			// Never shut on top of the robot.
+			const bool bSolid = D.Open < 0.35f && !(FMath::Abs(P.X - D.Base.X) < 70.0f && P.Z > D.Base.Z - 50.0f && P.Z < D.Base.Z + D.H * Spark::Cell + 50.0f);
+			D.Box->SetCollisionEnabled(bSolid ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+			D.Light->SetLightColor(D.bOpen ? FLinearColor(0.3f, 1.0f, 0.5f) : Play::Red);
 			if (Fx)
 			{
 				Fx->Emit(D.Base + FVector(FMath::FRandRange(-30.0f, 30.0f), FMath::FRandRange(-200.0f, 80.0f), Lift), FVector(FMath::FRandRange(-200.0f, 200.0f), 0, FMath::FRandRange(0.0f, 200.0f)), 0.4f, 4.0f, Play::Ember * 20.0f, -900.0f);
 			}
-			Player->Shake(0.18f * FMath::Clamp(1.0f - FVector::Dist(P, D.Base) / 2000.0f, 0.0f, 1.0f));
+			Player->Shake((D.bOpen ? 0.18f : 0.45f) * FMath::Clamp(1.0f - FVector::Dist(P, D.Base) / 2000.0f, 0.0f, 1.0f));
+		}
+		else if (!D.bOpen && D.Box->GetCollisionEnabled() == ECollisionEnabled::NoCollision && FMath::Abs(P.X - D.Base.X) > 90.0f)
+		{
+			D.Box->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
 		}
 	}
 

@@ -73,6 +73,20 @@ void ASparkHUD::Tick(float DeltaSeconds)
 		Frame.RunTime = Robot->GetRunTime();
 		Frame.Speed = static_cast<float>(Robot->GetVelocity().Size());
 		Frame.Chain = Robot->GetChain();
+		Frame.Health = Robot->GetHealth();
+		Frame.MaxHealth = Robot->GetMaxHealth();
+		Frame.SinceHurt = Robot->GetSinceHurt();
+		Frame.Energy = Robot->GetEnergy();
+		Frame.Weapon = Robot->GetWeapon();
+		Frame.WeaponsOwned = Robot->GetWeaponsOwned();
+		Frame.LanceCharge = Robot->GetLanceCharge();
+		Frame.GrappleCooldown = Robot->GetGrappleCooldown();
+		Frame.OverdriveLeft = Robot->GetOverdriveLeft();
+		Frame.bGamepadAim = Robot->IsGamepadAim();
+		Frame.bHasAim = !Robot->IsDead() && !Robot->IsFinished();
+		Frame.Combo = Robot->GetCombo();
+		Frame.ComboLeft = Robot->GetComboLeft();
+		Frame.Score = Robot->GetScore();
 
 		// Where the robot is on screen, as a fraction of the viewport: sparks fly from there.
 		int32 SizeX = 0;
@@ -87,12 +101,26 @@ void ASparkHUD::Tick(float DeltaSeconds)
 					FMath::Clamp(static_cast<float>(Screen.X) / SizeX, 0.0f, 1.0f),
 					FMath::Clamp(static_cast<float>(Screen.Y) / SizeY, 0.0f, 1.0f));
 			}
+			FVector2D AimAt;
+			if (SizeX > 0 && SizeY > 0 && PC->ProjectWorldLocationToScreen(Robot->GetAimPoint(), AimAt))
+			{
+				Frame.AimScreen = FVector2f(
+					FMath::Clamp(static_cast<float>(AimAt.X) / SizeX, 0.0f, 1.0f),
+					FMath::Clamp(static_cast<float>(AimAt.Y) / SizeY, 0.0f, 1.0f));
+			}
 		}
 	}
 	if (const ASparkLevel* Level = ASparkLevel::Get(this))
 	{
 		Frame.MoteTotal = Level->GetMoteCount();
 		Frame.LevelWidth = Level->GetWidth();
+		Frame.bArena = Level->IsArenaActive();
+		Frame.Wave = Level->GetWave();
+		Frame.Waves = Level->GetWaves();
+		Frame.EnemiesLeft = Level->GetEnemiesLeft();
+		Frame.bBoss = Level->IsBossActive();
+		Frame.BossHealth = Level->GetBossHealth();
+		Frame.BossPhase = Level->GetBossPhase();
 		Frame.Cells = Level->GetCellsTaken();
 		Frame.CellTotal = Level->GetCellCount();
 	}

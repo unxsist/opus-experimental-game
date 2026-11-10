@@ -206,6 +206,19 @@ void ASparkLevel::Build()
 	{
 		Lines.Pop();
 	}
+	// Lines that start with ';' are directives (arenas), not map.
+	for (int32 i = Lines.Num() - 1; i >= 0; --i)
+	{
+		if (Lines[i].StartsWith(TEXT(";")))
+		{
+			Directives.Add(Lines[i].TrimEnd());
+			Lines.RemoveAt(i);
+		}
+	}
+	while (Lines.Num() > 0 && Lines.Last().TrimEnd().IsEmpty())
+	{
+		Lines.Pop();
+	}
 	Height = Lines.Num();
 	Rows.SetNum(Height);
 	for (int32 i = 0; i < Height; ++i)
@@ -1043,7 +1056,7 @@ void ASparkLevel::UpdateThing(FSparkThing& T, ASparkCharacter* Player, const FBo
 		}
 		if (bTouch && T.Polarity != Polarity)
 		{
-			Player->Die();
+			Player->Hurt(1, FVector(T.Bounds.GetCenter().X, 0.0f, Player->GetActorLocation().Z));
 		}
 		else if (bTouch && Fx)
 		{
@@ -1055,7 +1068,7 @@ void ASparkLevel::UpdateThing(FSparkThing& T, ASparkCharacter* Player, const FBo
 	case ESparkThing::Spike:
 		if (bTouch)
 		{
-			Player->Die();
+			Player->Hurt(1, T.Bounds.GetCenter() - FVector(0, 0, 60.0f));
 		}
 		break;
 	case ESparkThing::Mote:
@@ -1182,7 +1195,11 @@ void ASparkLevel::UpdateThing(FSparkThing& T, ASparkCharacter* Player, const FBo
 		break;
 	}
 	case ESparkThing::Goal:
-		if (T.bActive && bTouch && CellsTaken < Cells.Num())
+		if (T.bActive && bTouch && Boss.bPresent && !Boss.bDead)
+		{
+			// Not while the Warden lives.
+		}
+		else if (T.bActive && bTouch && CellsTaken < Cells.Num())
 		{
 			// Locked: the gate wants its power cells.
 			T.Timer -= DeltaTime;

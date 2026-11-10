@@ -42,10 +42,37 @@ public:
 	void AbsorbBolt();
 	bool IsDashing() const { return bDashing; }
 	/** Dashing, or just out of a dash: still a beam as far as enemies are concerned. */
-	bool IsStriking() const { return bDashing || StrikeTime > 0.0f; }
+	bool IsStriking() const { return bDashing || StrikeTime > 0.0f || bSliding || (bGrappling && bGrappleEnemy); }
 	bool IsGliding() const { return bGliding; }
 	int32 GetChain() const { return Chain; }
 	int32 GetKills() const { return Kills; }
+
+	// --- Combat (SparkCombatMoves.cpp) ---
+	/** Takes a hit: lose health, get thrown back, a second of mercy. The last one kills. */
+	void Hurt(int32 Damage, const FVector& From);
+	void Heal(int32 Amount);
+	void AddEnergy(float Amount);
+	void AddScore(int32 Points) { Score += Points * FMath::Max(1, FMath::Min(Combo, 10)); }
+	void GiveWeapon(int32 NewWeapon);
+	/** Bounced off an enemy's head. */
+	void StompBounce(bool bKilled);
+	int32 GetHealth() const { return Health; }
+	int32 GetMaxHealth() const { return MaxHealth; }
+	float GetSinceHurt() const { return SinceHurt; }
+	float GetEnergy() const { return Energy; }
+	int32 GetWeapon() const { return Weapon; }
+	int32 GetWeaponsOwned() const { return WeaponsOwned; }
+	float GetLanceCharge() const { return LanceCharge; }
+	float GetGrappleCooldown() const { return FMath::Clamp(GrappleCooldown / 0.45f, 0.0f, 1.0f); }
+	bool IsOverdrive() const { return OverdriveTime > 0.0f; }
+	float GetOverdriveLeft() const { return FMath::Clamp(OverdriveTime / 3.2f, 0.0f, 1.0f); }
+	FVector GetAimPoint() const { return AimPoint; }
+	FVector GetAimDir() const { return AimDir; }
+	bool IsGamepadAim() const { return bGamepadAim; }
+	int32 GetCombo() const { return Combo; }
+	int32 GetBestCombo() const { return BestCombo; }
+	float GetComboLeft() const { return FMath::Clamp(ComboTimer / 3.0f, 0.0f, 1.0f); }
+	int32 GetScore() const { return Score; }
 	FVector GetCheckpoint() const { return Checkpoint; }
 
 	bool IsDead() const { return bDead; }
@@ -93,6 +120,134 @@ private:
 	void OnSwitch(const FInputActionValue& Value);
 	void OnQuit(const FInputActionValue& Value);
 	void OnRestart(const FInputActionValue& Value);
+
+	// --- Combat (SparkCombatMoves.cpp) ---
+	void BuildCombatParts();
+	void UpdateAim(float DeltaTime);
+	void UpdateWeapons(float DeltaTime);
+	void UpdateBlade(float DeltaTime);
+	void UpdateGrapple(float DeltaTime);
+	void UpdateSkills(float DeltaTime);
+	void UpdateCombatVisual(float DeltaTime);
+	void FireWeapon();
+	void StartBlade();
+	void StartGrapple();
+	void EndGrapple(bool bSling);
+	void StartSlide();
+	void DoubleJump();
+	void CastNova();
+	void CastOverdrive();
+	void EndOverdrive();
+	void CastSwarm();
+	void SelectWeapon(int32 NewWeapon);
+	bool TickBot(class ASparkLevel* Level, float DeltaTime);
+	void OnFire(const FInputActionValue& Value);
+	void OnFireDone(const FInputActionValue& Value);
+	void OnBlade(const FInputActionValue& Value);
+	void OnGrapple(const FInputActionValue& Value);
+	void OnNova(const FInputActionValue& Value);
+	void OnOverdrive(const FInputActionValue& Value);
+	void OnSwarm(const FInputActionValue& Value);
+	void OnSlide(const FInputActionValue& Value);
+	void OnAimStick(const FInputActionValue& Value);
+	void OnAimStickDone(const FInputActionValue& Value);
+	void OnWeapon1(const FInputActionValue& Value);
+	void OnWeapon2(const FInputActionValue& Value);
+	void OnWeapon3(const FInputActionValue& Value);
+	void OnWeaponNext(const FInputActionValue& Value);
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> GunOrb;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> BladeArc;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> BeamMesh;       // the grapple tether and the lance beam
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> BladeMid;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> BeamMid;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Ghosts;  // afterimages
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UMaterialInstanceDynamic>> GhostMids;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UPointLightComponent> MuzzleLight;
+
+	// Health and score
+	int32 Health = 5;
+	int32 MaxHealth = 5;
+	float HurtTime = 0.0f;        // seconds of mercy left after a hit
+	float SinceHurt = 100.0f;
+	float Energy = 0.0f;          // skill charges, 0..3
+	int32 Combo = 0;
+	int32 BestCombo = 0;
+	float ComboTimer = 0.0f;
+	int32 Score = 0;
+
+	// Aim
+	FVector AimDir = FVector::ForwardVector;
+	FVector AimPoint = FVector::ZeroVector;
+	FVector2D AimStick = FVector2D::ZeroVector;
+	FVector2D LastMouse = FVector2D(-1.0f, -1.0f);
+	bool bGamepadAim = false;
+	bool bMouseAim = false;
+	bool bCursorReady = false;
+
+	// Weapons
+	int32 Weapon = 0;             // 0 pulse, 1 scatter, 2 lance
+	int32 WeaponsOwned = 1;
+	bool bFireHeld = false;
+	float FireCooldown = 0.0f;
+	float LanceCharge = 0.0f;
+	float BeamShow = 0.0f;        // seconds the beam mesh stays visible
+	FVector BeamFrom = FVector::ZeroVector;
+	FVector BeamTo = FVector::ZeroVector;
+	float BeamWidth = 0.05f;
+	float Recoil = 0.0f;
+	float MuzzleFlash = 0.0f;
+
+	// Blade
+	float BladeTime = 0.0f;       // > 0 while a swing is in the air
+	float BladeLength = 0.2f;
+	int32 BladeStep = 0;
+	float BladeCombo = 0.0f;      // window to chain the next swing
+	FVector BladeDir = FVector::ForwardVector;
+	bool bBladeCut = false;
+	bool bBladeQueued = false;
+
+	// Grapple
+	bool bGrappling = false;
+	bool bGrappleEnemy = false;
+	FVector GrapplePoint = FVector::ZeroVector;
+	float GrappleTime = 0.0f;
+	float GrappleCooldown = 0.0f;
+
+	// More moves
+	int32 AirJumps = 1;
+	bool bSliding = false;
+	float SlideTime = 0.0f;
+	float SlideCooldown = 0.0f;
+	float SlideDir = 1.0f;
+	float FlipTime = 0.0f;        // the somersault of a double jump
+	float OverdriveTime = 0.0f;   // real seconds left
+	float GhostClock = 0.0f;
+	TArray<float> GhostAge;
+	float AimFace = 0.0f;         // seconds the robot keeps facing where it aims
+	int32 NextGhost = 0;
+
+	// Autopilot in a fight
+	float BotMoveClock = 0.0f;
+	float BotGoalX = 0.0f;
+	float BotBladeClock = 0.0f;
+	float BotJumpClock = 0.0f;
+	bool bAllWeapons = false;
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UCameraComponent> Camera;

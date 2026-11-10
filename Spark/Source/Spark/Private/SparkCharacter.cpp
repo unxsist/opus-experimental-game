@@ -31,7 +31,7 @@ DEFINE_LOG_CATEGORY_STATIC(LogSparkPlayer, Log, All);
 namespace Tune
 {
 	// Feel. Units: cm, seconds.
-	constexpr float RunSpeed = 640.0f;
+	constexpr float RunSpeed = 760.0f;
 	constexpr float JumpSpeed = 1100.0f;
 	constexpr float Gravity = 2.6f;
 	constexpr float JumpCut = 0.45f;        // velocity kept when the button is released early
@@ -186,6 +186,7 @@ void ASparkCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 	BuildVisual();
+	BuildCombatParts();
 	SparkMPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_Spark.MPC_Spark"));
 	ApplyPolarity(false);
 	CameraDistance = Tune::CameraDistance;
@@ -281,14 +282,17 @@ void ASparkCharacter::DoJump()
 	CoyoteTime = 0.0f;
 	JumpBuffer = 0.0f;
 	WallContact = 1.0f;
+	AirJumps = 1;
+	bSliding = false;
 }
 
 void ASparkCharacter::StartDash()
 {
-	if (!bDashAvailable || bDashing || DashCooldown > 0.0f || bDead || bFinished)
+	if (!bDashAvailable || bDashing || bGrappling || DashCooldown > 0.0f || bDead || bFinished)
 	{
 		return;
 	}
+	bSliding = false;
 	FVector Dir(MoveInput.X, 0.0f, MoveInput.Y);
 	if (Dir.SizeSquared() < 0.2f)
 	{
@@ -326,6 +330,27 @@ void ASparkCharacter::UpdateDash(float DeltaTime)
 	UCharacterMovementComponent* Move = GetCharacterMovement();
 	DashTime -= DeltaTime;
 	Move->Velocity = DashDir * Tune::DashSpeed;
+	// A dash straight down into the floor is a slam: a shockwave where it lands.
+	if (DashDir.Z < -0.9f)
+	{
+		ASparkLevel* SlamLevel = ASparkLevel::Get(this);
+		const FVector Feet = GetActorLocation() - FVector(0, 0, 62.0f);
+		if (SlamLevel && SlamLevel->IsHull(FMath::FloorToInt(Feet.X / Spark::Cell), FMath::FloorToInt(Feet.Z / Spark::Cell)))
+		{
+			DashTime = 0.0f;
+			SlamLevel->Blast(GetActorLocation(), 330.0f, 3.0f, 0, false, this);
+			Trauma = FMath::Max(Trauma, 0.7f);
+			Punch = 1.0f;
+			if (ASparkFx* SlamFx = ASparkFx::Get(this))
+			{
+				for (float Side : { -1.0f, 1.0f })
+				{
+					SlamFx->Burst(Feet + FVector(0, 0, 30.0f), 40, 300.0f, 1500.0f, 0.4f, 6.0f, GlowColor * 30.0f, -300.0f, FVector(Side * 900.0f, 0, 150.0f));
+				}
+			}
+			FSparkEvents::Send(ESparkEvent::Slam, 1.0f, Feet);
+		}
+	}
 	if (ASparkFx* Fx = ASparkFx::Get(this))
 	{
 		// The beam: a dense line of light along the path.
@@ -414,6 +439,13 @@ void ASparkCharacter::Die()
 	}
 	bDead = true;
 	DeadTime = 0.55f;
+	EndOverdrive();
+	bGrappling = false;
+	bSliding = false;
+	LanceCharge = 0.0f;
+	BladeTime = 0.0f;
+	Combo = 0;
+	Health = 0;
 	FSparkEvents::Send(ESparkEvent::Die, 0.0f, GetActorLocation());
 	++Deaths;
 	bDashing = false;
@@ -438,6 +470,9 @@ void ASparkCharacter::Respawn()
 	Visual->SetVisibility(true, true);
 	bDashAvailable = true;
 	Flash = 1.0f;
+	Health = MaxHealth;
+	HurtTime = 1.2f;
+	AirJumps = 1;
 	FSparkEvents::Send(ESparkEvent::Respawn);
 	LastHintCell = FIntPoint(-1, -1);
 	LastProgressX = Checkpoint.X;
@@ -464,18 +499,23 @@ void ASparkCharacter::Updraft(float DeltaTime)
 	}
 	Move->Velocity.Z = FMath::FInterpTo(Move->Velocity.Z, 1000.0f, DeltaTime, 6.0f);
 	bDashAvailable = true;
+	AirJumps = 1;
 }
 
 void ASparkCharacter::OnEnemyKilled(const FVector& Where, bool bStomp)
 {
 	++Chain;
 	++Kills;
+	++Combo;
+	BestCombo = FMath::Max(BestCombo, Combo);
+	ComboTimer = 3.0f;
+	AirJumps = 1;
 	bDashAvailable = true;
 	DashCooldown = 0.0f;
 	Flash = 1.0f;
 	Punch = 1.0f;
-	Trauma = FMath::Max(Trauma, 0.55f);
-	FSparkEvents::Send(ESparkEvent::EnemyKilled, static_cast<float>(Chain), Where);
+	Trauma = FMath::Max(Trauma, 0.4f);
+	FSparkEvents::Send(ESparkEvent::EnemyKilled, static_cast<float>(FMath::Max(Chain, FMath::Min(Combo, 8))), Where);
 	UCharacterMovementComponent* Move = GetCharacterMovement();
 	if (bStomp)
 	{
@@ -502,6 +542,8 @@ void ASparkCharacter::Launch(float Speed)
 	Move->SetMovementMode(MOVE_Falling);
 	Move->Velocity.Z = Speed;
 	bDashAvailable = true;
+	AirJumps = 1;
+	bGrappling = false;
 	CoyoteTime = 0.0f;
 	Squash = -0.6f;
 	Flash = 0.7f;
@@ -512,11 +554,12 @@ void ASparkCharacter::Launch(float Speed)
 void ASparkCharacter::AbsorbBolt()
 {
 	bDashAvailable = true;
-	Flash = 1.0f;
+	Flash = FMath::Max(Flash, 0.6f);
+	AddEnergy(0.06f);
 	FSparkEvents::Send(ESparkEvent::BoltAbsorbed, 0.0f, GetActorLocation());
 	if (ASparkFx* Fx = ASparkFx::Get(this))
 	{
-		Fx->Burst(GetActorLocation(), 30, 80.0f, 600.0f, 0.5f, 5.0f, GlowColor * 34.0f, 0.0f);
+		Fx->Burst(GetActorLocation(), 9, 80.0f, 600.0f, 0.4f, 5.0f, GlowColor * 34.0f, 0.0f);
 	}
 }
 
@@ -527,6 +570,7 @@ bool ASparkCharacter::RefillDash()
 		return false;
 	}
 	bDashAvailable = true;
+	AirJumps = 1;
 	Flash = 0.6f;
 	FSparkEvents::Send(ESparkEvent::CrystalUsed, 0.0f, GetActorLocation());
 	return true;
@@ -535,6 +579,7 @@ bool ASparkCharacter::RefillDash()
 void ASparkCharacter::CollectMote()
 {
 	++Motes;
+	AddEnergy(0.04f);
 	FSparkEvents::Send(ESparkEvent::MoteCollected, static_cast<float>(Motes), GetActorLocation());
 	Flash = FMath::Max(Flash, 0.35f);
 }
@@ -579,9 +624,13 @@ void ASparkCharacter::Tick(float DeltaTime)
 		{
 			Respawn();
 		}
+		UpdateSkills(DeltaTime);
+		UpdateWeapons(DeltaTime);
+		UpdateCombatVisual(DeltaTime);
 		UpdateCamera(DeltaTime);
 		return;
 	}
+	UpdateAim(DeltaTime);
 	if (!bFinished)
 	{
 		RunTime += DeltaTime;
@@ -595,6 +644,7 @@ void ASparkCharacter::Tick(float DeltaTime)
 	if (bGrounded)
 	{
 		CoyoteTime = Tune::CoyoteTime;
+		AirJumps = 1;
 		if (!bDashing && DashCooldown <= 0.0f)
 		{
 			bDashAvailable = true;
@@ -608,15 +658,24 @@ void ASparkCharacter::Tick(float DeltaTime)
 	UpdateWalls(DeltaTime);
 
 	JumpBuffer -= DeltaTime;
-	if (JumpBuffer > 0.0f && !bDashing && !bFinished && (CoyoteTime > 0.0f || WallContact < 0.12f))
+	if (JumpBuffer > 0.0f && !bDashing && !bGrappling && !bFinished && (CoyoteTime > 0.0f || WallContact < 0.12f))
 	{
 		DoJump();
 	}
+	else if (JumpBuffer > 0.0f && !bDashing && !bGrappling && !bFinished && AirJumps > 0 && !bGrounded)
+	{
+		// A second jump in the air, with a somersault.
+		DoubleJump();
+	}
 
 	UpdateDash(DeltaTime);
+	UpdateGrapple(DeltaTime);
+	UpdateSkills(DeltaTime);
+	UpdateWeapons(DeltaTime);
+	UpdateBlade(DeltaTime);
 
 	// Glide: hold jump in the air and the fins spread; the fall slows to a drift.
-	bGliding = !bGrounded && !bDashing && !bFinished && bJumpHeld && Move->Velocity.Z < -Tune::GlideFall * 0.6f;
+	bGliding = !bGrounded && !bDashing && !bGrappling && !bFinished && bJumpHeld && Move->Velocity.Z < -Tune::GlideFall * 0.6f;
 	if (bGliding)
 	{
 		// A hard floor on the sink rate (not an ease: that would depend on the frame rate).
@@ -631,14 +690,24 @@ void ASparkCharacter::Tick(float DeltaTime)
 		}
 	}
 
-	if (!bDashing)
+	if (!bDashing && !bGrappling)
 	{
-		const float X = bFinished ? 0.0f : (WallJumpLock > 0.0f ? -WallSide : MoveInput.X);
+		const float X = bFinished ? 0.0f : (WallJumpLock > 0.0f ? -WallSide : (bSliding ? SlideDir : MoveInput.X));
 		AddMovementInput(FVector(1.0f, 0.0f, 0.0f), X);
 		if (FMath::Abs(X) > 0.2f)
 		{
 			Facing = FMath::Sign(X);
 		}
+		// Pushing down while running: slide.
+		if (MoveInput.Y < -0.7f && FMath::Abs(MoveInput.X) > 0.3f && bGrounded)
+		{
+			StartSlide();
+		}
+	}
+	// While shooting or cutting, the robot looks where it aims, whichever way it runs.
+	if (AimFace > 0.0f && FMath::Abs(AimDir.X) > 0.15f && !bDashing && !bGrappling)
+	{
+		Facing = FMath::Sign(AimDir.X);
 	}
 
 	if (GetActorLocation().Z < -400.0f)
@@ -659,6 +728,7 @@ void ASparkCharacter::Tick(float DeltaTime)
 	}
 
 	UpdateVisual(DeltaTime);
+	UpdateCombatVisual(DeltaTime);
 	UpdateCamera(DeltaTime);
 }
 
@@ -672,9 +742,36 @@ void ASparkCharacter::UpdateVisual(float DeltaTime)
 	VisualYaw = FMath::FInterpTo(VisualYaw, Facing > 0.0f ? 0.0f : 180.0f, DeltaTime, 14.0f);
 	const float Lean = FMath::Clamp(V.X / Tune::RunSpeed, -1.5f, 1.5f) * -14.0f * Facing;
 	const float Bob = FMath::Sin(Clock * 3.2f) * 4.0f;
-	const float Stretch = bDashing ? 0.45f : FMath::Clamp(FMath::Abs(V.Z) / 2600.0f, 0.0f, 0.3f) - Squash;
-	Visual->SetRelativeLocation(FVector(0.0f, 0.0f, (bKitRobot ? 18.0f : 6.0f) + Bob));
-	Visual->SetRelativeRotation(FRotator(Lean, -VisualYaw, 0.0f));
+	const float Stretch = bDashing || bGrappling ? 0.45f : (bSliding ? -0.35f : FMath::Clamp(FMath::Abs(V.Z) / 2600.0f, 0.0f, 0.3f) - Squash);
+	// It is never still: a somersault on the second jump, a drill roll in a dash, a whirl with the blade,
+	// nose-down in a slam, laid back in a slide, leaning into a tether.
+	float Pitch = Lean;
+	float Roll = 0.0f;
+	float Whirl = 0.0f;
+	if (FlipTime > 0.0f)
+	{
+		Pitch -= (1.0f - FlipTime / 0.42f) * 360.0f;
+	}
+	if (bDashing)
+	{
+		Roll = Clock * 1500.0f;
+		Pitch += DashDir.Z * -70.0f * Facing * Facing;
+	}
+	if (bGrappling)
+	{
+		Pitch -= 28.0f;
+		Roll = Clock * 700.0f;
+	}
+	if (bSliding)
+	{
+		Pitch += 32.0f;
+	}
+	if (BladeTime > 0.0f)
+	{
+		Whirl = (1.0f - BladeTime / BladeLength) * 360.0f * ((BladeStep % 2 == 1) ? 1.0f : -1.0f);
+	}
+	Visual->SetRelativeLocation(FVector(0.0f, 0.0f, (bKitRobot ? 18.0f : 6.0f) + (bSliding ? -14.0f : Bob)));
+	Visual->SetRelativeRotation(FRotator(Pitch, -VisualYaw + Whirl, Roll));
 	Visual->SetRelativeScale3D(FVector(1.0f - Stretch * 0.4f, 1.0f - Stretch * 0.4f, 1.0f + Stretch) * 1.32f);
 	if (bKitRobot)
 	{
@@ -712,7 +809,7 @@ void ASparkCharacter::UpdateCamera(float DeltaTime)
 {
 	const FVector P = GetActorLocation();
 	const ASparkLevel* ChaseLevel = ASparkLevel::Get(this);
-	const bool bChased = ChaseLevel && (ChaseLevel->IsChaseActive() || ChaseLevel->IsSurgeActive()) && !bFinished;
+	const bool bChased = ChaseLevel && (ChaseLevel->IsChaseActive() || ChaseLevel->IsSurgeActive() || ChaseLevel->IsArenaActive() || ChaseLevel->IsBossActive()) && !bFinished;
 	ChaseView = FMath::FInterpTo(ChaseView, bChased ? 1.0f : 0.0f, DeltaTime, 1.2f);
 	LookAhead = FMath::FInterpTo(LookAhead, Facing * FMath::Lerp(260.0f, 40.0f, ChaseView), DeltaTime, 1.6f);
 	// The opening: start close on the little light, then pull back to show where it is.
@@ -724,7 +821,9 @@ void ASparkCharacter::UpdateCamera(float DeltaTime)
 	// Lead the view up or down when the robot travels that way for a while.
 	const float VelZ = bDead ? 0.0f : static_cast<float>(GetCharacterMovement()->Velocity.Z);
 	LookUp = FMath::FInterpTo(LookUp, FMath::Clamp(VelZ * 0.2f, -260.0f, 280.0f), DeltaTime, 1.8f);
-	const FVector Target = P + FVector(LookAhead * Zoom, 0.0f, (130.0f + LookUp) * Zoom);
+	// With a pointer in play the view leans a little toward where the robot aims.
+	const FVector AimLead = bMouseAim && !bAutopilot ? FVector(FMath::Clamp(static_cast<float>(AimPoint.X - P.X) * 0.14f, -190.0f, 190.0f), 0.0f, FMath::Clamp(static_cast<float>(AimPoint.Z - P.Z) * 0.1f, -110.0f, 110.0f)) : FVector::ZeroVector;
+	const FVector Target = P + AimLead + FVector(LookAhead * Zoom, 0.0f, (130.0f + LookUp) * Zoom);
 	// Follow tightly sideways, lazily up and down so jumps don't bounce the view, but never lose the robot.
 	CameraFocus.X = FMath::FInterpTo(CameraFocus.X, Target.X, DeltaTime, 6.0f);
 	const float Off = FMath::Abs(static_cast<float>(Target.Z - CameraFocus.Z));
@@ -757,6 +856,18 @@ void ASparkCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	UInputAction* Switch = MakeAction(TEXT("IA_Switch"), EInputActionValueType::Boolean);
 	UInputAction* Quit = MakeAction(TEXT("IA_Quit"), EInputActionValueType::Boolean);
 	UInputAction* Restart = MakeAction(TEXT("IA_Restart"), EInputActionValueType::Boolean);
+	UInputAction* Fire = MakeAction(TEXT("IA_Fire"), EInputActionValueType::Boolean);
+	UInputAction* Blade = MakeAction(TEXT("IA_Blade"), EInputActionValueType::Boolean);
+	UInputAction* Grapple = MakeAction(TEXT("IA_Grapple"), EInputActionValueType::Boolean);
+	UInputAction* Nova = MakeAction(TEXT("IA_Nova"), EInputActionValueType::Boolean);
+	UInputAction* Overdrive = MakeAction(TEXT("IA_Overdrive"), EInputActionValueType::Boolean);
+	UInputAction* Swarm = MakeAction(TEXT("IA_Swarm"), EInputActionValueType::Boolean);
+	UInputAction* Slide = MakeAction(TEXT("IA_Slide"), EInputActionValueType::Boolean);
+	UInputAction* AimAxis = MakeAction(TEXT("IA_Aim"), EInputActionValueType::Axis2D);
+	UInputAction* Weapon1 = MakeAction(TEXT("IA_Weapon1"), EInputActionValueType::Boolean);
+	UInputAction* Weapon2 = MakeAction(TEXT("IA_Weapon2"), EInputActionValueType::Boolean);
+	UInputAction* Weapon3 = MakeAction(TEXT("IA_Weapon3"), EInputActionValueType::Boolean);
+	UInputAction* WeaponNext = MakeAction(TEXT("IA_WeaponNext"), EInputActionValueType::Axis1D);
 
 	InputContext = NewObject<UInputMappingContext>(this, TEXT("IMC_Spark"));
 	auto Map = [this](UInputAction* Action, const FKey& Key, bool bSwizzle = false, bool bNegate = false)
@@ -780,12 +891,20 @@ void ASparkCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 	Map(Move, EKeys::S, true, true); Map(Move, EKeys::Down, true, true);
 	Map(Move, EKeys::Gamepad_Left2D);
 	Map(Jump, EKeys::SpaceBar); Map(Jump, EKeys::Gamepad_FaceButton_Bottom);
-	Map(Dash, EKeys::LeftShift); Map(Dash, EKeys::LeftMouseButton); Map(Dash, EKeys::K);
-	Map(Dash, EKeys::Gamepad_FaceButton_Left); Map(Dash, EKeys::Gamepad_RightTrigger);
-	Map(Switch, EKeys::E); Map(Switch, EKeys::RightMouseButton); Map(Switch, EKeys::L);
-	Map(Switch, EKeys::Gamepad_FaceButton_Top); Map(Switch, EKeys::Gamepad_RightShoulder);
+	Map(Fire, EKeys::LeftMouseButton); Map(Fire, EKeys::Gamepad_RightTrigger); Map(Fire, EKeys::J);
+	Map(Blade, EKeys::RightMouseButton); Map(Blade, EKeys::Gamepad_RightShoulder); Map(Blade, EKeys::K);
+	Map(Dash, EKeys::LeftShift); Map(Dash, EKeys::Gamepad_LeftTrigger);
+	Map(Grapple, EKeys::Q); Map(Grapple, EKeys::MiddleMouseButton); Map(Grapple, EKeys::Gamepad_LeftShoulder);
+	Map(Switch, EKeys::E); Map(Switch, EKeys::Gamepad_FaceButton_Top);
+	Map(Nova, EKeys::F); Map(Nova, EKeys::Gamepad_FaceButton_Left);
+	Map(Overdrive, EKeys::R); Map(Overdrive, EKeys::Gamepad_FaceButton_Right);
+	Map(Swarm, EKeys::C); Map(Swarm, EKeys::Gamepad_RightThumbstick);
+	Map(Slide, EKeys::LeftControl); Map(Slide, EKeys::Gamepad_LeftThumbstick);
+	Map(AimAxis, EKeys::Gamepad_Right2D);
+	Map(Weapon1, EKeys::One); Map(Weapon2, EKeys::Two); Map(Weapon3, EKeys::Three);
+	Map(WeaponNext, EKeys::MouseWheelAxis); Map(WeaponNext, EKeys::Gamepad_DPad_Right); Map(WeaponNext, EKeys::Gamepad_DPad_Left, false, true);
 	Map(Quit, EKeys::Escape); Map(Quit, EKeys::Gamepad_Special_Right);
-	Map(Restart, EKeys::R);
+	Map(Restart, EKeys::F5); Map(Restart, EKeys::Gamepad_Special_Left);
 
 	if (APlayerController* PC = Cast<APlayerController>(GetController()))
 	{
@@ -804,6 +923,20 @@ void ASparkCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComp
 		Input->BindAction(Switch, ETriggerEvent::Started, this, &ASparkCharacter::OnSwitch);
 		Input->BindAction(Quit, ETriggerEvent::Started, this, &ASparkCharacter::OnQuit);
 		Input->BindAction(Restart, ETriggerEvent::Started, this, &ASparkCharacter::OnRestart);
+		Input->BindAction(Fire, ETriggerEvent::Started, this, &ASparkCharacter::OnFire);
+		Input->BindAction(Fire, ETriggerEvent::Completed, this, &ASparkCharacter::OnFireDone);
+		Input->BindAction(Blade, ETriggerEvent::Started, this, &ASparkCharacter::OnBlade);
+		Input->BindAction(Grapple, ETriggerEvent::Started, this, &ASparkCharacter::OnGrapple);
+		Input->BindAction(Nova, ETriggerEvent::Started, this, &ASparkCharacter::OnNova);
+		Input->BindAction(Overdrive, ETriggerEvent::Started, this, &ASparkCharacter::OnOverdrive);
+		Input->BindAction(Swarm, ETriggerEvent::Started, this, &ASparkCharacter::OnSwarm);
+		Input->BindAction(Slide, ETriggerEvent::Started, this, &ASparkCharacter::OnSlide);
+		Input->BindAction(AimAxis, ETriggerEvent::Triggered, this, &ASparkCharacter::OnAimStick);
+		Input->BindAction(AimAxis, ETriggerEvent::Completed, this, &ASparkCharacter::OnAimStickDone);
+		Input->BindAction(Weapon1, ETriggerEvent::Started, this, &ASparkCharacter::OnWeapon1);
+		Input->BindAction(Weapon2, ETriggerEvent::Started, this, &ASparkCharacter::OnWeapon2);
+		Input->BindAction(Weapon3, ETriggerEvent::Started, this, &ASparkCharacter::OnWeapon3);
+		Input->BindAction(WeaponNext, ETriggerEvent::Started, this, &ASparkCharacter::OnWeaponNext);
 	}
 }
 
@@ -833,6 +966,12 @@ void ASparkCharacter::OnJump(const FInputActionValue& Value)
 		{
 			PC->ConsoleCommand(TEXT("RestartLevel"));
 		}
+		return;
+	}
+	if (bGrappling)
+	{
+		// Letting go of the tether early is the sling.
+		EndGrapple(true);
 		return;
 	}
 	bJumpHeld = true;
@@ -896,12 +1035,20 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 			MoveInput = FVector2D(X, Z);
 			StartDash();
 		};
+		const bool bFighting = TickBot(Level, DeltaTime);
+		bool bWaiting = false;
+		if (!bFighting)
+		{
 		if (CellXY != LastHintCell)
 		{
 			LastHintCell = CellXY;
 			switch (Here)
 			{
 			case 'j': JumpBuffer = Tune::JumpBuffer; break;
+			case 'r': AimDir = FVector(AutoDir * 0.7071f, 0.0f, 0.7071f); StartGrapple(); break;
+			case 'e': AimDir = FVector(0.0f, 0.0f, 1.0f); StartGrapple(); break;
+			case 'q': AimDir = FVector(AutoDir, 0.0f, 0.0f); StartGrapple(); break;
+			case 'o': break;
 			case 'x': SwitchPolarity(); break;
 			case '(': if (Polarity != ESparkPolarity::Cyan) { SwitchPolarity(); } break;
 			case ')': if (Polarity != ESparkPolarity::Amber) { SwitchPolarity(); } break;
@@ -915,14 +1062,13 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 			case 'u': Dash(1.0f, 1.0f); break;
 			case 'y': Dash(-1.0f, 1.0f); break;
 			case 'c': Dash(1.0f, -1.0f); break;
-			case 'z': Dash(-1.0f, -1.0f); break;
 			default: break;
 			}
 		}
 		MoveInput = FVector2D(AutoDir, 0.0f);
 		bJumpHeld = Here == 'g';
 		AutoPause -= DeltaTime;
-		bool bWaiting = AutoPause > 0.0f;
+		bWaiting = AutoPause > 0.0f;
 		// Wall-kick zones: climb a sheer face by kicking off it again and again.
 		if (Here == 'k' && !bGrounded && WallContact < 0.05f && Move->Velocity.Z < 150.0f)
 		{
@@ -1006,6 +1152,7 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 				JumpBuffer = Tune::JumpBuffer;
 			}
 		}
+		}
 		// Unstick.
 		if (FMath::Abs(P.X - LastProgressX) > 30.0f || FMath::Abs(P.Z - LastProgressZ) > 60.0f)
 		{
@@ -1020,7 +1167,7 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 			{
 				JumpBuffer = Tune::JumpBuffer;
 			}
-			if (StuckTime > 6.0f)
+			if (StuckTime > 6.0f && !bFighting)
 			{
 				UE_LOG(LogSparkPlayer, Display, TEXT("LogSpark: autopilot stuck at x=%.0f z=%.0f"), P.X, P.Z);
 				Die();
@@ -1036,6 +1183,7 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 	else
 	{
 		MoveInput = FVector2D::ZeroVector;
+		bFireHeld = false;
 	}
 
 	if (bCaptureFrames)
@@ -1079,6 +1227,10 @@ void ASparkCharacter::FinishAutopilot()
 	Report->SetNumberField(TEXT("deaths"), Deaths);
 	Report->SetNumberField(TEXT("motes"), Motes);
 	Report->SetNumberField(TEXT("kills"), Kills);
+	Report->SetNumberField(TEXT("best_combo"), BestCombo);
+	Report->SetNumberField(TEXT("score"), Score);
+	Report->SetNumberField(TEXT("health"), Health);
+	Report->SetNumberField(TEXT("reached_cell_z"), GetActorLocation().Z / Spark::Cell);
 	Report->SetNumberField(TEXT("cells"), Level ? Level->GetCellsTaken() : 0);
 	Report->SetNumberField(TEXT("motes_total"), Level ? Level->GetMoteCount() : 0);
 	Report->SetNumberField(TEXT("reached_cell_x"), GetActorLocation().X / Spark::Cell);
