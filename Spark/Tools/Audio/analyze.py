@@ -64,7 +64,7 @@ def spectrogram(x, rate, path, title, t0=0.0, fmax=12000, width=16):
     fig.tight_layout(); fig.savefig(path, dpi=70); plt.close(fig)
 
 print(f"{'file':<22}{'peak dBFS':>10}{'rms dBFS':>10}{'LUFS':>8}{'centroid':>10}{'<120Hz':>8}{'L/R corr':>9}")
-for name in ["ambience.wav", "music.wav", "cues.wav", "play.wav", "impulse.wav", "stress.wav"]:
+for name in ["ambience.wav", "music.wav", "cues.wav", "play.wav", "impulse.wav", "stress.wav", "combat.wav", "boss.wav", "combat_music.wav"]:
     if not os.path.exists(os.path.join(d, name)):
         continue
     rate, x = load(name)
@@ -72,8 +72,41 @@ for name in ["ambience.wav", "music.wav", "cues.wav", "play.wav", "impulse.wav",
     print(f"{name:<22}{db(peak):>10.1f}{db(rms):>10.1f}{lufs(x[rate * 3:], rate):>8.1f}{centroid:>10.0f}{lo:>8.2f}{corr:>9.2f}")
     spectrogram(x, rate, os.path.join(d, name.replace(".wav", ".png")), name)
 
+def momentary(x, rate, hop=0.1):
+    """Momentary loudness (400 ms windows), LUFS."""
+    k = kweight(x, rate)
+    block, step = int(0.4 * rate), int(hop * rate)
+    z = np.array([np.mean(k[i:i + block] ** 2, axis=0).sum() for i in range(0, len(k) - block, step)])
+    return -0.691 + 10 * np.log10(np.maximum(z, 1e-12))
+
+def band_share(x, rate, lo_hz, hi_hz=None):
+    f, p = signal.welch(x.mean(axis=1), rate, nperseg=4096)
+    sel = (f >= lo_hz) if hi_hz is None else ((f >= lo_hz) & (f < hi_hz))
+    return 10 * np.log10(max(p[sel].sum(), 1e-20) / max(p.sum(), 1e-20))
+
+def health(x):
+    """DC offset, and the largest jump between two samples (a click shows as a jump near full scale)."""
+    return np.abs(x.mean(axis=0)).max(), np.abs(np.diff(x, axis=0)).max()
+
+# The fights: loudness over time (the busiest moments should sit around -16..-14 LUFS momentary),
+# how much of the energy is above 6 kHz (harshness), DC and clicks.
+for name in ["combat.wav", "boss.wav", "combat_music.wav", "stress.wav"]:
+    if not os.path.exists(os.path.join(d, name)):
+        continue
+    rate, x = load(name)
+    m = momentary(x, rate)
+    per = [m[i:i + 20].max() for i in range(0, len(m), 20)]
+    dc, jump = health(x)
+    print(f"\n{name}: momentary max {m.max():.1f} LUFS, 95th percentile {np.percentile(m, 95):.1f}, median {np.median(m):.1f}; above 6 kHz {band_share(x, rate, 6000):.1f} dB of the total; "
+          f"DC {dc:.5f}; largest sample step {jump:.3f}; peak {db(np.abs(x).max()):.2f} dBFS")
+    print("  momentary max per 2 s:", " ".join(f"{v:.0f}" for v in per))
+    if name != "stress.wav":
+        for t0 in range(0, int(len(x) / rate), 10):
+            seg = x[t0 * rate:(t0 + 10) * rate]
+            spectrogram(seg, rate, os.path.join(d, name.replace(".wav", f"_{t0:02d}.png")), f"{name} {t0}..{t0 + 10} s", t0=t0, fmax=16000)
+
 rate, x = load("cues.wav")
-print(f"\n{'cue':<20}{'peak dBFS':>10}{'rms dBFS':>10}{'centroid':>10}{'t60-ish':>9}")
+print(f"\n{'cue':<20}{'peak dBFS':>10}{'rms dBFS':>10}{'centroid':>10}{'t60-ish':>9}{'mom LUFS':>9}{'>6k dB':>8}{'DC':>9}{'step':>7}")
 os.makedirs(os.path.join(d, "cues"), exist_ok=True)
 for line in open(os.path.join(d, "cues.txt")):
     name, start, length = line.split()
@@ -85,7 +118,8 @@ for line in open(os.path.join(d, "cues.txt")):
     top = env.argmax()
     below = np.nonzero(env[top:] < env[top] * 1e-3)[0]
     tail = below[0] / rate if len(below) else float("nan")
-    print(f"{name:<20}{db(peak):>10.1f}{db(rms):>10.1f}{centroid:>10.0f}{tail:>9.2f}")
+    dc, jump = health(seg)
+    print(f"{name:<20}{db(peak):>10.1f}{db(rms):>10.1f}{centroid:>10.0f}{tail:>9.2f}{momentary(seg, rate, 0.05).max() if len(seg) > 0.45 * rate else -99:>9.1f}{band_share(seg, rate, 6000):>8.1f}{dc:>9.5f}{jump:>7.3f}")
     spectrogram(seg[: int(min(float(length), 2.5) * rate)], rate, os.path.join(d, "cues", name + ".png"), name, fmax=16000, width=9)
 
 # Windowed loudness of the run: how much the level moves.

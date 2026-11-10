@@ -1,8 +1,9 @@
 // Turns a captured run's sound script into its soundtrack, with the game's own DSP.
 // The game writes Saved/Autopilot/audio.txt when run with -capture (see ASparkAudio):
-//   <time> C <cue> <a> <b>                                                    a one-shot
-//   <time> P <speed> <slide> <barrier> <dead> <amber> <richness> <lamps> <finished> <grinder> [<glide> <surge>]
-// (older scripts end at <grinder>; cues are stored by their number in ECue)
+//   <time> C <cue> <a> <b> [<c>]                                              a one-shot
+//   <time> P <speed> <slide> <barrier> <dead> <amber> <richness> <lamps> <finished> <grinder> [<glide> <surge>
+//            [<combat> <overdrive> <lowhealth> <charge> <skid>]]
+// (older scripts end at <grinder> or at <surge>; cues are stored by their number in ECue)
 //
 //   replay <audio.txt> <out.wav> [seconds] [seed]
 //
@@ -54,7 +55,7 @@ int main(int Argc, char** Argv)
 		if (Kind == 'C')
 		{
 			int Cue = 0;
-			if (std::sscanf(Text + Used, "%d %f %f", &Cue, &Line.Event.A, &Line.Event.B) == 3)
+			if (std::sscanf(Text + Used, "%d %f %f %f", &Cue, &Line.Event.A, &Line.Event.B, &Line.Event.C) >= 3)
 			{
 				Line.bCue = true;
 				Line.Event.Cue = static_cast<ECue>(Cue);
@@ -64,8 +65,10 @@ int main(int Argc, char** Argv)
 		else if (Kind == 'P')
 		{
 			FParams& P = Line.Params;
-			// Scripts from before the enemies end at the grinder: glide and surge then stay 0.
-			if (std::sscanf(Text + Used, "%f %f %f %f %f %f %f %f %f %f %f", &P.Speed, &P.Slide, &P.Barrier, &P.Dead, &P.Amber, &P.Richness, &P.Lamps, &P.Finished, &P.Grinder, &P.Glide, &P.Surge) >= 9)
+			// Scripts from before the enemies end at the grinder, those from before the combat at the
+			// surge: whatever a line does not have stays 0.
+			if (std::sscanf(Text + Used, "%f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f", &P.Speed, &P.Slide, &P.Barrier, &P.Dead, &P.Amber, &P.Richness, &P.Lamps, &P.Finished, &P.Grinder, &P.Glide, &P.Surge,
+				&P.Combat, &P.Overdrive, &P.LowHealth, &P.Charge, &P.Skid) >= 9)
 			{
 				Lines.push_back(Line);
 			}

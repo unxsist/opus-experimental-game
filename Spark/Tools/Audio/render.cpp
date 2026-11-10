@@ -10,6 +10,9 @@
 //   play.wav       a scripted two-minute run with everything on
 //   impulse.wav    the hall's answer to one hard landing
 //   stress.wav     everything at once, to prove the limiter holds the ceiling
+//   combat.wav     a scripted 60 s fight: Combat rising 0 -> 0.8, sustained fire, kills, explosions
+//                  (a five-barrel chain at 30 s), a bullet storm, a hurt, a Nova, 3 s of Overdrive, the arena clearing
+//   boss.wav       the boss: Combat 1.0, its entrance, two phases, low health, its fall
 
 #include "../../Source/Spark/Private/SparkAudioDsp.h"
 
@@ -75,9 +78,36 @@ static std::vector<float> Render(FProcessor& Proc, FParams& Params, float Second
 	return Out;
 }
 
-static FTimed Cue(float Time, ECue Type, float A = 0.0f, float B = 0.0f)
+static FTimed Cue(float Time, ECue Type, float A = 0.0f, float B = 0.0f, float C = 0.0f)
 {
-	return { Time, [=](FProcessor& Proc, FParams&) { Proc.Trigger({ Type, A, B }); } };
+	return { Time, [=](FProcessor& Proc, FParams&) { Proc.Trigger({ Type, A, B, C }); } };
+}
+
+static FTimed Set(float Time, float FParams::* Field, float Value)
+{
+	return { Time, [=](FProcessor&, FParams& P) { P.*Field = Value; } };
+}
+
+/** Sustained pulse fire from Start to End at nine shots a second, most of them landing. */
+static void PulseFire(std::vector<FTimed>& Script, FNoise& Rnd, float Start, float End, float HitChance = 0.7f)
+{
+	for (float T = Start; T < End; T += 1.0f / 9.0f)
+	{
+		Script.push_back(Cue(T, ECue::ShotPulse, 1.0f));
+		if (Rnd.Unipolar() < HitChance)
+		{
+			Script.push_back(Cue(T + 0.06f, ECue::EnemyHit, Rnd.Range(0.1f, 0.8f), Rnd.Range(0.5f, 1.0f)));
+		}
+	}
+}
+
+/** Enemies firing: PerSecond cues a second (what ASparkAudio lets through), from all sides. */
+static void EnemyFire(std::vector<FTimed>& Script, FNoise& Rnd, float Start, float End, float PerSecond)
+{
+	for (float T = Start; T < End; T += Rnd.Range(0.6f, 1.4f) / PerSecond)
+	{
+		Script.push_back(Cue(T, Rnd.Unipolar() < 0.5f ? ECue::EnemyShotCyan : ECue::EnemyShotAmber, Rnd.Range(-1.0f, 1.0f), Rnd.Range(0.3f, 1.0f)));
+	}
 }
 
 int main(int Argc, char** Argv)
@@ -158,7 +188,80 @@ int main(int Argc, char** Argv)
 			{ "surge", 7.5f, { { 0.0f, [](FProcessor&, FParams& P) { P.Surge = 1.0f; P.Grinder = 0.35f; } }, { 2.0f, [](FProcessor&, FParams& P) { P.Grinder = 1.0f; } },
 				{ 4.5f, [](FProcessor&, FParams& P) { P.Grinder = 0.0f; } }, { 7.0f, [](FProcessor&, FParams& P) { P.Surge = 0.0f; } } } },
 			{ "grinder", 7.0f, { { 0.0f, [](FProcessor&, FParams& P) { P.Grinder = 0.35f; } }, { 2.0f, [](FProcessor&, FParams& P) { P.Grinder = 1.0f; } }, { 4.5f, [](FProcessor&, FParams& P) { P.Grinder = 0.0f; } } } },
+			// Combat.
+			{ "shot_pulse", 1.0f, { Cue(0.0f, ECue::ShotPulse, 1.0f) } },
+			{ "pulse_fire_2s", 3.0f, { } },     // filled in below: nine a second
+			{ "shot_scatter", 1.5f, { Cue(0.0f, ECue::ShotScatter, 1.0f) } },
+			{ "scatter_x4", 2.5f, { Cue(0.0f, ECue::ShotScatter, 1.0f), Cue(0.4f, ECue::ShotScatter, 1.0f), Cue(0.8f, ECue::ShotScatter, 1.0f), Cue(1.2f, ECue::ShotScatter, 1.0f) } },
+			{ "lance_charge_shot", 4.0f, { } }, // filled in below: the charge rising for 1.2 s, then the shot
+			{ "blade_combo", 2.5f, { Cue(0.0f, ECue::BladeSwing, 1.0f, 1.0f), Cue(0.28f, ECue::BladeSwing, 2.0f, 1.0f), Cue(0.56f, ECue::BladeSwing, 3.0f, 1.0f) } },
+			{ "blade_swing_1", 1.0f, { Cue(0.0f, ECue::BladeSwing, 1.0f, 1.0f) } },
+			{ "blade_swing_3", 1.5f, { Cue(0.0f, ECue::BladeSwing, 3.0f, 1.0f) } },
+			{ "blade_hit", 1.5f, { Cue(0.0f, ECue::BladeHit, 0.3f, 1.0f) } },
+			{ "deflect", 2.5f, { Cue(0.0f, ECue::Deflect, 0.3f) } },
+			{ "enemy_hit", 0.8f, { Cue(0.0f, ECue::EnemyHit, 0.3f, 1.0f) } },
+			{ "enemy_shot_cyan", 1.2f, { Cue(0.0f, ECue::EnemyShotCyan, 0.0f, 1.0f) } },
+			{ "enemy_shot_amber", 1.2f, { Cue(0.0f, ECue::EnemyShotAmber, 0.0f, 1.0f) } },
+			{ "enemy_storm_3s", 4.5f, { } },    // filled in below: sixteen a second
+			{ "player_hurt", 2.0f, { Cue(0.0f, ECue::PlayerHurt, 2.0f) } },
+			{ "player_hurt_last", 2.0f, { Cue(0.0f, ECue::PlayerHurt, 1.0f) } },
+			{ "heartbeat", 4.0f, { Set(0.0f, &FParams::LowHealth, 1.0f), Set(3.0f, &FParams::LowHealth, 0.0f) } },
+			{ "explosion_small", 2.0f, { Cue(0.0f, ECue::Explosion, 0.3f, 0.0f, 1.0f) } },
+			{ "explosion_bomber", 2.5f, { Cue(0.0f, ECue::Explosion, 0.7f, 0.0f, 1.0f) } },
+			{ "explosion_barrel", 3.5f, { Cue(0.0f, ECue::Explosion, 1.0f, 0.0f, 1.0f) } },
+			{ "explosion_far", 3.0f, { Cue(0.0f, ECue::Explosion, 1.0f, -1.0f, 0.0f) } },
+			{ "barrel_chain_x5", 4.5f, { Cue(0.0f, ECue::Explosion, 1.0f, -0.6f, 1.0f), Cue(0.11f, ECue::Explosion, 1.0f, -0.3f, 1.0f), Cue(0.23f, ECue::Explosion, 1.0f, 0.0f, 1.0f),
+				Cue(0.34f, ECue::Explosion, 1.0f, 0.3f, 1.0f), Cue(0.46f, ECue::Explosion, 1.0f, 0.6f, 1.0f) } },
+			{ "break", 2.0f, { Cue(0.0f, ECue::Break, 0.2f, 1.0f) } },
+			{ "double_jump", 1.2f, { Cue(0.0f, ECue::DoubleJump) } },
+			{ "skid", 2.0f, { Set(0.0f, &FParams::Skid, 1.0f), Set(1.0f, &FParams::Skid, 0.0f) } },
+			{ "slam", 2.5f, { Cue(0.0f, ECue::Slam, 1.0f) } },
+			{ "slam_light", 2.0f, { Cue(0.0f, ECue::Slam, 0.3f) } },
+			{ "grapple", 2.0f, { Cue(0.0f, ECue::GrappleFire, 1.0f), Cue(0.14f, ECue::GrappleLatch, 0.8f) } },
+			{ "nova", 3.5f, { Cue(0.0f, ECue::Nova) } },
+			{ "overdrive_3s", 6.0f, { Cue(0.0f, ECue::OverdriveOn), Set(0.0f, &FParams::Overdrive, 1.0f), Cue(1.0f, ECue::ShotPulse), Cue(1.5f, ECue::EnemyKilled, 1.0f), Cue(2.2f, ECue::Deflect),
+				Cue(3.0f, ECue::OverdriveOff), Set(3.0f, &FParams::Overdrive, 0.0f) } },
+			{ "swarm", 2.0f, { Cue(0.0f, ECue::Swarm) } },
+			{ "energy_full", 1.8f, { Cue(0.0f, ECue::EnergyFull, 1.0f) } },
+			{ "energy_full_3", 1.8f, { Cue(0.0f, ECue::EnergyFull, 3.0f) } },
+			{ "weapon_pickup_1", 2.0f, { Cue(0.0f, ECue::WeaponPickup, 1.0f) } },
+			{ "weapon_pickup_2", 2.0f, { Cue(0.0f, ECue::WeaponPickup, 2.0f) } },
+			{ "weapon_switch_x3", 2.0f, { Cue(0.0f, ECue::WeaponSwitch, 0.0f), Cue(0.5f, ECue::WeaponSwitch, 1.0f), Cue(1.0f, ECue::WeaponSwitch, 2.0f) } },
+			{ "health_pickup", 2.5f, { Cue(0.0f, ECue::HealthPickup, 3.0f) } },
+			{ "arena_start", 4.0f, { Cue(0.0f, ECue::ArenaStart, 3.0f) } },
+			{ "wave_start", 2.0f, { Cue(0.0f, ECue::WaveStart, 1.0f) } },
+			{ "wave_start_3", 2.0f, { Cue(0.0f, ECue::WaveStart, 3.0f) } },
+			{ "arena_clear", 5.0f, { Cue(0.0f, ECue::ArenaClear) } },
+			{ "boss_start", 8.0f, { Cue(0.0f, ECue::BossStart) } },
+			{ "boss_phase_2", 3.5f, { Cue(0.0f, ECue::BossPhase, 2.0f) } },
+			{ "boss_phase_3", 3.5f, { Cue(0.0f, ECue::BossPhase, 3.0f) } },
+			{ "boss_down", 10.0f, { Cue(0.0f, ECue::BossDown) } },
 		};
+		{
+			FNoise Rnd;
+			Rnd.Seed(11);
+			for (FNamed& Named : Cues)
+			{
+				const std::string Name = Named.Name;
+				if (Name == "pulse_fire_2s")
+				{
+					PulseFire(Named.Events, Rnd, 0.0f, 2.0f);
+				}
+				else if (Name == "enemy_storm_3s")
+				{
+					EnemyFire(Named.Events, Rnd, 0.0f, 3.0f, 16.0f);
+				}
+				else if (Name == "lance_charge_shot")
+				{
+					for (int i = 0; i <= 72; ++i)
+					{
+						Named.Events.push_back(Set(static_cast<float>(i) / 60.0f, &FParams::Charge, static_cast<float>(i) / 72.0f));
+					}
+					Named.Events.push_back(Set(1.22f, &FParams::Charge, 0.0f));
+					Named.Events.push_back(Cue(1.22f, ECue::ShotLance, 1.0f));
+				}
+			}
+		}
 		std::vector<FTimed> Script;
 		FILE* Index = std::fopen((Dir + "/cues.txt").c_str(), "w");
 		float Time = 3.0f;   // let the start fade settle
@@ -296,7 +399,207 @@ int main(int Argc, char** Argv)
 			Script.push_back(Cue(T, ECue::Cell, 3.0f));
 			Script.push_back(Cue(T, ECue::SurgeStart));
 		}
-		WriteWav(Dir + "/stress.wav", Render(Proc, Params, 12.0f, Script));
+		// The second half: the fight at its worst. Boss music, every weapon, barrels, the boss falling.
+		Script.push_back({ 7.5f, [](FProcessor&, FParams& P) { P = FParams(); P.Richness = 1.0f; P.Combat = 1.0f; P.LowHealth = 1.0f; P.Skid = 1.0f; P.Charge = 1.0f; P.Speed = 1.0f; } });
+		for (int i = 0; i < 40; ++i)
+		{
+			const float T = 8.0f + 0.1f * static_cast<float>(i);
+			Script.push_back(Cue(T, ECue::ShotPulse, 1.0f));
+			Script.push_back(Cue(T, ECue::ShotScatter, 1.0f));
+			Script.push_back(Cue(T, ECue::ShotLance, 1.0f));
+			Script.push_back(Cue(T, ECue::BladeSwing, 3.0f, 1.0f));
+			Script.push_back(Cue(T, ECue::BladeHit, 0.0f, 1.0f));
+			Script.push_back(Cue(T, ECue::Deflect));
+			Script.push_back(Cue(T, ECue::EnemyHit, 0.0f, 1.0f));
+			Script.push_back(Cue(T, ECue::EnemyShotAmber, 0.0f, 1.0f));
+			Script.push_back(Cue(T, ECue::Explosion, 1.0f, 0.0f, 1.0f));
+			Script.push_back(Cue(T, ECue::Break, 0.0f, 1.0f));
+			Script.push_back(Cue(T, ECue::Slam, 1.0f));
+			Script.push_back(Cue(T, ECue::EnemyKilled, 3.0f));
+			if (i % 5 == 0)
+			{
+				Script.push_back(Cue(T, ECue::PlayerHurt, 1.0f));
+				Script.push_back(Cue(T, ECue::Nova));
+				Script.push_back(Cue(T, ECue::BossPhase, 3.0f));
+				Script.push_back(Cue(T, ECue::BossDown));
+				Script.push_back(Cue(T, ECue::ArenaStart));
+			}
+		}
+		std::stable_sort(Script.begin(), Script.end(), [](const FTimed& A, const FTimed& B) { return A.Time < B.Time; });
+		WriteWav(Dir + "/stress.wav", Render(Proc, Params, 18.0f, Script));
+	}
+	{
+		// A fight: an arena, three waves. Timeline (seconds):
+		//    4  the arena locks, wave 1: pulse fire, ticks, the first kills
+		//   16  wave 2: the scatter gun, bombers, a breakable wall, the blade
+		//   30  the five-barrel chain
+		//   34  wave 3: a bullet storm, a hurt (and the last health: the heartbeat), a deflect
+		//   42  Nova; 44..47 Overdrive; 49 the lance
+		//   53  the arena clears, Combat falls away
+		FProcessor Proc;
+		Proc.Init(Rate);
+		FParams Params;
+		Params.Richness = 0.5f;
+		Params.Lamps = 0.4f;
+		Params.Speed = 1.0f;
+		std::vector<FTimed> Script;
+		FNoise Rnd;
+		Rnd.Seed(23);
+		Script.push_back(Cue(4.0f, ECue::ArenaStart, 3.0f));
+		Script.push_back(Cue(5.2f, ECue::WaveStart, 1.0f));
+		PulseFire(Script, Rnd, 6.0f, 9.5f);
+		PulseFire(Script, Rnd, 10.5f, 15.0f);
+		EnemyFire(Script, Rnd, 6.5f, 15.0f, 2.5f);
+		for (float T : { 7.4f, 8.6f, 9.3f, 11.2f, 11.5f, 12.8f, 13.9f, 14.2f, 14.6f })
+		{
+			Script.push_back(Cue(T, ECue::EnemyKilled, 1.0f + static_cast<float>(Rnd.Int(4))));
+		}
+		Script.push_back(Cue(9.8f, ECue::Jump));
+		Script.push_back(Cue(10.1f, ECue::DoubleJump));
+		Script.push_back(Cue(10.45f, ECue::Slam, 0.8f));
+		Script.push_back(Cue(10.47f, ECue::EnemyKilled, 2.0f));
+		Script.push_back(Cue(15.4f, ECue::WeaponSwitch, 1.0f));
+		Script.push_back(Cue(16.0f, ECue::WaveStart, 2.0f));
+		for (float T = 17.0f; T < 23.0f; T += 0.4f)
+		{
+			Script.push_back(Cue(T, ECue::ShotScatter, 1.0f));
+			Script.push_back(Cue(T + 0.05f, ECue::EnemyHit, 0.4f, 0.9f));
+			if (Rnd.Unipolar() < 0.5f)
+			{
+				Script.push_back(Cue(T + 0.06f, ECue::EnemyKilled, 1.0f + static_cast<float>(Rnd.Int(5))));
+			}
+		}
+		EnemyFire(Script, Rnd, 16.5f, 29.5f, 5.0f);
+		Script.push_back(Cue(18.3f, ECue::Explosion, 0.7f, 0.5f, 0.8f));
+		Script.push_back(Cue(20.1f, ECue::Explosion, 0.7f, -0.6f, 0.6f));
+		Script.push_back(Cue(21.6f, ECue::Break, 0.4f, 0.9f));
+		Script.push_back(Cue(22.4f, ECue::Explosion, 0.3f, 0.2f, 1.0f));
+		Script.push_back(Cue(23.3f, ECue::DashStart, 1.0f, 0.0f));
+		Script.push_back(Cue(23.45f, ECue::DashEnd));
+		for (float T = 23.8f; T < 28.5f; T += 0.95f)
+		{
+			Script.push_back(Cue(T, ECue::BladeSwing, 1.0f, 1.0f));
+			Script.push_back(Cue(T + 0.06f, ECue::BladeHit, 0.3f, 1.0f));
+			Script.push_back(Cue(T + 0.27f, ECue::BladeSwing, 2.0f, 1.0f));
+			Script.push_back(Cue(T + 0.33f, ECue::BladeHit, 0.3f, 1.0f));
+			Script.push_back(Cue(T + 0.54f, ECue::BladeSwing, 3.0f, 1.0f));
+			Script.push_back(Cue(T + 0.62f, ECue::BladeHit, 0.3f, 1.0f));
+			Script.push_back(Cue(T + 0.63f, ECue::EnemyKilled, 1.0f + static_cast<float>(Rnd.Int(4))));
+		}
+		Script.push_back(Cue(25.1f, ECue::Deflect, -0.4f));
+		Script.push_back(Cue(27.0f, ECue::Deflect, 0.5f));
+		Script.push_back(Cue(28.9f, ECue::EnergyFull, 1.0f));
+		Script.push_back(Cue(29.4f, ECue::WeaponSwitch, 0.0f));
+		PulseFire(Script, Rnd, 29.6f, 30.0f, 0.0f);
+		for (int i = 0; i < 5; ++i)
+		{
+			Script.push_back(Cue(30.0f + 0.11f * static_cast<float>(i), ECue::Explosion, 1.0f, -0.6f + 0.3f * static_cast<float>(i), 1.0f));
+			Script.push_back(Cue(30.03f + 0.11f * static_cast<float>(i), ECue::EnemyKilled, static_cast<float>(1 + i)));
+		}
+		Script.push_back(Cue(32.2f, ECue::GrappleFire, 1.0f));
+		Script.push_back(Cue(32.35f, ECue::GrappleLatch, 0.8f));
+		Script.push_back(Cue(34.0f, ECue::WaveStart, 3.0f));
+		EnemyFire(Script, Rnd, 34.5f, 44.0f, 14.0f);
+		PulseFire(Script, Rnd, 35.0f, 41.5f);
+		for (float T : { 35.8f, 36.4f, 36.5f, 37.3f, 38.8f, 39.0f, 39.1f, 40.2f, 40.9f, 41.3f })
+		{
+			Script.push_back(Cue(T, ECue::EnemyKilled, 1.0f + static_cast<float>(Rnd.Int(6))));
+		}
+		Script.push_back(Cue(36.9f, ECue::PlayerHurt, 2.0f));
+		Script.push_back(Cue(38.2f, ECue::Deflect, 0.2f));
+		Script.push_back(Cue(39.6f, ECue::PlayerHurt, 1.0f));
+		Script.push_back(Set(39.6f, &FParams::LowHealth, 1.0f));
+		Script.push_back(Cue(42.0f, ECue::Nova));
+		for (int i = 0; i < 6; ++i)
+		{
+			Script.push_back(Cue(42.12f + 0.03f * static_cast<float>(i), ECue::EnemyKilled, static_cast<float>(1 + i)));
+		}
+		Script.push_back(Cue(43.2f, ECue::Swarm));
+		Script.push_back(Cue(44.0f, ECue::OverdriveOn));
+		Script.push_back(Set(44.0f, &FParams::Overdrive, 1.0f));
+		PulseFire(Script, Rnd, 44.4f, 46.8f);
+		EnemyFire(Script, Rnd, 44.2f, 47.0f, 5.0f);
+		Script.push_back(Cue(45.3f, ECue::EnemyKilled, 1.0f));
+		Script.push_back(Cue(46.1f, ECue::EnemyKilled, 2.0f));
+		Script.push_back(Cue(46.5f, ECue::Explosion, 0.7f, 0.4f, 0.9f));
+		Script.push_back(Cue(47.0f, ECue::OverdriveOff));
+		Script.push_back(Set(47.0f, &FParams::Overdrive, 0.0f));
+		Script.push_back(Cue(47.6f, ECue::HealthPickup, 2.0f));
+		Script.push_back(Set(47.6f, &FParams::LowHealth, 0.0f));
+		Script.push_back(Cue(48.0f, ECue::WeaponSwitch, 2.0f));
+		for (int i = 0; i <= 60; ++i)
+		{
+			Script.push_back(Set(48.3f + static_cast<float>(i) / 60.0f, &FParams::Charge, static_cast<float>(i) / 60.0f));
+		}
+		Script.push_back(Set(49.32f, &FParams::Charge, 0.0f));
+		Script.push_back(Cue(49.32f, ECue::ShotLance, 1.0f));
+		Script.push_back(Cue(49.4f, ECue::EnemyKilled, 1.0f));
+		Script.push_back(Cue(49.45f, ECue::EnemyKilled, 2.0f));
+		Script.push_back(Cue(49.5f, ECue::Explosion, 1.0f, 0.7f, 0.7f));
+		EnemyFire(Script, Rnd, 47.5f, 52.0f, 4.0f);
+		PulseFire(Script, Rnd, 50.5f, 52.3f);
+		Script.push_back(Cue(52.4f, ECue::EnemyKilled, 3.0f));
+		Script.push_back(Cue(53.0f, ECue::ArenaClear));
+		std::stable_sort(Script.begin(), Script.end(), [](const FTimed& A, const FTimed& B) { return A.Time < B.Time; });
+		WriteWav(Dir + "/combat.wav", Render(Proc, Params, 60.0f, Script, [](float T, FParams& P)
+		{
+			// The level's heat: up as the arena locks and with every wave, gone once it is cleared.
+			P.Combat = T < 4.0f ? 0.0f : (T < 16.0f ? 0.2f + 0.3f * (T - 4.0f) / 12.0f : (T < 34.0f ? 0.5f + 0.2f * (T - 16.0f) / 18.0f : (T < 53.0f ? 0.8f : 0.0f)));
+		}));
+	}
+	{
+		// The boss: 3 its entrance (the music arrives with the second blow), phases at 16 and 28,
+		// the last health at 32, down at 40, and the hall afterwards.
+		FProcessor Proc;
+		Proc.Init(Rate);
+		FParams Params;
+		Params.Richness = 0.8f;
+		Params.Lamps = 0.7f;
+		Params.Speed = 1.0f;
+		std::vector<FTimed> Script;
+		FNoise Rnd;
+		Rnd.Seed(31);
+		Script.push_back(Cue(3.0f, ECue::BossStart));
+		Script.push_back(Set(5.4f, &FParams::Combat, 1.0f));
+		PulseFire(Script, Rnd, 7.0f, 15.5f, 0.85f);
+		EnemyFire(Script, Rnd, 7.0f, 39.5f, 10.0f);
+		Script.push_back(Cue(10.2f, ECue::PlayerHurt, 3.0f));
+		Script.push_back(Cue(12.6f, ECue::Deflect, 0.3f));
+		Script.push_back(Cue(13.1f, ECue::Deflect, -0.2f));
+		Script.push_back(Cue(16.0f, ECue::BossPhase, 2.0f));
+		for (float T = 18.0f; T < 27.0f; T += 0.4f)
+		{
+			Script.push_back(Cue(T, ECue::ShotScatter, 1.0f));
+			Script.push_back(Cue(T + 0.05f, ECue::EnemyHit, 0.3f, 1.0f));
+		}
+		Script.push_back(Cue(20.5f, ECue::Explosion, 0.7f, 0.4f, 0.9f));
+		Script.push_back(Cue(22.0f, ECue::PlayerHurt, 2.0f));
+		Script.push_back(Cue(24.2f, ECue::Explosion, 0.7f, -0.5f, 0.9f));
+		Script.push_back(Cue(25.0f, ECue::Nova));
+		Script.push_back(Cue(28.0f, ECue::BossPhase, 3.0f));
+		PulseFire(Script, Rnd, 29.5f, 39.6f, 0.85f);
+		Script.push_back(Cue(32.0f, ECue::PlayerHurt, 1.0f));
+		Script.push_back(Set(32.0f, &FParams::LowHealth, 1.0f));
+		Script.push_back(Cue(34.0f, ECue::Explosion, 1.0f, 0.2f, 1.0f));
+		Script.push_back(Cue(36.5f, ECue::Slam, 1.0f));
+		Script.push_back(Cue(38.0f, ECue::Deflect, 0.1f));
+		Script.push_back(Cue(40.0f, ECue::BossDown));
+		Script.push_back(Set(40.0f, &FParams::Combat, 0.0f));
+		Script.push_back(Set(42.0f, &FParams::LowHealth, 0.0f));
+		Script.push_back(Set(40.0f, &FParams::Amber, 0.0f));
+		Script.push_back(Set(22.5f, &FParams::Amber, 1.0f));
+		std::stable_sort(Script.begin(), Script.end(), [](const FTimed& A, const FTimed& B) { return A.Time < B.Time; });
+		WriteWav(Dir + "/boss.wav", Render(Proc, Params, 50.0f, Script));
+	}
+	{
+		// The combat music alone, Combat rising 0 -> 1 over 40 s, then cut to 0: to see the layers arrive and leave.
+		FProcessor Proc;
+		Proc.Init(Rate);
+		Proc.Mix.Ambience = 0.0f;
+		Proc.Mix.Sfx = 0.0f;
+		FParams Params;
+		Params.Richness = 0.6f;
+		WriteWav(Dir + "/combat_music.wav", Render(Proc, Params, 56.0f, { Set(26.0f, &FParams::Amber, 1.0f) }, [](float T, FParams& P) { P.Combat = T < 4.0f ? 0.0f : (T < 44.0f ? (T - 4.0f) / 40.0f : (T < 50.0f ? 1.0f : 0.0f)); }));
 	}
 	return 0;
 }

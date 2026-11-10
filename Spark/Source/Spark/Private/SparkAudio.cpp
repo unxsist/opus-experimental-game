@@ -3,6 +3,7 @@
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
@@ -20,6 +21,8 @@ namespace SparkAudio
 	constexpr float RichnessFromLamps = 0.55f;    // the rest comes from motes
 	constexpr float WorldPanRange = 1100.0f;      // cm to the side for a turret, door or platform to be fully left or right
 	constexpr float WorldHearRange = 2600.0f;     // cm: beyond this they are at their quietest
+	constexpr float EnemyShotGap = 0.06f;         // seconds between two enemy-shot cues: a bullet storm becomes a texture
+	constexpr float EnemyHitGap = 0.035f;         // seconds between two hit ticks
 
 	static TAutoConsoleVariable<float> CVarVolume(TEXT("spark.Volume"), 1.0f, TEXT("Overall level of SPARK's synthesized sound, 0..2."));
 }
@@ -47,19 +50,25 @@ void USparkSynth::SetParams(const SparkDsp::FParams& InParams)
 	Grinder.store(InParams.Grinder, std::memory_order_relaxed);
 	Glide.store(InParams.Glide, std::memory_order_relaxed);
 	Surge.store(InParams.Surge, std::memory_order_relaxed);
+	Combat.store(InParams.Combat, std::memory_order_relaxed);
+	Overdrive.store(InParams.Overdrive, std::memory_order_relaxed);
+	LowHealth.store(InParams.LowHealth, std::memory_order_relaxed);
+	Charge.store(InParams.Charge, std::memory_order_relaxed);
+	Skid.store(InParams.Skid, std::memory_order_relaxed);
 	Volume.store(InParams.Volume, std::memory_order_relaxed);
 }
 
-void USparkSynth::Cue(SparkDsp::ECue Type, float A, float B)
+void USparkSynth::Cue(SparkDsp::ECue Type, float A, float B, float C)
 {
 	SparkDsp::FEvent Event;
 	Event.Cue = Type;
 	Event.A = A;
 	Event.B = B;
+	Event.C = C;
 	Queue.Push(Event);
 	if (Trace)
 	{
-		Trace(FString::Printf(TEXT("C %d %.4f %.4f"), static_cast<int32>(Type), A, B));
+		Trace(FString::Printf(TEXT("C %d %.4f %.4f %.4f"), static_cast<int32>(Type), A, B, C));
 	}
 }
 
@@ -94,6 +103,11 @@ int32 USparkSynth::OnGenerateAudio(float* OutAudio, int32 NumSamples)
 	Params.Grinder = Grinder.load(std::memory_order_relaxed);
 	Params.Glide = Glide.load(std::memory_order_relaxed);
 	Params.Surge = Surge.load(std::memory_order_relaxed);
+	Params.Combat = Combat.load(std::memory_order_relaxed);
+	Params.Overdrive = Overdrive.load(std::memory_order_relaxed);
+	Params.LowHealth = LowHealth.load(std::memory_order_relaxed);
+	Params.Charge = Charge.load(std::memory_order_relaxed);
+	Params.Skid = Skid.load(std::memory_order_relaxed);
 	Params.Volume = Volume.load(std::memory_order_relaxed);
 	Processor->SetParams(Params);
 
@@ -177,7 +191,7 @@ void ASparkAudio::OnSparkEvent(ESparkEvent Type, float Value, const FVector& Whe
 		Synth->Cue(ECue::Switch, Value);
 		break;
 	case ESparkEvent::Die:
-		Synth->Cue(ECue::Die);
+		PlayDeath();
 		break;
 	case ESparkEvent::Respawn:
 		Synth->Cue(ECue::Respawn);
@@ -255,8 +269,125 @@ void ASparkAudio::OnSparkEvent(ESparkEvent Type, float Value, const FVector& Whe
 		Synth->Cue(ECue::SurgeStart);
 		bSurge = true;
 		break;
+
+	// --- Combat ---
+	case ESparkEvent::Shot:
+		Synth->Cue(Value > 1.5f ? ECue::ShotLance : (Value > 0.5f ? ECue::ShotScatter : ECue::ShotPulse), static_cast<float>(Where.X));
+		ChargeHold = 0.0f;
+		break;
+	case ESparkEvent::LanceCharge:
+		ChargeHold = 0.1f;
+		ChargeLevel = FMath::Clamp(Value, 0.0f, 1.0f);
+		break;
+	case ESparkEvent::BladeSwing:
+		Synth->Cue(ECue::BladeSwing, Value, static_cast<float>(Where.X));
+		break;
+	case ESparkEvent::BladeHit:
+		Synth->Cue(ECue::BladeHit, WorldPan, WorldNear);
+		break;
+	case ESparkEvent::Deflect:
+		Synth->Cue(ECue::Deflect, WorldPan);
+		break;
+	case ESparkEvent::EnemyHit:
+		// Ten and more a second under sustained fire: a tick is enough, and not every one.
+		if (EnemyHitQuiet <= 0.0f)
+		{
+			Synth->Cue(ECue::EnemyHit, WorldPan, WorldNear);
+			EnemyHitQuiet = SparkAudio::EnemyHitGap;
+		}
+		break;
+	case ESparkEvent::EnemyShot:
+		// Dozens a second in a bullet storm. They are gathered here and Tick lets one cue through
+		// per EnemyShotGap, placed at their average and as loud as the nearest (the synth thins
+		// them further when they keep coming).
+		++WaitingShots;
+		WaitingAmber += Value > 0.5f ? 1 : 0;
+		WaitingPan += WorldPan;
+		WaitingNear = FMath::Max(WaitingNear, WorldNear);
+		break;
+	case ESparkEvent::PlayerHurt:
+		// The last point of health is the death itself.
+		if (Value > 0.5f)
+		{
+			Synth->Cue(ECue::PlayerHurt, Value);
+		}
+		else
+		{
+			PlayDeath();
+		}
+		break;
+	case ESparkEvent::Explosion:
+		Synth->Cue(ECue::Explosion, FMath::Clamp(Value, 0.0f, 1.0f), WorldPan, WorldNear);
+		break;
+	case ESparkEvent::Break:
+		Synth->Cue(ECue::Break, WorldPan, WorldNear);
+		break;
+	case ESparkEvent::DoubleJump:
+		Synth->Cue(ECue::DoubleJump);
+		break;
+	case ESparkEvent::Slide:
+		SkidHold = 0.1f;
+		break;
+	case ESparkEvent::Slam:
+		Synth->Cue(ECue::Slam, FMath::Clamp(Value, 0.0f, 1.0f));
+		break;
+	case ESparkEvent::GrappleFire:
+		Synth->Cue(ECue::GrappleFire, Where.IsNearlyZero() ? 0.0f : WorldPan);   // towards the target, if the game says where
+		break;
+	case ESparkEvent::GrappleLatch:
+		Synth->Cue(ECue::GrappleLatch, WorldPan);
+		break;
+	case ESparkEvent::Nova:
+		Synth->Cue(ECue::Nova);
+		break;
+	case ESparkEvent::Overdrive:
+		// The slowing itself follows the robot's state (FParams::Overdrive, set in Tick).
+		Synth->Cue(Value > 0.5f ? ECue::OverdriveOn : ECue::OverdriveOff);
+		break;
+	case ESparkEvent::Swarm:
+		Synth->Cue(ECue::Swarm);
+		break;
+	case ESparkEvent::EnergyFull:
+		Synth->Cue(ECue::EnergyFull, Value);
+		break;
+	case ESparkEvent::WeaponPickup:
+		Synth->Cue(ECue::WeaponPickup, Value);
+		break;
+	case ESparkEvent::WeaponSwitch:
+		Synth->Cue(ECue::WeaponSwitch, Value);
+		break;
+	case ESparkEvent::HealthPickup:
+		Synth->Cue(ECue::HealthPickup, Value);
+		break;
+	case ESparkEvent::ArenaStart:
+		Synth->Cue(ECue::ArenaStart, Value);
+		break;
+	case ESparkEvent::WaveStart:
+		Synth->Cue(ECue::WaveStart, Value);
+		break;
+	case ESparkEvent::ArenaClear:
+		Synth->Cue(ECue::ArenaClear);
+		break;
+	case ESparkEvent::BossStart:
+		Synth->Cue(ECue::BossStart);
+		break;
+	case ESparkEvent::BossPhase:
+		Synth->Cue(ECue::BossPhase, Value);
+		break;
+	case ESparkEvent::BossDown:
+		Synth->Cue(ECue::BossDown);
+		break;
 	default:
 		break;
+	}
+}
+
+void ASparkAudio::PlayDeath()
+{
+	if (DeathQuiet <= 0.0f)
+	{
+		Synth->Cue(SparkDsp::ECue::Die);
+		DeathQuiet = 0.3f;
 	}
 }
 
@@ -269,6 +400,22 @@ void ASparkAudio::Tick(float DeltaSeconds)
 	GlideHold -= DeltaSeconds;
 	QuietRefill -= DeltaSeconds;
 	SinceMote += DeltaSeconds;
+	SkidHold -= DeltaSeconds;
+	ChargeHold -= DeltaSeconds;
+	DeathQuiet -= DeltaSeconds;
+	EnemyHitQuiet -= DeltaSeconds;
+	EnemyShotQuiet -= DeltaSeconds;
+
+	// The enemy shots gathered since the last one let through: one cue for all of them.
+	if (WaitingShots > 0 && EnemyShotQuiet <= 0.0f)
+	{
+		Synth->Cue(WaitingAmber * 2 > WaitingShots ? SparkDsp::ECue::EnemyShotAmber : SparkDsp::ECue::EnemyShotCyan, WaitingPan / static_cast<float>(WaitingShots), WaitingNear);
+		EnemyShotQuiet = SparkAudio::EnemyShotGap;
+		WaitingShots = 0;
+		WaitingAmber = 0;
+		WaitingPan = 0.0f;
+		WaitingNear = 0.0f;
+	}
 
 	SparkDsp::FParams Params;
 	Params.Volume = FMath::Clamp(SparkAudio::CVarVolume.GetValueOnGameThread(), 0.0f, 2.0f);
@@ -276,8 +423,12 @@ void ASparkAudio::Tick(float DeltaSeconds)
 	Params.Barrier = BarrierHold > 0.0f ? 1.0f : 0.0f;
 	Params.Glide = GlideHold > 0.0f ? 1.0f : 0.0f;
 	Params.Surge = bSurge ? 1.0f : 0.0f;
+	Params.Skid = SkidHold > 0.0f ? 1.0f : 0.0f;
+	Params.Charge = ChargeHold > 0.0f ? ChargeLevel : 0.0f;
 
 	const ASparkLevel* Level = ASparkLevel::Get(this);
+	// How hot the fight is: the combat music grows with it.
+	Params.Combat = Level ? FMath::Clamp(Level->GetCombatHeat(), 0.0f, 1.0f) : 0.0f;
 	if (const ASparkCharacter* Robot = Cast<ASparkCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
 	{
 		ListenerLocation = Robot->GetActorLocation();
@@ -285,6 +436,9 @@ void ASparkAudio::Tick(float DeltaSeconds)
 		Params.Dead = Robot->IsDead() ? 1.0f : 0.0f;
 		Params.Amber = Robot->GetPolarity() == ESparkPolarity::Amber ? 1.0f : 0.0f;
 		Params.Finished = Robot->IsFinished() ? 1.0f : 0.0f;
+		Params.Overdrive = Robot->IsOverdrive() ? 1.0f : 0.0f;
+		// The last point of health: a heartbeat.
+		Params.LowHealth = !Robot->IsDead() && Robot->GetHealth() == 1 && Robot->GetMaxHealth() > 1 ? 1.0f : 0.0f;
 
 		// The dash coming back on the ground: a tiny ping. Crystals and respawns have their own sound.
 		const bool bHasDash = Robot->HasDash();
@@ -318,9 +472,10 @@ void ASparkAudio::Tick(float DeltaSeconds)
 
 	if (bTrace)
 	{
-		TraceTime += DeltaSeconds;
-		TraceBuffer += FString::Printf(TEXT("%.4f P %.3f %.0f %.0f %.0f %.0f %.4f %.4f %.0f %.3f %.0f %.0f\n"), TraceTime, Params.Speed, Params.Slide, Params.Barrier, Params.Dead, Params.Amber,
-			Params.Richness, Params.Lamps, Params.Finished, Params.Grinder, Params.Glide, Params.Surge);
+		// Real time, not game time: Overdrive dilates the game's clock, the video's keeps running.
+		TraceTime += static_cast<float>(FApp::GetDeltaTime());
+		TraceBuffer += FString::Printf(TEXT("%.4f P %.3f %.0f %.0f %.0f %.0f %.4f %.4f %.0f %.3f %.0f %.0f %.3f %.0f %.0f %.3f %.0f\n"), TraceTime, Params.Speed, Params.Slide, Params.Barrier, Params.Dead, Params.Amber,
+			Params.Richness, Params.Lamps, Params.Finished, Params.Grinder, Params.Glide, Params.Surge, Params.Combat, Params.Overdrive, Params.LowHealth, Params.Charge, Params.Skid);
 		if (++TraceLines >= 120)
 		{
 			FlushTrace();
