@@ -248,7 +248,8 @@ void ASparkLevel::BuildPlay()
 				FLaser L;
 				const FVector Center(C.X, -100.0f, (Y + H * 0.5f) * Spark::Cell);
 				L.Bounds = FBox::BuildAABB(Center, FVector(12.0f, 200.0f, H * Spark::Cell * 0.5f));
-				L.Phase = FMath::Frac(X * 0.137f) * Play::LaserCycle;
+				// Lasers that stand close together blink together, so a row of them is one dash of nerve.
+				L.Phase = FMath::Frac((X / 8) * 0.37f) * Play::LaserCycle;
 				L.Mid = Beam ? UMaterialInstanceDynamic::Create(Beam, this) : nullptr;
 				if (L.Mid)
 				{

@@ -121,7 +121,6 @@ put(56, T1, "C")
 put(115, T3, "m")
 put(133, T3, "t")                   # a turret watches the run-up to the leap
 put(201, T4 + 2, "v")
-put(229, T4, "m")
 
 rows = ["".join(r).rstrip() for r in reversed(g)]
 out = os.path.join(os.path.dirname(__file__), "..", "Source", "Spark", "Private", "Levels", "Level03.inl")
