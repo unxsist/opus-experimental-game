@@ -22,15 +22,15 @@ namespace Fight
 	constexpr int32 DebrisPool = 170;
 	constexpr float EnemyScale = 1.34f;        // drawn a third larger than modeled, like the robot
 	constexpr float MiteWheel = 40.0f;
-	constexpr float MiteSpeed = 230.0f;
-	constexpr float MiteCharge = 580.0f;
-	constexpr float HunterSpeed = 310.0f;
-	constexpr float SwarmerSpeed = 600.0f;
+	constexpr float MiteSpeed = 260.0f;
+	constexpr float MiteCharge = 660.0f;
+	constexpr float HunterSpeed = 370.0f;
+	constexpr float SwarmerSpeed = 690.0f;
 	constexpr float BomberSpeed = 350.0f;
 	constexpr float BruteSpeed = 120.0f;
 	constexpr float Sight = 1700.0f;
-	constexpr float BoltSpeed = 560.0f;
-	constexpr float StormBoltSpeed = 400.0f;
+	constexpr float BoltSpeed = 650.0f;
+	constexpr float StormBoltSpeed = 430.0f;
 	constexpr float StrikeDamage = 3.0f;       // a dash, slide or stomp
 	constexpr float BossHealth = 260.0f;
 	constexpr float BossRadius = 135.0f;
@@ -531,7 +531,7 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 				{
 					EnemyFire(Center, FMath::Atan2(ToPlayer.Z, ToPlayer.X), Fight::BoltSpeed, Next);
 					++E.Shots;
-					E.Timer = 1.5f;
+					E.Timer = 1.15f;
 				}
 			}
 			if (E.Body)
@@ -628,12 +628,12 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 					E.Timer -= DeltaTime;
 					if (E.Timer <= 0.0f)
 					{
-						for (float Off : { -0.2f, 0.0f, 0.2f })
+						for (float Off : { -0.34f, -0.17f, 0.0f, 0.17f, 0.34f })
 						{
 							EnemyFire(Muzzle + Fight::Dir2(E.Aim) * 55.0f, E.Aim + Off, Fight::BoltSpeed, Next);
 						}
 						++E.Shots;
-						E.Timer = 1.7f;
+						E.Timer = 1.5f;
 					}
 				}
 				else
@@ -649,7 +649,7 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 				E.Timer -= DeltaTime;
 				if (E.Timer <= 0.0f)
 				{
-					E.Timer = 0.12f;
+					E.Timer = 0.1f;
 					EnemyFire(Muzzle, E.Aim, Fight::StormBoltSpeed, ESparkPolarity::Amber);
 					EnemyFire(Muzzle, E.Aim + PI, Fight::StormBoltSpeed, ESparkPolarity::Cyan);
 				}
@@ -883,6 +883,15 @@ void ASparkLevel::UpdateShots(ASparkCharacter* Player, const FBox& PlayerBox, fl
 					DamageEnemy(E, S.Damage, S.Vel.GetSafeNormal() * 160.0f * S.Damage, S.Color, true, Player);
 					bGone = true;
 					break;
+				}
+			}
+			// A bolt lights a socket as well as a touch does.
+			for (FSocket& Socket : Sockets)
+			{
+				if (!bGone && !Socket.bLit && Fight::Dist2(Socket.Pos, S.Pos) < 52.0f)
+				{
+					LightSocket(Socket);
+					bGone = true;
 				}
 			}
 			for (FBarrel& B : Barrels)

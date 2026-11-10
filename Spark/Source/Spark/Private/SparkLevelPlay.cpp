@@ -407,6 +407,56 @@ bool ASparkLevel::LiftAt(const FVector& Spot) const
 	return false;
 }
 
+void ASparkLevel::LightSocket(FSocket& S)
+{
+	// Touched, or hit by a bolt of the robot's.
+	S.bLit = true;
+	S.Timer = Play::SocketTime;
+	bool bAll = true;
+	for (const FSocket& Other : Sockets)
+	{
+		bAll &= Other.Group != S.Group || Other.bLit;
+	}
+	if (bAll)
+	{
+		for (FSocket& Other : Sockets)
+		{
+			Other.bLocked |= Other.Group == S.Group;
+		}
+		for (FDoor& D : Doors)
+		{
+			if (D.Group == S.Group && !D.bOpen)
+			{
+				D.bOpen = true;
+				FSparkEvents::Send(ESparkEvent::DoorOpened, 0.0f, D.Base);
+			}
+		}
+	}
+	FSparkEvents::Send(ESparkEvent::SocketLit, bAll ? 1.0f : 0.0f, S.Pos);
+	if (S.Mid)
+	{
+		S.Mid->SetVectorParameterValue(TEXT("Color"), Spark::Color(Polarity));
+	}
+	S.Light->SetLightColor(Spark::Color(Polarity));
+	if (ASparkFx* Fx = ASparkFx::Get(this))
+	{
+		Fx->Burst(S.Pos, 40, 100.0f, 900.0f, 0.6f, 5.0f, Spark::Color(Polarity) * 30.0f, -200.0f);
+	}
+}
+
+bool ASparkLevel::UnlitSocket(const FVector& From, float Range, FVector& OutPos) const
+{
+	for (const FSocket& S : Sockets)
+	{
+		if (!S.bLit && FVector::Dist(S.Pos, From) < Range && ClearLine(From, S.Pos))
+		{
+			OutPos = S.Pos;
+			return true;
+		}
+	}
+	return false;
+}
+
 bool ASparkLevel::LiftUnder(const FVector& Spot, float& OutLeft, float& OutRight) const
 {
 	for (const FLift& L : Lifts)
@@ -685,38 +735,7 @@ void ASparkLevel::UpdatePlay(ASparkCharacter* Player, const FBox& PlayerBox, flo
 	{
 		if (bPlayerLive && !S.bLit && FBox::BuildAABB(S.Pos, FVector(58.0f, 200.0f, 58.0f)).Intersect(PlayerBox))
 		{
-			S.bLit = true;
-			S.Timer = Play::SocketTime;
-			bool bAll = true;
-			for (const FSocket& Other : Sockets)
-			{
-				bAll &= Other.Group != S.Group || Other.bLit;
-			}
-			if (bAll)
-			{
-				for (FSocket& Other : Sockets)
-				{
-					Other.bLocked |= Other.Group == S.Group;
-				}
-				for (FDoor& D : Doors)
-				{
-					if (D.Group == S.Group && !D.bOpen)
-					{
-						D.bOpen = true;
-						FSparkEvents::Send(ESparkEvent::DoorOpened, 0.0f, D.Base);
-					}
-				}
-			}
-			FSparkEvents::Send(ESparkEvent::SocketLit, bAll ? 1.0f : 0.0f, S.Pos);
-			if (S.Mid)
-			{
-				S.Mid->SetVectorParameterValue(TEXT("Color"), Spark::Color(Polarity));
-			}
-			S.Light->SetLightColor(Spark::Color(Polarity));
-			if (Fx)
-			{
-				Fx->Burst(S.Pos, 40, 100.0f, 900.0f, 0.6f, 5.0f, Spark::Color(Polarity) * 30.0f, -200.0f);
-			}
+			LightSocket(S);
 		}
 		if (S.bLit && !S.bLocked)
 		{

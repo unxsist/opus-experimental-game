@@ -190,6 +190,7 @@ private:
 	int32 BestCombo = 0;
 	float ComboTimer = 0.0f;
 	int32 Score = 0;
+	int32 HitsTaken = 0;
 
 	// Aim
 	FVector AimDir = FVector::ForwardVector;
@@ -249,6 +250,7 @@ private:
 	float BotJumpClock = 0.0f;
 	bool bAllWeapons = false;
 	bool bBotFighting = false;
+	float BotSwitchClock = 0.0f;
 	float BotSavedDir = 1.0f;     // which way the level was going before the fight
 
 	UPROPERTY(VisibleAnywhere)

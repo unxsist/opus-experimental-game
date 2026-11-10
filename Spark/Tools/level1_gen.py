@@ -102,8 +102,8 @@ g.fill(W - 2, F, W - 1, H - 1)
 
 rows = g.write(1, "level1_gen.py")
 DIRECTIVES = [
-    f";arena {AX0 + 1} {AX1 - 1} {F} {F + 12} zzzzzzz|mmmzzzzzvv|MMMzzzzzzmm",
-    f";arena {BX0 + 1} {BX1 - 1} {F} {F + 13} zzzzzzzzzz|mmmmvvvMMM|XzzzzzzMM|TXzzzzzzzzMM",
+    f";arena {AX0 + 1} {AX1 - 1} {F} {F + 12} zzzzzzzzz|mmmmzzzzzvvv|MMMMzzzzzzzmmvv",
+    f";arena {BX0 + 1} {BX1 - 1} {F} {F + 13} zzzzzzzzzzzz|mmmmvvvvMMMM|XzzzzzzzzMMvv|TXXzzzzzzzzMMM",
 ]
 import os
 here = os.path.dirname(os.path.abspath(__file__))

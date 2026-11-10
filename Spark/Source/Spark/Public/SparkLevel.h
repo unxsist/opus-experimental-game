@@ -115,6 +115,8 @@ public:
 	int32 CountEnemies(const FVector& From, float Range) const;
 	int32 CountShots(const FVector& From, float Range) const;
 	bool BarrelWorthShooting(const FVector& From, float Range, FVector& OutPos) const;
+	/** A dark socket in sight, to light with a bolt. */
+	bool UnlitSocket(const FVector& From, float Range, FVector& OutPos) const;
 	bool GetActiveArena(FBox& OutBounds) const;
 	bool IsArenaActive() const { return ActiveArena >= 0; }
 	int32 GetWave() const { return ActiveArena >= 0 ? Arenas[ActiveArena].Wave : 0; }
@@ -364,6 +366,7 @@ private:
 	void DropPickup(int32 Type, const FVector& At);
 	bool ClearLine(const FVector& From, const FVector& To) const;
 	bool IsFightColumn(float X) const;
+	void LightSocket(FSocket& S);
 	float FloorBelow(float X, float Z) const;
 	void ResetPlay();
 	FVector SawAt(const FSaw& S, float AtTime) const;

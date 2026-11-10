@@ -152,8 +152,9 @@ void ASparkCharacter::Hurt(int32 Damage, const FVector& From)
 		return;
 	}
 	Health -= Damage;
+	++HitsTaken;
 	SinceHurt = 0.0f;
-	HurtTime = 1.0f;
+	HurtTime = 0.8f;
 	Combo = 0;
 	ComboTimer = 0.0f;
 	Trauma = FMath::Max(Trauma, 0.75f);
@@ -933,10 +934,13 @@ bool ASparkCharacter::TickBot(ASparkLevel* Level, float DeltaTime)
 
 	// Color first: become whatever is about to hit.
 	ESparkPolarity Incoming;
-	const bool bBolt = Level->BoltNear(P, 340.0f, Incoming);
-	if (bBolt && Incoming != Polarity)
+	const bool bBolt = Level->BoltNear(P, 230.0f, Incoming);
+	BotSwitchClock -= DeltaTime;
+	if (bBolt && Incoming != Polarity && BotSwitchClock <= 0.0f)
 	{
+		// Quick, not perfect: it reads a bolt's color late, and cannot flicker between the two.
 		SwitchPolarity();
+		BotSwitchClock = 0.32f;
 	}
 
 	// What to shoot: the nearest thing that can be hit, a barrel with company, or a wall in the way.
@@ -957,6 +961,13 @@ bool ASparkCharacter::TickBot(ASparkLevel* Level, float DeltaTime)
 	const int32 CellX = FMath::FloorToInt(P.X / Spark::Cell);
 	const int32 CellY = FMath::FloorToInt(P.Z / Spark::Cell);
 	const int32 Step = AutoDir > 0.0f ? 1 : -1;
+	FVector SocketAt;
+	if (!bTarget && Level->UnlitSocket(P, 1000.0f, SocketAt))
+	{
+		Target = SocketAt;
+		bTarget = true;
+		bSoft = true;
+	}
 	if (!bTarget && (Level->Cell(CellX + Step, CellY) == '+' || Level->Cell(CellX + 2 * Step, CellY) == '+' || Level->Cell(CellX + 3 * Step, CellY) == '+'))
 	{
 		bTarget = true;
