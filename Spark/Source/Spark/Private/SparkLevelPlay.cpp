@@ -16,7 +16,8 @@ namespace Play
 {
 	// Feel. Units: cm, seconds.
 	constexpr float MiteSpeed = 170.0f;
-	constexpr float MiteWheel = 30.0f;         // wheel radius: the body rides this high
+	constexpr float MiteWheel = 40.0f;         // wheel radius (the model's 30 cm, scaled up): the body rides this high
+	constexpr float EnemyScale = 1.34f;        // enemies are drawn a third larger than modeled, like the robot, to read at a distance
 	constexpr float HunterSpeed = 185.0f;
 	constexpr float HunterSight = 950.0f;
 	constexpr float HunterLeash = 650.0f;
@@ -35,7 +36,7 @@ namespace Play
 	constexpr float SocketTime = 7.0f;         // how long a socket stays lit while its group is incomplete
 	constexpr float LiftSpeed = 220.0f;
 	constexpr float SurgeSpeed = 135.0f;
-	constexpr float SurgeNear = 900.0f;
+	constexpr float SurgeNear = 540.0f;
 
 	const FLinearColor Red(1.0f, 0.1f, 0.05f);
 	const FLinearColor Ember(1.0f, 0.42f, 0.1f);
@@ -144,8 +145,8 @@ void ASparkLevel::BuildPlay()
 					E.Dir = (X % 2 == 0) ? 1.0f : -1.0f;
 					if (HasKit(TEXT("mite_body")))
 					{
-						E.Body = AddKit(TEXT("mite_body"), FTransform(E.Home));
-						E.Part = AddKit(TEXT("mite_wheel"), FTransform(E.Home));
+						E.Body = AddKit(TEXT("mite_body"), FTransform(FQuat::Identity, E.Home, FVector(Play::EnemyScale)));
+						E.Part = AddKit(TEXT("mite_wheel"), FTransform(FQuat::Identity, E.Home, FVector(Play::EnemyScale)));
 					}
 					else
 					{
@@ -161,8 +162,8 @@ void ASparkLevel::BuildPlay()
 					E.Timer = Play::TurretPeriod * (0.6f + 0.4f * FMath::Frac(X * 0.37f));
 					if (HasKit(TEXT("turret_base")))
 					{
-						E.Body = AddKit(TEXT("turret_base"), FTransform(E.Home));
-						E.Part = AddKit(TEXT("turret_head"), FTransform(E.Home + FVector(0, 0, 62.0f)));
+						E.Body = AddKit(TEXT("turret_base"), FTransform(FQuat::Identity, E.Home, FVector(Play::EnemyScale)));
+						E.Part = AddKit(TEXT("turret_head"), FTransform(FQuat::Identity, E.Home + FVector(0, 0, 40.0f * Play::EnemyScale), FVector(Play::EnemyScale)));
 					}
 					else
 					{
@@ -175,8 +176,8 @@ void ASparkLevel::BuildPlay()
 					E.Home = C;
 					if (HasKit(TEXT("drone_body")))
 					{
-						E.Body = AddKit(TEXT("drone_body"), FTransform(E.Home));
-						E.Part = AddKit(TEXT("drone_rotor"), FTransform(E.Home + FVector(0, 0, 26.0f)));
+						E.Body = AddKit(TEXT("drone_body"), FTransform(FQuat::Identity, E.Home, FVector(Play::EnemyScale * 1.1f)));
+						E.Part = AddKit(TEXT("drone_rotor"), FTransform(FQuat::Identity, E.Home + FVector(-3.0f, 0, 21.5f) * Play::EnemyScale * 1.1f, FVector(Play::EnemyScale * 1.1f)));
 						if (E.Part)
 						{
 							E.Part->AttachToComponent(E.Body, FAttachmentTransformRules::KeepWorldTransform);
@@ -719,7 +720,7 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 		}
 		case EEnemy::Turret:
 		{
-			const FVector Muzzle = E.Home + FVector(0, 0, 62.0f);
+			const FVector Muzzle = E.Home + FVector(0, 0, 40.0f * Play::EnemyScale);
 			const FVector To = P - Muzzle;
 			const float Dist = To.Size();
 			bool bSees = bPlayerLive && Dist < Play::TurretSight && Dist > 60.0f;
