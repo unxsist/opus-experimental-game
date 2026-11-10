@@ -1108,11 +1108,11 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 			Dash(AutoDir, 0.0f);
 			MoveInput = FVector2D(AutoDir, 0.0f);
 		}
-		// Falling with nothing underneath: kick off a wall, jump again, dash, or spread the fins.
+		// Falling into a pit (nothing underneath, all the way down): kick off a wall, jump again, dash, or spread the fins.
 		if (!bGrounded && !bDashing && !bGrappling && Move->Velocity.Z < -150.0f && Here != 'g')
 		{
 			bool bFloor = false;
-			for (int32 Down = 0; Down <= 4 && !bFloor; ++Down)
+			for (int32 Down = 0; Down <= CellXY.Y && !bFloor; ++Down)
 			{
 				const TCHAR Under = Level->Cell(CellXY.X, CellXY.Y - Down);
 				bFloor = Under == '#' || Under == '-' || Under == '~' || Under == '%' || Under == 'A' || Under == 'B' || Under == 'f';
