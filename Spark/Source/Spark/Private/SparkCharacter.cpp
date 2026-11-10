@@ -834,7 +834,13 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 			const TCHAR Below = Level->Cell(CellXY.X + 1, CellXY.Y - 1);
 			const TCHAR Mine = Polarity == ESparkPolarity::Amber ? 'A' : 'B';
 			const bool bWall = Ahead == '#' || Ahead == '^';
-			const bool bGap = Below != '#' && Below != '-' && Below != Mine;
+			// A real gap, not a small step down: nothing to land on within three cells below.
+			bool bGap = true;
+			for (int32 Down = 1; Down <= 3 && bGap; ++Down)
+			{
+				const TCHAR Under = Level->Cell(CellXY.X + 1, CellXY.Y - Down);
+				bGap = Under != '#' && Under != '-' && Under != Mine;
+			}
 			const float InCell = FMath::Fmod(P.X, Spark::Cell);
 			if ((bWall && InCell > 20.0f) || (bGap && InCell > 55.0f))
 			{
