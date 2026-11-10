@@ -32,8 +32,8 @@ Start options: `-level=2` starts at level 2. `-nointro` skips the opening zoom.
 
 1. **The Waking.** Gaps, light bridges and barriers, the piston hall, a wall-kick shaft, the void,
    the foundry.
-2. **The Ascent.** Updraft shafts, light stairs, a crystal leap, and a chase: a giant gear wakes
-   behind you.
+2. **The Ascent.** A violet night. Updraft shafts, light stairs, a crystal leap, and a chase: a
+   giant gear wakes behind you.
 
 Levels are text: `Tools/level_gen.py` and `Tools/level2_gen.py` write
 `Source/Spark/Private/Levels/LevelNN.inl`.
