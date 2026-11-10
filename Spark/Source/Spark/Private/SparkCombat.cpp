@@ -746,7 +746,7 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 		if (Fx && FMath::Abs(Center.X - P.X) < 2600.0f)
 		{
 			// And a soft red haze around the body, so the silhouette never sinks into the dark.
-			Fx->Emit(Center + FVector(0, 30.0f, 0), FVector::ZeroVector, 0.14f, K.Half.Z * 2.2f, Fight::Red * (2.2f + 6.0f * E.Flash), 0.0f, 0.0f, true);
+			Fx->Emit(Center + FVector(0, -40.0f, 0), FVector::ZeroVector, 0.14f, K.Half.Z * 2.4f, Fight::Red * (0.8f + 5.0f * E.Flash), 0.0f, 0.0f, true);
 		}
 
 		if (!bPlayerLive)
@@ -1387,15 +1387,15 @@ void ASparkLevel::UpdateArenas(ASparkCharacter* Player, float DeltaTime)
 				At = FVector(Random.FRandRange(A.Bounds.Min.X + 150.0f, A.Bounds.Max.X - 150.0f), 0.0f, A.Bounds.Min.Z + 60.0f);
 				At.Z = FMath::Max(FloorBelow(At.X, A.Bounds.Min.Z + 250.0f), A.Bounds.Min.Z) + 50.0f;
 			}
-			else if (A.Hatches.Num() > 0)
+			else if (A.Hatches.Num() > 0 && i % 3 != 2)
 			{
-				At = A.Hatches[Hatch++ % A.Hatches.Num()] + FVector(Random.FRandRange(-50.0f, 50.0f), 0.0f, Random.FRandRange(-50.0f, 50.0f));
+				At = A.Hatches[Hatch++ % A.Hatches.Num()] + FVector(Random.FRandRange(-70.0f, 70.0f), 0.0f, Random.FRandRange(-70.0f, 70.0f));
 			}
 			else
 			{
 				At = FVector(Random.FRandRange(A.Bounds.Min.X + 150.0f, A.Bounds.Max.X - 150.0f), 0.0f, Random.FRandRange(A.Bounds.GetCenter().Z, A.Bounds.Max.Z - 120.0f));
 			}
-			SpawnEnemy(Kind, At, true, ArenaIndex, 0.5f + 0.11f * i);
+			SpawnEnemy(Kind, At, true, ArenaIndex, 0.45f + 0.045f * i);
 		}
 		FSparkEvents::Send(ESparkEvent::WaveStart, static_cast<float>(A.Wave));
 	};

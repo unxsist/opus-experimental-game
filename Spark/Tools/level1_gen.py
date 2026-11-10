@@ -34,6 +34,8 @@ g.motes(53, 57, F + 2, 2)
 g.fill(66, 0, 72, F - 1, " ")
 g.put(68, F + 3, "v")
 g.put(71, F + 3, "v")
+g.put(60, F + 4, "w")               # hunters come across the gaps
+g.put(62, F + 6, "w")
 g.put(78, F, "t")
 g.put(82, F, "C")
 
@@ -55,10 +57,13 @@ g.put(122, F, "C")
 # --- E. The climb: tether to the cliff, kick up it, with bombers closing in ------------------------
 T = F + 10                          # the high ground
 g.fill(134, F, 215, T - 1)
+g.put(125, F, "m")
+g.put(130, F, "m")
 g.put(128, F, "r")                  # autopilot: grapple up and forward here
 g.col(133, F + 3, T, "k")
 g.put(141, T + 4, "M")
 g.put(148, T + 3, "M")
+g.put(145, T + 5, "z")
 g.put(152, T + 1, "I")              # the lance
 g.put(155, T, "C")
 
@@ -77,6 +82,7 @@ g.fill(222, 0, 236, F - 1, " ")
 g.row(222, 236, F - 1, "~")
 g.put(226, F + 5, "z")
 g.put(232, F + 5, "z")
+g.put(238, F + 5, "M")
 g.put(240, F, "C")
 
 # --- H. The second arena: bigger, meaner ---------------------------------------------------------------
@@ -102,8 +108,8 @@ g.fill(W - 2, F, W - 1, H - 1)
 
 rows = g.write(1, "level1_gen.py")
 DIRECTIVES = [
-    f";arena {AX0 + 1} {AX1 - 1} {F} {F + 12} zzzzzzzzz|mmmmzzzzzvvv|MMMMzzzzzzzmmvv",
-    f";arena {BX0 + 1} {BX1 - 1} {F} {F + 13} zzzzzzzzzzzz|mmmmvvvvMMMM|XzzzzzzzzMMvv|TXXzzzzzzzzMMM",
+    f";arena {AX0 + 1} {AX1 - 1} {F} {F + 12} zzzzzzzzzzzz|mmmmzzzzzzvvvv|MMMMzzzzzzzzmmvvt",
+    f";arena {BX0 + 1} {BX1 - 1} {F} {F + 13} zzzzzzzzzzzzzz|mmmmvvvvvMMMM|XzzzzzzzzzMMvvv|TXXzzzzzzzzzMMMM",
 ]
 import os
 here = os.path.dirname(os.path.abspath(__file__))
