@@ -6,7 +6,7 @@
 // Writes 48 kHz stereo 16-bit WAVs:
 //   ambience.wav   60 s of the hall alone (no music, no robot)
 //   music.wav      90 s of the music alone: the world waking (richness 0 -> 1), cyan then amber, a death
-//   cues.wav       every robot cue on its own, over silence (the times are in cues.txt)
+//   cues.wav       every cue on its own, over silence (the times are in cues.txt)
 //   play.wav       a scripted two-minute run with everything on
 //   impulse.wav    the hall's answer to one hard landing
 //   stress.wav     everything at once, to prove the limiter holds the ceiling
@@ -134,6 +134,30 @@ int main(int Argc, char** Argv)
 			{ "die_respawn", 3.5f, { Cue(0.0f, ECue::Die), { 0.0f, [](FProcessor&, FParams& P) { P.Dead = 1.0f; } }, Cue(0.55f, ECue::Respawn), { 0.55f, [](FProcessor&, FParams& P) { P.Dead = 0.0f; } } } },
 			{ "lamp", 5.0f, { Cue(0.0f, ECue::LampWoke, 0.4f, 0.8f) } },
 			{ "finish", 12.0f, { Cue(0.0f, ECue::Finish), { 0.0f, [](FProcessor&, FParams& P) { P.Finished = 1.0f; } } } },
+			// The world: enemies, traps and puzzles. (Finished is cleared so the robot's hum is back to normal.)
+			{ "enemy_killed", 2.0f, { { 0.0f, [](FProcessor&, FParams& P) { P.Finished = 0.0f; } }, Cue(0.0f, ECue::EnemyKilled, 1) } },
+			{ "kill_chain_x5", 4.5f, { Cue(0.0f, ECue::EnemyKilled, 1), Cue(0.45f, ECue::EnemyKilled, 2), Cue(0.9f, ECue::EnemyKilled, 3), Cue(1.35f, ECue::EnemyKilled, 4), Cue(1.8f, ECue::EnemyKilled, 5) } },
+			{ "kill_chain_amber", 4.5f, { { 0.0f, [](FProcessor&, FParams& P) { P.Amber = 1.0f; } }, Cue(0.0f, ECue::EnemyKilled, 1), Cue(0.45f, ECue::EnemyKilled, 2), Cue(0.9f, ECue::EnemyKilled, 3), Cue(1.35f, ECue::EnemyKilled, 4), Cue(1.8f, ECue::EnemyKilled, 5),
+				{ 4.0f, [](FProcessor&, FParams& P) { P.Amber = 0.0f; } } } },
+			{ "dash_kill", 2.5f, { Cue(0.0f, ECue::DashStart, 1.0f, 0.0f), Cue(0.07f, ECue::EnemyKilled, 1), Cue(0.15f, ECue::DashEnd) } },
+			{ "stomp", 1.5f, { Cue(0.0f, ECue::Stomp) } },
+			{ "stomp_kill", 2.0f, { Cue(0.0f, ECue::Stomp), Cue(0.0f, ECue::EnemyKilled, 1) } },
+			{ "pad_bounce", 2.0f, { Cue(0.0f, ECue::PadBounce) } },
+			{ "glide", 2.5f, { { 0.0f, [](FProcessor&, FParams& P) { P.Glide = 1.0f; } }, { 1.5f, [](FProcessor&, FParams& P) { P.Glide = 0.0f; } } } },
+			{ "turret_cyan", 1.5f, { Cue(0.0f, ECue::TurretCyan, 0.0f, 1.0f) } },
+			{ "turret_amber", 1.5f, { Cue(0.0f, ECue::TurretAmber, 0.0f, 1.0f) } },
+			{ "turret_far_left", 1.5f, { Cue(0.0f, ECue::TurretCyan, -1.0f, 0.0f) } },
+			{ "bolt_absorbed", 2.0f, { Cue(0.0f, ECue::BoltAbsorbed) } },
+			{ "socket_lit", 2.5f, { Cue(0.0f, ECue::SocketLit, 0.0f) } },
+			{ "socket_complete", 4.5f, { Cue(0.0f, ECue::SocketLit, 1.0f) } },
+			{ "socket_lost", 2.0f, { Cue(0.0f, ECue::SocketLost) } },
+			{ "door_opened", 3.5f, { Cue(0.0f, ECue::DoorOpened, 0.3f, 1.0f) } },
+			{ "crumble", 2.0f, { Cue(0.0f, ECue::Crumble, 0.0f, 1.0f) } },
+			{ "cell", 3.5f, { Cue(0.0f, ECue::Cell, 1.0f) } },
+			{ "surge_start", 6.0f, { Cue(0.0f, ECue::SurgeStart) } },
+			{ "surge", 7.5f, { { 0.0f, [](FProcessor&, FParams& P) { P.Surge = 1.0f; P.Grinder = 0.35f; } }, { 2.0f, [](FProcessor&, FParams& P) { P.Grinder = 1.0f; } },
+				{ 4.5f, [](FProcessor&, FParams& P) { P.Grinder = 0.0f; } }, { 7.0f, [](FProcessor&, FParams& P) { P.Surge = 0.0f; } } } },
+			{ "grinder", 7.0f, { { 0.0f, [](FProcessor&, FParams& P) { P.Grinder = 0.35f; } }, { 2.0f, [](FProcessor&, FParams& P) { P.Grinder = 1.0f; } }, { 4.5f, [](FProcessor&, FParams& P) { P.Grinder = 0.0f; } } } },
 		};
 		std::vector<FTimed> Script;
 		FILE* Index = std::fopen((Dir + "/cues.txt").c_str(), "w");
@@ -249,6 +273,8 @@ int main(int Argc, char** Argv)
 		Params.Speed = 3.6f;
 		Params.Slide = 1.0f;
 		Params.Barrier = 1.0f;
+		Params.Glide = 1.0f;
+		Params.Grinder = 1.0f;
 		std::vector<FTimed> Script;
 		for (int i = 0; i < 40; ++i)
 		{
@@ -260,6 +286,15 @@ int main(int Argc, char** Argv)
 			Script.push_back(Cue(T, ECue::Mote, static_cast<float>(i % 10)));
 			Script.push_back(Cue(T, ECue::Checkpoint));
 			Script.push_back(Cue(T, ECue::Finish));
+			Script.push_back(Cue(T, ECue::EnemyKilled, static_cast<float>(1 + i % 8)));
+			Script.push_back(Cue(T, ECue::Stomp));
+			Script.push_back(Cue(T, ECue::PadBounce));
+			Script.push_back(Cue(T, ECue::TurretAmber, 0.0f, 1.0f));
+			Script.push_back(Cue(T, ECue::SocketLit, 1.0f));
+			Script.push_back(Cue(T, ECue::DoorOpened, 0.0f, 1.0f));
+			Script.push_back(Cue(T, ECue::Crumble, 0.0f, 1.0f));
+			Script.push_back(Cue(T, ECue::Cell, 3.0f));
+			Script.push_back(Cue(T, ECue::SurgeStart));
 		}
 		WriteWav(Dir + "/stress.wav", Render(Proc, Params, 12.0f, Script));
 	}
