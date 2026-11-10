@@ -43,6 +43,11 @@ MATERIALS = {
     # New slot (documented in Spark/Art/README.md): the hero robot's own worn cream enamel, so the
     # star never shares paint with the level and always reads against it.
     "Robot_Shell": ((0.80, 0.76, 0.66), 0.36, 0.0, {}),
+    # Threat slots (build_threats.py): the machine's immune system. One red eye/core per enemy,
+    # near-black gunmetal armor, chipped hazard-yellow paint.
+    "Emissive_Enemy": ((1.00, 0.10, 0.05), 0.4, 0.0, {"emit": 9.0}),
+    "Enemy_Shell": ((0.075, 0.08, 0.09), 0.36, 0.9, {}),
+    "Hazard_Paint": ((0.93, 0.66, 0.05), 0.48, 0.0, {}),
 }
 
 

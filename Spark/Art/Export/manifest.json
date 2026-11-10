@@ -8,9 +8,12 @@
     "Concrete",
     "Crystal",
     "Emissive_Core",
+    "Emissive_Enemy",
     "Emissive_Lamp",
     "Emissive_Line",
+    "Enemy_Shell",
     "Glass_Dark",
+    "Hazard_Paint",
     "Hull_Dark",
     "Hull_Green",
     "Hull_Rust",
@@ -250,6 +253,38 @@
         1.69
       ]
     },
+    "crumble_plate_1": {
+      "file": "crumble_plate_1.glb",
+      "category": "trap",
+      "size_m": [
+        1.0,
+        2.033,
+        0.413
+      ],
+      "bounds_min": [
+        0.0,
+        -1.016,
+        -0.413
+      ],
+      "bounds_max": [
+        1.0,
+        1.016,
+        0.0
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 2560,
+      "material_slots": [
+        "Hull_Rust",
+        "Metal_Bare",
+        "Metal_Brass"
+      ],
+      "notes": "Brittle catwalk tile, 1 m wide, 2 m deep (y -1..+1), same placement as platform_grate_*. Rusted fascias split by a jagged crack with bites out of the lower edge, snapped flanges, missing and broken grating bars, a snapped brace hanging to z = -0.42.",
+      "tile_size_m": [
+        1,
+        2,
+        0.3
+      ]
+    },
     "crystal_dash": {
       "file": "crystal_dash.glb",
       "category": "gameplay",
@@ -274,6 +309,172 @@
         "Crystal"
       ],
       "notes": "A tall faceted point with a crown of five smaller crystals drifting around its waist and three loose splinters, all flat facets in the Crystal slot. Bob and slowly spin it about Z."
+    },
+    "door_frame_cap": {
+      "file": "door_frame_cap.glb",
+      "category": "puzzle",
+      "size_m": [
+        1.215,
+        4.007,
+        0.4
+      ],
+      "bounds_min": [
+        -0.607,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        0.607,
+        1.007,
+        0.4
+      ],
+      "origin": "bottom center (x = 0, y = 0, z = 0)",
+      "triangles": 6932,
+      "material_slots": [
+        "Metal_Bare",
+        "Hull_Dark",
+        "Enemy_Shell",
+        "Rubber_Black",
+        "Hazard_Paint",
+        "Metal_Brass",
+        "Emissive_Line"
+      ],
+      "notes": "Lintel over the door opening, 1.2 m wide, 0.4 m tall, y -3..+1: hazard-striped front with an Emissive_Line status lamp in a brass bezel, a dark slot underneath (0.64 m wide) that the door rises into.",
+      "attach": {
+        "status_lamp": [
+          0,
+          1.0,
+          0.2
+        ]
+      },
+      "slot_width_m": 0.64
+    },
+    "door_segment_1": {
+      "file": "door_segment_1.glb",
+      "category": "puzzle",
+      "size_m": [
+        0.615,
+        4.03,
+        1.0
+      ],
+      "bounds_min": [
+        -0.307,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        0.307,
+        1.03,
+        1.0
+      ],
+      "origin": "bottom center (x = 0, y = 0, z = 0); tiles in Z",
+      "triangles": 6624,
+      "material_slots": [
+        "Metal_Bare",
+        "Hull_Dark",
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Emissive_Line",
+        "Metal_Brass"
+      ],
+      "notes": "Blast door section, 0.6 m thick (X), 1 m tall, y -3..+1. Front face: hazard chevrons either side of a steel spine carrying a thin Emissive_Line seam that runs unbroken when segments stack. Flanks: ribbed recessed panels and a hazard band at the camera end.",
+      "tile_size_m": [
+        0.6,
+        4,
+        1
+      ]
+    },
+    "drone_body": {
+      "file": "drone_body.glb",
+      "category": "enemy",
+      "size_m": [
+        0.636,
+        0.401,
+        0.67
+      ],
+      "bounds_min": [
+        -0.372,
+        -0.201,
+        -0.455
+      ],
+      "bounds_max": [
+        0.264,
+        0.201,
+        0.215
+      ],
+      "origin": "pod center",
+      "triangles": 6516,
+      "material_slots": [
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Metal_Bare",
+        "Emissive_Enemy",
+        "Glass_Dark",
+        "Metal_Brass",
+        "Hull_Dark"
+      ],
+      "notes": "Sentry drone body, faces +X: armored pod with four clamped plates, one red eye under a heavy brow, dark brass side ports, a hazard tail fin and three hooked claws under the belly. The rotor sits on the mast at attach.rotor.",
+      "attach": {
+        "rotor": [
+          -0.03,
+          0.0,
+          0.215
+        ],
+        "eye": [
+          0.245,
+          0,
+          0
+        ],
+        "light": [
+          0.245,
+          0,
+          0
+        ],
+        "eye_forward": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "drone_rotor": {
+      "file": "drone_rotor.glb",
+      "category": "enemy",
+      "size_m": [
+        0.771,
+        0.779,
+        0.072
+      ],
+      "bounds_min": [
+        -0.386,
+        -0.389,
+        0.0
+      ],
+      "bounds_max": [
+        0.386,
+        0.389,
+        0.072
+      ],
+      "origin": "on the spin axis, at the underside of the ring (top of the mast)",
+      "triangles": 1284,
+      "material_slots": [
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Metal_Brass",
+        "Metal_Bare"
+      ],
+      "notes": "Shrouded rotor, 0.78 m: a hazard-dashed ring, three pitched blades, brass hub. Spin about Z.",
+      "attach_to": "drone_body",
+      "pivot_in_body": [
+        -0.03,
+        0.0,
+        0.215
+      ],
+      "spin_axis": [
+        0,
+        0,
+        1
+      ]
     },
     "emitter_laser": {
       "file": "emitter_laser.glb",
@@ -1101,6 +1302,153 @@
         0
       ]
     },
+    "lift_platform_3": {
+      "file": "lift_platform_3.glb",
+      "category": "puzzle",
+      "size_m": [
+        3.0,
+        2.011,
+        0.41
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.305
+      ],
+      "bounds_max": [
+        3.0,
+        1.011,
+        0.105
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 8892,
+      "material_slots": [
+        "Metal_Bare",
+        "Hull_Dark",
+        "Emissive_Line",
+        "Enemy_Shell",
+        "Rubber_Black",
+        "Hazard_Paint",
+        "Metal_Brass"
+      ],
+      "notes": "Moving platform, 3 m wide, 2 m deep (y -1..+1), 0.3 m thick below z = 0: three deck plates with anti-slip bars, brass kick rails 0.1 m high at y = +-0.93, two Emissive_Line strips and hazard ends on the front, two Emissive_Line lift pads in brass rings underneath.",
+      "tile_size_m": [
+        3,
+        2,
+        0.3
+      ],
+      "attach": {
+        "lift_pads": [
+          [
+            0.75,
+            0,
+            -0.3
+          ],
+          [
+            2.25,
+            0,
+            -0.3
+          ]
+        ]
+      }
+    },
+    "mite_body": {
+      "file": "mite_body.glb",
+      "category": "enemy",
+      "size_m": [
+        0.99,
+        0.5,
+        0.664
+      ],
+      "bounds_min": [
+        -0.512,
+        -0.25,
+        -0.104
+      ],
+      "bounds_max": [
+        0.478,
+        0.25,
+        0.56
+      ],
+      "origin": "the wheel axle center; the ground is at z = -wheel_radius",
+      "triangles": 7504,
+      "material_slots": [
+        "Hull_Dark",
+        "Enemy_Shell",
+        "Metal_Bare",
+        "Hazard_Paint",
+        "Emissive_Enemy",
+        "Glass_Dark",
+        "Metal_Brass"
+      ],
+      "notes": "Rust mite body, faces +X: three overlapping carapace plates with dorsal spikes over a mudguard frame, fork arms with brass struts down to the axle, hazard mandibles and stripes, feelers, one red eye (Emissive_Enemy) glaring 8 degrees downward. Yaw it 20-30 degrees toward the camera so the eye shows. Clears the spinning wheel everywhere.",
+      "wheel_radius": 0.3,
+      "ground_z": -0.3,
+      "attach": {
+        "wheel": [
+          0,
+          0,
+          0
+        ],
+        "eye": [
+          0.4437,
+          0.0,
+          0.2439
+        ],
+        "light": [
+          0.4437,
+          0.0,
+          0.2439
+        ],
+        "eye_forward": [
+          0.9903,
+          0.0,
+          -0.1392
+        ]
+      }
+    },
+    "mite_wheel": {
+      "file": "mite_wheel.glb",
+      "category": "enemy",
+      "size_m": [
+        0.596,
+        0.379,
+        0.591
+      ],
+      "bounds_min": [
+        -0.296,
+        -0.19,
+        -0.291
+      ],
+      "bounds_max": [
+        0.3,
+        0.19,
+        0.3
+      ],
+      "origin": "the axle center (shared with mite_body)",
+      "triangles": 4416,
+      "material_slots": [
+        "Metal_Brass",
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Rubber_Black",
+        "Metal_Bare"
+      ],
+      "notes": "The mite's wheel: 0.30 m wide drum with nine hooked steel cleats, hazard rings and brass hubs. Spin about spin_axis; rolling forward (+X) is a positive rotation about +Y in a right-handed frame (top of the wheel moves toward +X).",
+      "attach_to": "mite_body",
+      "pivot_in_body": [
+        0,
+        0,
+        0
+      ],
+      "spin_axis": [
+        0,
+        1,
+        0
+      ],
+      "wheel_radius": 0.3,
+      "teeth": 9
+    },
     "moss_clump_a": {
       "file": "moss_clump_a.glb",
       "category": "foliage",
@@ -1547,6 +1895,41 @@
         0.8
       ]
     },
+    "power_cell": {
+      "file": "power_cell.glb",
+      "category": "puzzle",
+      "size_m": [
+        0.236,
+        0.236,
+        0.5
+      ],
+      "bounds_min": [
+        -0.118,
+        -0.118,
+        -0.25
+      ],
+      "bounds_max": [
+        0.118,
+        0.118,
+        0.25
+      ],
+      "origin": "center",
+      "triangles": 2840,
+      "material_slots": [
+        "Crystal",
+        "Glass_Dark",
+        "Metal_Brass",
+        "Metal_Bare"
+      ],
+      "notes": "Collectible energy cell, 0.5 m tall: a ten-sided glowing column (Crystal slot; it is the glass and the glow in one, so the engine material decides how much it shines) between dark seals and brass end caps, four cage bars, a contact stud on top. Bob it and spin about Z.",
+      "attach": {
+        "light": [
+          0,
+          0,
+          0
+        ]
+      }
+    },
     "robot": {
       "file": "robot.glb",
       "category": "robot",
@@ -1811,6 +2194,115 @@
         0.9511
       ]
     },
+    "saw_blade": {
+      "file": "saw_blade.glb",
+      "category": "trap",
+      "size_m": [
+        1.597,
+        0.121,
+        1.597
+      ],
+      "bounds_min": [
+        -0.799,
+        -0.06,
+        -0.799
+      ],
+      "bounds_max": [
+        0.799,
+        0.06,
+        0.799
+      ],
+      "origin": "center, on the spin axis (Y)",
+      "triangles": 5732,
+      "material_slots": [
+        "Metal_Bare",
+        "Metal_Brass",
+        "Enemy_Shell",
+        "Hazard_Paint"
+      ],
+      "notes": "Circular saw, 1.6 m over the tips of 20 hooked teeth, 28 mm plate with lightening holes and expansion slots, 0.12 m thick at the bolted hub, dashed hazard ring on both faces so the spin reads. Spin about Y; the teeth cut when the top of the blade moves toward -X (negative rotation about +Y, right-handed).",
+      "spin_axis": [
+        0,
+        1,
+        0
+      ],
+      "radius": 0.8,
+      "hub_radius": 0.212
+    },
+    "saw_track_1": {
+      "file": "saw_track_1.glb",
+      "category": "trap",
+      "size_m": [
+        1.0,
+        0.405,
+        0.219
+      ],
+      "bounds_min": [
+        0.0,
+        -0.3,
+        -0.109
+      ],
+      "bounds_max": [
+        1.0,
+        0.105,
+        0.109
+      ],
+      "origin": "left end, on the centerline (y = 0, z = 0); tiles in X",
+      "triangles": 3028,
+      "material_slots": [
+        "Metal_Bare",
+        "Metal_Brass",
+        "Hull_Dark",
+        "Enemy_Shell",
+        "Hazard_Paint"
+      ],
+      "notes": "Slotted rail, 1 m: a heavy back bar (y -0.30..-0.036) and a hazard-striped front bar (y +0.036..+0.10), 0.2 m tall, with a 72 mm slot between them on the gameplay plane. The saw's plate runs in the slot and its hub (0.12 m thick) is swallowed by the two bars, so the blade shows above and below the rail. Put the saw's origin anywhere on the track's X axis.",
+      "tile_size_m": [
+        1,
+        0.4,
+        0.2
+      ],
+      "slot_y": [
+        -0.036,
+        0.036
+      ]
+    },
+    "socket_lamp": {
+      "file": "socket_lamp.glb",
+      "category": "puzzle",
+      "size_m": [
+        0.83,
+        0.45,
+        0.83
+      ],
+      "bounds_min": [
+        -0.415,
+        -0.3,
+        -0.415
+      ],
+      "bounds_max": [
+        0.415,
+        0.15,
+        0.415
+      ],
+      "origin": "lens center on the gameplay plane (y = 0); the lens faces +Y",
+      "triangles": 4650,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Emissive_Lamp"
+      ],
+      "notes": "Wall light socket, 0.83 m across the corners of its eight-sided back plate (y = -0.30 is the wall): a drum, a brass bezel, a 0.43 m domed lens in the Emissive_Lamp slot (drive its color and brightness), two brass guard bars like the hero's portholes, hood, conduit.",
+      "attach": {
+        "light": [
+          0,
+          0.12,
+          0
+        ]
+      },
+      "lens_radius": 0.216
+    },
     "spikes_1": {
       "file": "spikes_1.glb",
       "category": "gameplay",
@@ -1842,6 +2334,188 @@
         1,
         0.5
       ]
+    },
+    "spring_base": {
+      "file": "spring_base.glb",
+      "category": "trap",
+      "size_m": [
+        1.0,
+        0.9,
+        0.18
+      ],
+      "bounds_min": [
+        -0.5,
+        -0.45,
+        0.0
+      ],
+      "bounds_max": [
+        0.5,
+        0.45,
+        0.18
+      ],
+      "origin": "floor center",
+      "triangles": 3024,
+      "material_slots": [
+        "Metal_Bare",
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "notes": "Launch pad base, 1.0 x 0.9 m, 0.18 m tall: hazard-striped plinth, a guide collar, four rubber buffer posts. The plate rests on the posts at attach.top.",
+      "attach": {
+        "top": [
+          0.0,
+          0.0,
+          0.18
+        ]
+      }
+    },
+    "spring_top": {
+      "file": "spring_top.glb",
+      "category": "trap",
+      "size_m": [
+        0.96,
+        0.863,
+        0.283
+      ],
+      "bounds_min": [
+        -0.48,
+        -0.43,
+        -0.176
+      ],
+      "bounds_max": [
+        0.48,
+        0.433,
+        0.106
+      ],
+      "origin": "center of the plate's underside",
+      "triangles": 3456,
+      "material_slots": [
+        "Hazard_Paint",
+        "Enemy_Shell",
+        "Rubber_Black",
+        "Metal_Brass",
+        "Emissive_Line",
+        "Hull_Dark",
+        "Metal_Bare"
+      ],
+      "notes": "Launch plate, 0.96 x 0.86 x 0.07 m: hazard-yellow edges with dark up-chevrons on the front, hazard chevrons on the deck, an Emissive_Line ring between brass rings (2 cm proud, top at z = +0.084). A piston rod and coil hang 0.17 m below the origin and hide inside the base collar at rest; keep the upward travel under max_travel_m or the rod leaves the collar.",
+      "attach_to": "spring_base",
+      "rest_in_base": [
+        0.0,
+        0.0,
+        0.18
+      ],
+      "travel_axis": [
+        0,
+        0,
+        1
+      ],
+      "max_travel_m": 0.16,
+      "deck_top_z": 0.07
+    },
+    "turret_base": {
+      "file": "turret_base.glb",
+      "category": "enemy",
+      "size_m": [
+        1.0,
+        0.84,
+        0.5
+      ],
+      "bounds_min": [
+        -0.5,
+        -0.42,
+        0.0
+      ],
+      "bounds_max": [
+        0.5,
+        0.42,
+        0.5
+      ],
+      "origin": "floor center",
+      "triangles": 3732,
+      "material_slots": [
+        "Metal_Bare",
+        "Enemy_Shell",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "notes": "Turret base, 1 m wide, 0.84 m deep, 0.5 m tall: hazard-striped plinth, ribbed pedestal, a yoke with brass trunnion caps. The head pivots between the cheeks at attach.head.",
+      "attach": {
+        "head": [
+          0.0,
+          0.0,
+          0.4
+        ]
+      }
+    },
+    "turret_head": {
+      "file": "turret_head.glb",
+      "category": "enemy",
+      "size_m": [
+        0.67,
+        0.406,
+        0.398
+      ],
+      "bounds_min": [
+        -0.225,
+        -0.203,
+        -0.19
+      ],
+      "bounds_max": [
+        0.445,
+        0.203,
+        0.208
+      ],
+      "origin": "the aim pivot (trunnion axis); the barrel points +X",
+      "triangles": 4322,
+      "material_slots": [
+        "Enemy_Shell",
+        "Emissive_Enemy",
+        "Metal_Bare",
+        "Glass_Dark",
+        "Hazard_Paint",
+        "Metal_Brass",
+        "Hull_Dark"
+      ],
+      "notes": "Turret head: an armored ball with one red eye clamped between two emitter jaws that converge on the muzzle, hazard crest, heat sink at the back. Rotate about aim_axis to aim. Total turret height with the head level: 0.61 m.",
+      "attach_to": "turret_base",
+      "pivot_in_base": [
+        0.0,
+        0.0,
+        0.4
+      ],
+      "aim_axis": [
+        0,
+        1,
+        0
+      ],
+      "muzzle": [
+        0.445,
+        0.0,
+        0.0
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "attach": {
+        "eye": [
+          0.23,
+          0,
+          0
+        ],
+        "light": [
+          0.23,
+          0,
+          0
+        ]
+      }
     },
     "vent_grille": {
       "file": "vent_grille.glb",
