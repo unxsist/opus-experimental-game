@@ -205,6 +205,8 @@ void ASparkAudio::OnSparkEvent(ESparkEvent Type, float Value, const FVector& Whe
 		// The wheel drops into gear: one heavy slam.
 		Synth->Cue(ECue::Land, 1.0f);
 		break;
+	default:
+		break;
 	}
 }
 

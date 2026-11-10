@@ -21,6 +21,19 @@ enum class ESparkEvent : uint8
 	WallSlide,       // sent every frame while sliding down a wall; Value: wall side
 	Finish,
 	ChaseStart,      // the grinder wakes behind the robot
+	EnemyKilled,     // dashed through or stomped; Value: kills in this chain (1, 2, 3...); Where: world location
+	Stomp,           // bounced off an enemy's head
+	PadBounce,       // launched by a spring pad
+	Glide,           // sent every frame while gliding on the fins
+	TurretShot,      // a turret fires a bolt; Value: bolt color (0 cyan, 1 amber); Where: world location
+	BoltAbsorbed,    // a bolt of the robot's own color was swallowed
+	SocketLit,       // a light socket was lit; Value: 1 when that completes its group (the door opens)
+	SocketLost,      // a timed socket went dark again
+	DoorOpened,      // Where: world location
+	Crumble,         // a brittle platform starts to give way; Where: world location
+	CellCollected,   // a power cell; Value: cells so far
+	SurgeStart,      // the rising surge wakes below (vertical chase)
+	Hint,            // HUD only. Value: which hint (see SSparkHud)
 };
 
 /**
