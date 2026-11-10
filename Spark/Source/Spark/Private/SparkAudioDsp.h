@@ -64,6 +64,7 @@ namespace SparkDsp
 		float Richness = 0.0f;    // how awake the world is: lamps woken and motes collected
 		float Lamps = 0.0f;       // share of lamps woken: the mains hum
 		float Finished = 0.0f;
+		float Grinder = 0.0f;     // the giant gear chasing the robot: 0 none, up to 1 on its heels
 		float Volume = 1.0f;
 	};
 
@@ -983,6 +984,9 @@ namespace SparkDsp
 			ScrapeNoise.Seed(Seed * 7u + 2u);
 			HissNoise.Seed(Seed * 11u + 5u);
 			ScrapeRough.SetCutoff(SampleRate, 70.0f);
+			GrindRough.SetCutoff(SampleRate, 45.0f);
+			GrindNoise[0].Seed(0x51ED270Bu);
+			GrindNoise[1].Seed(0x2545F491u);
 			HumLp.SetCutoff(SampleRate, 1400.0f);
 
 			NextClank = Random.Range(5.0f, 9.0f);
@@ -1660,6 +1664,7 @@ namespace SparkDsp
 			SpeedSmooth += SlewCoef(0.07f, Dt) * (Clamp(Params.Speed, 0.0f, 4.0f) - SpeedSmooth);
 			SlideGain += SlewCoef(Params.Slide > SlideGain ? 0.03f : 0.09f, Dt) * (Clamp01(Params.Slide) - SlideGain);
 			HissGain += SlewCoef(Params.Barrier > HissGain ? 0.015f : 0.16f, Dt) * (Clamp01(Params.Barrier) - HissGain);
+			GrindGain += SlewCoef(Params.Grinder > GrindGain ? 0.35f : 0.9f, Dt) * (Clamp01(Params.Grinder) - GrindGain);
 			PadLift *= std::exp(-Dt / 2.5f);
 
 			// Pending cues.
@@ -2216,6 +2221,10 @@ namespace SparkDsp
 			HumLp.SetCutoff(SampleRate, Lerp(1900.0f, 1250.0f, ModeBlend) * (1.0f + 0.6f * Clamp01(S)));
 			ScrapeBand.Set(SampleRate, 3300.0f + 500.0f * HumWander.Value, 1.3f);
 			HissBand.Set(SampleRate, 5200.0f, 0.9f);
+			GrindLow.Set(SampleRate, 95.0f, 0.9f);
+			GrindClank.Set(SampleRate, 410.0f + 60.0f * HumWander.Value, 5.0f);
+			GrindBandA.Set(SampleRate, 880.0f + 140.0f * HumWander.Value, 2.2f);
+			GrindBandB.Set(SampleRate, 2350.0f - 200.0f * HumWander.Value, 3.0f);
 		}
 
 		void TickRobot(FBusFrame& Bus)
@@ -2256,6 +2265,41 @@ namespace SparkDsp
 			Bus.RevL += 0.12f * Mono;
 			Bus.RevR += 0.12f * Mono;
 			Bus.Echo += 0.1f * (Mono - Hum);
+
+			// The grinder: a wheel the size of a house, behind you (to the left). A floor-shaking
+			// rumble, each tooth landing like a hammer, and steel screaming where it bites.
+			if (GrindGain > 0.001f)
+			{
+				ToothPhase += 15.8f / SampleRate;   // 38 teeth at 150 degrees a second
+				if (ToothPhase >= 1.0f)
+				{
+					ToothPhase -= 1.0f;
+				}
+				GrindSubPhase += 47.0f / SampleRate;
+				if (GrindSubPhase >= 1.0f)
+				{
+					GrindSubPhase -= 1.0f;
+				}
+				const float Tooth = std::exp(-6.0f * ToothPhase);
+				GrindBrown = 0.996f * GrindBrown + 0.06f * GrindNoise[0].Bipolar();
+				GrindLow.Process(GrindBrown);
+				const float Rumble = GrindLow.Low * (0.55f + 0.45f * Tooth);
+				const float Thud = SinTurn(GrindSubPhase) * Tooth;
+				const float Steel = GrindNoise[1].Bipolar();
+				const float Grain = GrindRough.Process(Steel) * 7.0f;
+				GrindClank.Process(Steel);
+				GrindBandA.Process(Steel);
+				GrindBandB.Process(Steel);
+				// The clank rings in the midrange, so the wheel is heard on small speakers too.
+				const float Clank = GrindClank.Band * Tooth * Tooth;
+				const float Screech = (GrindBandA.Band + 0.55f * GrindBandB.Band) * (0.2f + Grain * Grain) * (0.35f + 0.65f * Tooth);
+				const float Near = GrindGain * GrindGain;
+				const float Grind = GrindGain * (GrindMix[0] * Rumble + GrindMix[1] * Thud + GrindMix[2] * Clank) + Near * GrindMix[3] * Screech;
+				Bus.DryL += 0.92f * Grind;
+				Bus.DryR += 0.42f * Grind;
+				Bus.RevL += 0.22f * Grind;
+				Bus.RevR += 0.16f * Grind;
+			}
 		}
 
 		// ---- state ----
@@ -2296,6 +2340,7 @@ namespace SparkDsp
 		float SpeedSmooth = 0.0f;
 		float SlideGain = 0.0f;
 		float HissGain = 0.0f;
+		float GrindGain = 0.0f;
 
 		// Ambience
 		FNoise DroneNoise[2], AirNoise[2];
@@ -2327,6 +2372,16 @@ namespace SparkDsp
 		FWander HumWander;
 		float HumPhase = 0.0f, HumFreq = 80.0f, HumLevel = 0.0f, WhineLevel = 0.0f;
 		float HissPhase = 0.0f;
+
+		// The grinder
+		FNoise GrindNoise[2];
+		FOnePole GrindRough;
+		FSvf GrindLow, GrindClank, GrindBandA, GrindBandB;
+	public:
+		/** Rumble, thud, clank, screech. */
+		float GrindMix[4] = { 0.55f, 0.4f, 3.0f, 2.4f };
+	private:
+		float GrindBrown = 0.0f, ToothPhase = 0.0f, GrindSubPhase = 0.0f;
 	};
 
 	// ---------------------------------------------------------------------------------------------

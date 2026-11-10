@@ -1,8 +1,11 @@
 #include "SparkAudio.h"
 
+#include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "SparkCharacter.h"
 #include "SparkLevel.h"
 
@@ -39,6 +42,7 @@ void USparkSynth::SetParams(const SparkDsp::FParams& InParams)
 	Richness.store(InParams.Richness, std::memory_order_relaxed);
 	Lamps.store(InParams.Lamps, std::memory_order_relaxed);
 	Finished.store(InParams.Finished, std::memory_order_relaxed);
+	Grinder.store(InParams.Grinder, std::memory_order_relaxed);
 	Volume.store(InParams.Volume, std::memory_order_relaxed);
 }
 
@@ -49,6 +53,10 @@ void USparkSynth::Cue(SparkDsp::ECue Type, float A, float B)
 	Event.A = A;
 	Event.B = B;
 	Queue.Push(Event);
+	if (Trace)
+	{
+		Trace(FString::Printf(TEXT("C %d %.4f %.4f"), static_cast<int32>(Type), A, B));
+	}
 }
 
 bool USparkSynth::Init(int32& SampleRate)
@@ -79,6 +87,7 @@ int32 USparkSynth::OnGenerateAudio(float* OutAudio, int32 NumSamples)
 	Params.Richness = Richness.load(std::memory_order_relaxed);
 	Params.Lamps = Lamps.load(std::memory_order_relaxed);
 	Params.Finished = Finished.load(std::memory_order_relaxed);
+	Params.Grinder = Grinder.load(std::memory_order_relaxed);
 	Params.Volume = Volume.load(std::memory_order_relaxed);
 	Processor->SetParams(Params);
 
@@ -111,12 +120,24 @@ void ASparkAudio::BeginPlay()
 		return;
 	}
 	EventHandle = FSparkEvents::OnEvent().AddUObject(this, &ASparkAudio::OnSparkEvent);
+	if (FParse::Param(FCommandLine::Get(), TEXT("capture")))
+	{
+		bTrace = true;
+		IFileManager::Get().Delete(*(FPaths::ProjectSavedDir() / TEXT("Autopilot") / TEXT("audio.txt")));
+		Synth->Trace = [this](const FString& Line)
+		{
+			TraceBuffer += FString::Printf(TEXT("%.4f %s\n"), TraceTime, *Line);
+			++TraceLines;
+		};
+	}
 	Synth->Start();
 }
 
 void ASparkAudio::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	FSparkEvents::OnEvent().Remove(EventHandle);
+	Synth->Trace = nullptr;
+	FlushTrace();
 	Synth->Stop();
 	Super::EndPlay(EndPlayReason);
 }
@@ -180,6 +201,10 @@ void ASparkAudio::OnSparkEvent(ESparkEvent Type, float Value, const FVector& Whe
 	case ESparkEvent::Finish:
 		Synth->Cue(ECue::Finish);
 		break;
+	case ESparkEvent::ChaseStart:
+		// The wheel drops into gear: one heavy slam.
+		Synth->Cue(ECue::Land, 1.0f);
+		break;
 	}
 }
 
@@ -220,6 +245,34 @@ void ASparkAudio::Tick(float DeltaSeconds)
 		const float MoteShare = Level && Level->GetMoteCount() > 0 ? FMath::Clamp(static_cast<float>(Robot->GetMotes()) / Level->GetMoteCount(), 0.0f, 1.0f) : 0.0f;
 		Params.Lamps = LampShare;
 		Params.Richness = SparkAudio::RichnessFromLamps * LampShare + (1.0f - SparkAudio::RichnessFromLamps) * MoteShare;
+
+		// The grinder: louder the closer its teeth are.
+		if (Level && Level->IsChaseActive() && !Robot->IsFinished())
+		{
+			const float Gap = static_cast<float>(ListenerLocation.X) - Level->GetGrinderX();
+			Params.Grinder = 0.35f + 0.65f * FMath::Clamp(1.0f - (Gap - 300.0f) / 1500.0f, 0.0f, 1.0f);
+		}
 	}
 	Synth->SetParams(Params);
+
+	if (bTrace)
+	{
+		TraceTime += DeltaSeconds;
+		TraceBuffer += FString::Printf(TEXT("%.4f P %.3f %.0f %.0f %.0f %.0f %.4f %.4f %.0f %.3f\n"), TraceTime, Params.Speed, Params.Slide, Params.Barrier, Params.Dead, Params.Amber,
+			Params.Richness, Params.Lamps, Params.Finished, Params.Grinder);
+		if (++TraceLines >= 120)
+		{
+			FlushTrace();
+		}
+	}
+}
+
+void ASparkAudio::FlushTrace()
+{
+	if (bTrace && !TraceBuffer.IsEmpty())
+	{
+		FFileHelper::SaveStringToFile(TraceBuffer, *(FPaths::ProjectSavedDir() / TEXT("Autopilot") / TEXT("audio.txt")), FFileHelper::EEncodingOptions::ForceAnsi, &IFileManager::Get(), FILE_Append);
+		TraceBuffer.Reset();
+		TraceLines = 0;
+	}
 }

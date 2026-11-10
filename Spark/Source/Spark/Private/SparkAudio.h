@@ -27,6 +27,9 @@ public:
 	/** Game thread: a one-shot. */
 	void Cue(SparkDsp::ECue Type, float A = 0.0f, float B = 0.0f);
 
+	/** When set, every cue is also written here ("C <cue> <a> <b>"), for the offline replay. */
+	TFunction<void(const FString&)> Trace;
+
 protected:
 	virtual bool Init(int32& SampleRate) override;
 	virtual int32 OnGenerateAudio(float* OutAudio, int32 NumSamples) override;
@@ -40,6 +43,7 @@ private:
 	std::atomic<float> Richness{ 0.0f };
 	std::atomic<float> Lamps{ 0.0f };
 	std::atomic<float> Finished{ 0.0f };
+	std::atomic<float> Grinder{ 0.0f };
 	std::atomic<float> Volume{ 1.0f };
 
 	SparkDsp::FEventQueue Queue;
@@ -81,4 +85,11 @@ private:
 	float SinceMote = 100.0f;
 	int32 MoteStreak = 0;
 	int32 LampsWoken = 0;
+
+	/** With -capture: the run's sound as a script (Saved/Autopilot/audio.txt). Tools/Audio/replay.sh turns it into the video's soundtrack. */
+	bool bTrace = false;
+	float TraceTime = 0.0f;
+	FString TraceBuffer;
+	int32 TraceLines = 0;
+	void FlushTrace();
 };
