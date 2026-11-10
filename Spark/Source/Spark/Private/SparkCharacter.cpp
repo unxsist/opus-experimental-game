@@ -1108,6 +1108,32 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 			Dash(AutoDir, 0.0f);
 			MoveInput = FVector2D(AutoDir, 0.0f);
 		}
+		// Falling with nothing underneath: kick off a wall, jump again, dash, or spread the fins.
+		if (!bGrounded && !bDashing && !bGrappling && Move->Velocity.Z < -150.0f && Here != 'g')
+		{
+			bool bFloor = false;
+			for (int32 Down = 0; Down <= 4 && !bFloor; ++Down)
+			{
+				const TCHAR Under = Level->Cell(CellXY.X, CellXY.Y - Down);
+				bFloor = Under == '#' || Under == '-' || Under == '~' || Under == '%' || Under == 'A' || Under == 'B' || Under == 'f';
+			}
+			if (!bFloor)
+			{
+				if (WallContact < 0.05f || AirJumps > 0)
+				{
+					JumpBuffer = Tune::JumpBuffer;
+				}
+				else if (bDashAvailable && DashCooldown <= 0.0f)
+				{
+					Dash(AutoDir, 1.0f);
+					MoveInput = FVector2D(AutoDir, 0.0f);
+				}
+				else
+				{
+					bJumpHeld = true;
+				}
+			}
+		}
 		if (bGrounded && !bWaiting && Here != 'W' && Level->SawAhead(P, AutoDir, 250.0f))
 		{
 			JumpBuffer = Tune::JumpBuffer;
