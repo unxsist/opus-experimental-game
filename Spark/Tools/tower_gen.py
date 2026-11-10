@@ -91,7 +91,8 @@ g.put(24, S1, "C")
 g.motes(25, 27, S1 + 1)
 g.put(32, S1 + 1, "v")             # a chain of sentries over the gap
 g.put(36, S1 + 1, "v")
-g.fill(39, S1 - 2, R, S1 - 1)      # ledge 2
+g.fill(30, S1 + 2, 36, S1 + 2, "g")   # autopilot: glide the gap (it shoots the sentries now)
+g.fill(37, S1 - 2, R, S1 - 1)      # ledge 2
 g.put(43, S1, "%")
 S2 = S1 + 5                        # ledge 3, heading left
 g.fill(41, S1 + 2, 43, S2 + 1, "<")

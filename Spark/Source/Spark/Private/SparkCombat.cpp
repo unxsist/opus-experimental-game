@@ -32,7 +32,7 @@ namespace Fight
 	constexpr float BoltSpeed = 650.0f;
 	constexpr float StormBoltSpeed = 430.0f;
 	constexpr float StrikeDamage = 3.0f;       // a dash, slide or stomp
-	constexpr float BossHealth = 260.0f;
+	constexpr float BossHealth = 340.0f;
 	constexpr float BossRadius = 135.0f;
 
 	const FLinearColor Red(1.0f, 0.1f, 0.05f);
@@ -1597,10 +1597,12 @@ void ASparkLevel::UpdateBoss(ASparkCharacter* Player, const FBox& PlayerBox, flo
 			Boss.TimerA = Ph == 1 ? 2.1f : (Ph == 2 ? 1.7f : 1.3f);
 			const int32 Count = Ph == 1 ? 16 : (Ph == 2 ? 20 : 24);
 			const ESparkPolarity Color = (Boss.Volleys++ % 2 == 0) ? ESparkPolarity::Amber : ESparkPolarity::Cyan;
+			// Every third ring is woven from both colors: no single light swallows it.
+			const bool bWoven = Boss.Volleys % 3 == 0;
 			for (int32 i = 0; i < Count; ++i)
 			{
 				const float Angle = Boss.Ring + i * (2.0f * PI / Count);
-				EnemyFire(Boss.Pos + Fight::Dir2(Angle) * 250.0f, Angle, 330.0f + 50.0f * Ph, Color);
+				EnemyFire(Boss.Pos + Fight::Dir2(Angle) * 250.0f, Angle, 330.0f + 50.0f * Ph, bWoven && i % 2 == 1 ? Spark::Other(Color) : Color);
 			}
 		}
 		// B: aimed bursts.
@@ -1609,10 +1611,12 @@ void ASparkLevel::UpdateBoss(ASparkCharacter* Player, const FBox& PlayerBox, flo
 		{
 			Boss.TimerB = Ph == 1 ? 1.7f : (Ph == 2 ? 1.3f : 0.95f);
 			const float Aim = FMath::Atan2(P.Z - Boss.Pos.Z, P.X - Boss.Pos.X);
-			const ESparkPolarity Color = (Boss.Volleys % 2 == 0) ? ESparkPolarity::Cyan : ESparkPolarity::Amber;
-			for (int32 i = -1; i <= 1; ++i)
+			// It learns: the aimed bolts come in the color the robot is not wearing.
+			const ESparkPolarity Color = Spark::Other(Polarity);
+			const int32 Half = Ph == 3 ? 2 : 1;
+			for (int32 i = -Half; i <= Half; ++i)
 			{
-				EnemyFire(Boss.Pos + Fight::Dir2(Aim) * 150.0f, Aim + i * 0.13f, 640.0f, Color);
+				EnemyFire(Boss.Pos + Fight::Dir2(Aim) * 150.0f, Aim + i * 0.13f, 700.0f, Color);
 			}
 		}
 		// C: from the second phase on, spiral arms, a few seconds on and a few off.
