@@ -307,6 +307,12 @@ void ASparkAudio::Tick(float DeltaSeconds)
 			const float Gap = static_cast<float>(ListenerLocation.X) - Level->GetGrinderX();
 			Params.Grinder = 0.35f + 0.65f * FMath::Clamp(1.0f - (Gap - 300.0f) / 1500.0f, 0.0f, 1.0f);
 		}
+		// The surge below: the same voice, louder the closer it has risen.
+		if (Level && Level->IsSurgeActive() && !Robot->IsFinished())
+		{
+			const float Gap = static_cast<float>(ListenerLocation.Z) - Level->GetSurgeZ();
+			Params.Grinder = 0.3f + 0.7f * FMath::Clamp(1.0f - (Gap - 250.0f) / 1300.0f, 0.0f, 1.0f);
+		}
 	}
 	Synth->SetParams(Params);
 
