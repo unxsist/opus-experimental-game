@@ -49,11 +49,14 @@ that does not mirror Y, set `MIRROR_Y = False` in `kit/core.py` and rebuild.
 
 `Hull_Dark`, `Hull_Rust`, `Hull_Green`, `Metal_Bare`, `Metal_Brass`, `Rubber_Black`, `Concrete`,
 `Glass_Dark`, `Emissive_Core`, `Emissive_Lamp`, `Emissive_Line`, `Crystal`, `Moss`, `Leaf_Fern`,
-`Vine`, and one new slot:
+`Vine`, the hero's own slot and three for the threats:
 
 - **`Robot_Shell`**: the hero robot's own worn cream enamel. The star must never share paint
   with the level, so it always reads against it. Suggested: warm off-white enamel, roughness
   about 0.35, chipped to bare steel on edges.
+- **`Enemy_Shell`**: the enemies' armor. Near-black gunmetal, metallic, roughness about 0.35.
+- **`Hazard_Paint`**: hazard yellow, chipped to dark steel on edges. Enemies, traps, doors.
+- **`Emissive_Enemy`**: the red glow of an enemy's eye. Exactly one eye per enemy carries it.
 
 ## The robot
 
@@ -71,3 +74,41 @@ Body space: origin at the core center, facing +X.
 All parts keep body-space orientation: attach each at its pivot with identity rotation, then
 rotate about the axis vectors from the manifest (`FQuat(Axis, Angle)`). The core sits in an open
 socket through the shell, so exclude the body from the core light's shadow casting.
+
+## Threats (`build_threats.py`)
+
+Enemies, traps and puzzle pieces. The enemies are the machine's immune system, the sinister
+counterpart of the hero: `Enemy_Shell` armor, `Hazard_Paint` accents, brass and bare-steel
+mechanics and one big red eye each. Moving parts are separate assets; attach each at the pivot
+from the manifest with identity rotation. Everything with a front faces +X.
+
+| Asset | Origin | Motion / manifest keys |
+| --- | --- | --- |
+| `mite_body` | wheel axle center; ground at z = -`wheel_radius` (0.30) | `attach.wheel`, `attach.eye`, `ground_z` |
+| `mite_wheel` | axle center (same point) | spin about `spin_axis` (Y); `wheel_radius` |
+| `drone_body` | pod center | `attach.rotor`, `attach.eye` |
+| `drone_rotor` | on the spin axis, underside of the ring | `pivot_in_body`, spin about `spin_axis` (Z) |
+| `turret_base` | floor center | `attach.head` |
+| `turret_head` | aim pivot, barrel along +X | `pivot_in_base`, rotate about `aim_axis` (Y) within `aim_range_deg`; `muzzle` |
+| `saw_blade` | center | spin about `spin_axis` (Y); `radius` |
+| `saw_track_1` | left end on the centerline; tiles in X | `slot_y`: the blade runs in the slot on y = 0 |
+| `spring_base` | floor center | `attach.top` |
+| `spring_top` | underside center of the plate | `rest_in_base`, push along `travel_axis` up to `max_travel_m` |
+| `crumble_plate_1` | like `platform_grate_*` (walk surface z = 0, left end, y = 0) | falls in code |
+| `socket_lamp` | lens center, lens faces +Y | lens is the only `Emissive_Lamp` face set; `attach.light` |
+| `door_segment_1` | bottom center; tiles in Z | stack to height, slide up into `door_frame_cap` |
+| `door_frame_cap` | bottom center | `attach.status_lamp`, `slot_width_m` |
+| `lift_platform_3` | like `platform_grate_*` | `attach.lift_pads` |
+| `power_cell` | center | bob and spin about Z; `attach.light` |
+
+Notes for the engine side:
+
+- Seen side-on an enemy's eye is only a sliver. Yaw the enemies 20-30 degrees toward the camera,
+  as with the hero, and the eye dominates. Each eye also has a red band around its barrel that
+  shows from the side.
+- `saw_track_1` is two bars with the blade's slot between them (y -0.036..+0.036). The saw's hub
+  is thicker than the slot and disappears inside the bars; that is intended.
+- `spring_top` carries its own piston rod and coil below the origin; they hide in the collar of
+  `spring_base` at rest and show when the plate fires.
+- The turret head clears its base for pitch -15..195 degrees (0 = +X, 90 = up), so one head
+  covers both facings without mirroring.

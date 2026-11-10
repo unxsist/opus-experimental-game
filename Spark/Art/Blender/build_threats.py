@@ -275,7 +275,7 @@ def build_mite_wheel():
     b = core.Builder("mite_wheel")
     R, RT, hw = 0.235, MITE_R, 0.15
     # drum: brass hub caps, dished webs with a hazard ring, a ribbed tread
-    side = [(0.0, -0.165), (0.045, -0.165), (0.055, -0.155), (0.055, -0.128)]
+    side = [(0.0, -0.154), (0.045, -0.154), (0.055, -0.146), (0.055, -0.128)]
     web = [(0.055, -0.128), (0.075, -0.128), (0.085, -0.112), (0.15, -0.112)]
     haz = [(0.15, -0.112), (0.158, -0.122), (0.205, -0.135), (0.212, -0.15)]
     rim = [(0.212, -0.15), (R - 0.008, -0.15), (R, -0.142)]
@@ -291,7 +291,7 @@ def build_mite_wheel():
     hard.lathe_mats(b, [(BRASS, side), (SHELL, web), (HAZ, haz), (SHELL, rim), (RUBBER, tread), (SHELL, mirror(rim)),
                         (HAZ, mirror(haz)), (SHELL, mirror(web)), (BRASS, mirror(side))], O, Y, 36, X)
     for s in (-1, 1):
-        hard.bolt(b, (0, s * 0.165, 0), (0, s, 0), 0.026, BARE, ref=X)
+        hard.bolt(b, (0, s * 0.154, 0), (0, s, 0), 0.014, BARE, ref=X)
         for k in range(5):
             m = Matrix.Rotation(2 * math.pi * k / 5 + 0.3, 4, "Y")
             hard.cbox(b, (0.06, s * 0.125 - 0.016, -0.014), (0.152, s * 0.125 + 0.016, 0.014), BARE, 0.005, m=m)
@@ -341,10 +341,13 @@ def build_drone_body():
     hard.ring(b, (-0.165, 0, 0), -X, 0.06, 0.092, 0.06, BARE, seg=20, ch=0.007, ref=Y)
     fin = rpoly([(-0.14, 0.085), (-0.29, 0.185), (-0.375, 0.185), (-0.335, 0.03), (-0.375, -0.115), (-0.30, -0.125),
                  (-0.15, -0.06)], [0.02, 0.02, 0.012, 0.04, 0.012, 0.02, 0.02])
-    hard.plate(b, fin, 0.032, HAZ, m=ypl(0, 0.032), ch=0.006)
-    for (x, z) in ((-0.30, 0.15), (-0.31, -0.09), (-0.24, 0.03)):
+    hard.plate(b, fin, 0.032, HAZ, m=ypl(0, 0.032), ch=0.006, holes=[hard.circle(0.026, 12, -0.30, 0.125),
+                                                                   hard.circle(0.022, 12, -0.305, -0.075)])
+    boom = rpoly([(-0.14, -0.03), (-0.35, 0.008), (-0.365, 0.03), (-0.35, 0.052), (-0.14, 0.06)], [0.0, 0.01, 0.008, 0.01, 0.0])
+    hard.plate(b, boom, 0.05, SHELL, m=ypl(0, 0.05), ch=0.008)
+    for (x, z, y) in ((-0.245, 0.125, 0.016), (-0.25, -0.075, 0.016), (-0.22, 0.02, 0.025), (-0.31, 0.027, 0.025)):
         for s in (-1, 1):
-            hard.rivet(b, (x, s * 0.016, z), (0, s, 0), 0.009, BARE, seg=6)
+            hard.rivet(b, (x, s * y, z), (0, s, 0), 0.009, BARE, seg=6)
     # belly mount and three hooked claws: two in front, one behind, closing like a grab
     hard.cbox(b, (-0.125, -0.115, -0.205), (0.135, 0.115, -0.125), DARK, 0.018)
     hard.cyl(b, (0.07, -0.135, -0.165), (0.07, 0.135, -0.165), 0.036, BRASS, 14, ch=0.005)
@@ -399,17 +402,14 @@ def build_turret_base():
     blk.build()
     hazard(b, f.m, -0.445, 0.445, 0.027, 0.093, pitch=0.105, d=-0.012)
     # pedestal
-    hard.plate(b, [(-0.41, 0.105), (0.41, 0.105), (0.30, 0.25), (-0.30, 0.25)], 0.62, SHELL, m=ypl(0, 0.62), ch=0.014)
+    hard.plate(b, [(-0.40, 0.105), (0.40, 0.105), (0.24, 0.16), (-0.24, 0.16)], 0.62, SHELL, m=ypl(0, 0.62), ch=0.012)
     for s in (-1, 1):       # cooling ribs down both slopes
         for k in range(5):
             y = (k - 2) * 0.105
-            hard.plate(b, [(s * 0.425, 0.115), (s * 0.31, 0.262), (s * 0.275, 0.262), (s * 0.39, 0.115)], 0.03, DARK,
+            hard.plate(b, [(s * 0.418, 0.113), (s * 0.262, 0.17), (s * 0.222, 0.17), (s * 0.372, 0.113)], 0.03, DARK,
                        m=ypl(y, 0.03), ch=0.005)
-    for (cz, wd) in ((0.155, 0.26), (0.205, 0.26)):
-        hard.plate(b, chevron(0, cz, wd, 0.075, 0.032), 0.007, HAZ, m=Matrix.Translation((0, 0.31 - 0.003, 0)) @ ypl(0, 0.0) @
-                   Matrix.Scale(-1, 4, (0, 0, 1)), ch=0.0015)
     # yoke cheeks with brass trunnion caps
-    cheek = [(-0.215, 0.235), (0.215, 0.235)] + [(0.10 * math.cos(a), 0.40 + 0.10 * math.sin(a))
+    cheek = [(-0.225, 0.145), (0.225, 0.145)] + [(0.10 * math.cos(a), 0.40 + 0.10 * math.sin(a))
                                                  for a in [rad(lerp(-18, 198, k / 14)) for k in range(15)]]
     for s in (-1, 1):
         ax = V((0, s, 0))
@@ -420,13 +420,15 @@ def build_turret_base():
                    pc, ax, BRASS, 20, X)
         hard.bolt_circle(b, pc + ax * 0.272, ax, 0.081, 6, 0.007, BARE, ref=X)
         for xg in (-0.15, 0.15):
-            hard.plate(b, [(s * 0.262, 0.243), (s * 0.31, 0.243), (s * 0.262, 0.345)], 0.028, SHELL, m=xpl(xg, 0.028), ch=0.004)
-        for xr in (-0.17, 0.17):
-            hard.rivet(b, (xr, s * 0.265, 0.262), ax, 0.011, BARE, seg=6)
+            hard.plate(b, [(s * 0.262, 0.153), (s * 0.31, 0.153), (s * 0.262, 0.27)], 0.028, SHELL, m=xpl(xg, 0.028), ch=0.004)
+        for xr in (-0.195, 0.195):
+            hard.rivet(b, (xr, s * 0.265, 0.178), ax, 0.011, BARE, seg=6)
+        # chevron under the trunnion, on the cheek's outer face
+        hard.plate(b, chevron(0, 0.228, 0.22, 0.085, 0.036), 0.007, HAZ, m=ypl(s * 0.2655, 0.007), ch=0.0015)
     # junction box and feed cable on the camera side
     hard.cbox(b, (-0.475, 0.315, 0.112), (-0.335, 0.405, 0.175), DARK, 0.01)
     hard.bolt(b, (-0.405, 0.405, 0.145), (0, 1, 0), 0.014, BRASS)
-    b.tube([(-0.345, 0.36, 0.15), (-0.30, 0.36, 0.16), (-0.27, 0.345, 0.19), (-0.25, 0.30, 0.21)], 0.015, RUBBER, sides=8)
+    b.tube([(-0.345, 0.36, 0.15), (-0.30, 0.36, 0.155), (-0.27, 0.345, 0.15), (-0.25, 0.30, 0.135)], 0.015, RUBBER, sides=8)
     return core.finalize(b, sharp_angle=44.0)
 
 
@@ -441,29 +443,39 @@ def build_turret_head():
     hard.lathe(b, prof, O, X, SHELL, 32, Y)
     eye(b, (0.125, 0, 0), X, 0.112, back=0.012)
     hard.ring(b, (-0.095, 0, 0), X, 0.15, 0.172, 0.022, BARE, seg=32, ch=0.004, ref=Y)
+    hard.ring(b, (0.094, 0, 0), X, 0.13, 0.168, 0.016, BARE, seg=32, ch=0.004, ref=Y)
+    mh = hard.axis_matrix(O, X, Y)
+    for k in range(10):
+        a = 2 * math.pi * (k + 0.5) / 10
+        if abs(math.sin(a)) > 0.80:
+            continue          # under the jaws
+        h = 0.05
+        r = math.sqrt(RS * RS - h * h)
+        n = mh.to_3x3() @ V((r * math.cos(a), r * math.sin(a), h)).normalized()
+        hard.rivet(b, mh @ V((r * math.cos(a), r * math.sin(a), h)), n, 0.009, BARE, seg=6)
     for s in (-1, 1):
         hard.cyl(b, (0, s * 0.15, 0), (0, s * 0.203, 0), 0.075, BARE, 20, ch=0.006)
     # hazard crest over the crown
-    hard.arc_solid(b, [(0.18, -0.062), (0.203, -0.062), (0.208, -0.054), (0.208, 0.054), (0.203, 0.062), (0.18, 0.062)],
+    hard.arc_solid(b, [(0.18, -0.062), (0.199, -0.062), (0.204, -0.054), (0.204, 0.054), (0.199, 0.062), (0.18, 0.062)],
                    O, (0, -1, 0), rad(38), rad(142), HAZ, seg=12, ref=(1, 0, 0))
     for a in (48, 132):
         for s in (-1, 1):
             d = V((math.cos(rad(a)), 0, math.sin(rad(a))))
-            hard.rivet(b, d * 0.208 + V((0, s * 0.036, 0)), d, 0.009, BARE, seg=6)
+            hard.rivet(b, d * 0.204 + V((0, s * 0.036, 0)), d, 0.007, BARE, seg=6)
     # emitter jaws: two rails that clamp the eye and converge on the muzzle
-    jaw = rpoly([(0.03, 0.165), (0.20, 0.178), (0.34, 0.136), (0.43, 0.096), (0.43, 0.062), (0.26, 0.086), (0.20, 0.126),
+    jaw = rpoly([(0.03, 0.155), (0.20, 0.166), (0.34, 0.131), (0.43, 0.094), (0.43, 0.062), (0.26, 0.086), (0.20, 0.126),
                  (0.10, 0.132)], [0.01, 0.03, 0.02, 0.008, 0.008, 0.02, 0.01, 0.01])
     for s in (-1, 1):
         hard.plate(b, [(x, s * z) for x, z in jaw], 0.07, SHELL, m=ypl(0, 0.07), ch=0.008)
-        hard.cbox_c(b, (0.422, 0, s * 0.079), (0.046, 0.088, 0.05), BRASS, 0.007)
+        hard.cbox_c(b, (0.422, 0, s * 0.078), (0.046, 0.088, 0.046), BRASS, 0.007)
         for xc in (0.30, 0.355):
-            zc = lerp(0.115, 0.098, (xc - 0.30) / 0.055)
-            hard.cbox_c(b, (xc, 0, s * zc), (0.026, 0.09, 0.078), BRASS, 0.006)
+            zc = lerp(0.112, 0.096, (xc - 0.30) / 0.055)
+            hard.cbox_c(b, (xc, 0, s * zc), (0.026, 0.09, 0.072), BRASS, 0.006)
     # heat sink
     for k in range(5):
-        z = (k - 2) * 0.046
-        hard.cbox(b, (-0.225, -0.085, z - 0.009), (-0.15, 0.085, z + 0.009), BARE, 0.004)
-    hard.cbox(b, (-0.205, -0.03, -0.11), (-0.15, 0.03, 0.11), DARK, 0.006)
+        z = (k - 2) * 0.03
+        hard.cbox(b, (-0.191, -0.075, z - 0.0065), (-0.15, 0.075, z + 0.0065), BARE, 0.003)
+    hard.cbox(b, (-0.183, -0.03, -0.078), (-0.144, 0.03, 0.078), DARK, 0.005)
     return core.finalize(b, sharp_angle=44.0)
 
 
@@ -490,7 +502,7 @@ def build_saw_blade():
         ca, sa = math.cos(a2 + rad(55)), math.sin(a2 + rad(55))
         slot = hard.rrect(-0.075, -0.012, 0.075, 0.012, 0.0115, seg=3)
         holes.append([(0.585 * math.cos(a2) + x * ca - y * sa, 0.585 * math.sin(a2) + x * sa + y * ca) for x, y in slot])
-    hard.plate(b, out, 0.028, BARE, m=ypl(0, 0.028), holes=holes, ch=0.007)
+    hard.plate(b, out, 0.028, BARE, m=ypl(0, 0.028), holes=holes, ch=0.0125)
     side = [(0, -0.05), (0.06, -0.05), (0.072, -0.044), (0.072, -0.038)]
     hub = [(0.072, -0.038), (0.20, -0.038), (0.212, -0.028), (0.212, 0.028), (0.20, 0.038), (0.072, 0.038)]
     hard.lathe_mats(b, [(BRASS, side), (SHELL, hub), (BRASS, [(r, -h) for r, h in reversed(side)])], O, Y, 36, X)
@@ -500,9 +512,10 @@ def build_saw_blade():
         hard.bolt(b, ax * 0.05, ax, 0.011, BARE, washer=True, ref=X)
         for k in range(8):        # dashed hazard ring, so the spin reads
             a0 = rad(k * 45 + 4)
-            hard.arc_solid(b, [(0.255, 0.009), (0.385, 0.009), (0.385, 0.018), (0.255, 0.018)], O, ax, a0, a0 + rad(27),
+            hard.arc_solid(b, [(0.25, 0.018), (0.375, 0.018), (0.375, 0.0265), (0.25, 0.0265)], O, ax, a0, a0 + rad(27),
                            HAZ, seg=5, ref=X)
-        hard.ring(b, ax * 0.009, ax, 0.40, 0.418, 0.008, SHELL, seg=48, ch=0.002, ref=X)
+        hard.ring(b, ax * 0.008, ax, 0.20, 0.405, 0.0155, DARK, seg=48, ch=0.005, ref=X)      # stiffener disc
+        hard.bolt_circle(b, ax * 0.0235, ax, 0.39, 10, 0.009, BARE, phase=0.3, kind="rivet", ref=X)
     return core.finalize(b, sharp_angle=44.0)
 
 
@@ -594,34 +607,42 @@ def build_spring_top():
 
 
 def build_crumble():
+    """The catwalk of build_platforms.py, rotten: same stringer anatomy (web with lightening holes,
+    riveted flanges), but cracked through, bitten, with flanges and grating bars snapped."""
     b = core.Builder("crumble_plate_1")
-    left = [(0.0, -0.036), (0.0, -0.25), (0.11, -0.275), (0.20, -0.225), (0.29, -0.265), (0.40, -0.205), (0.445, -0.215),
-            (0.47, -0.15), (0.435, -0.10), (0.475, -0.06), (0.455, -0.036)]
-    right = [(0.482, -0.036), (0.502, -0.06), (0.462, -0.10), (0.497, -0.15), (0.472, -0.225), (0.56, -0.25),
-             (0.64, -0.185), (0.73, -0.24), (0.86, -0.275), (1.0, -0.235), (1.0, -0.036)]
+    zt, zb, g = -0.03, -0.27, 0.017
+    crack = [(0.497, zt), (0.513, -0.064), (0.478, -0.10), (0.508, -0.136), (0.47, -0.172), (0.501, -0.206),
+             (0.479, -0.24), (0.497, zb)]
+    left = [(0.0, zt), (0.0, zb)] + list(reversed(crack))
+    right = [(x + g + 0.004 * math.sin(k * 2.3), z) for k, (x, z) in enumerate(crack)] + \
+        [(0.698, zb), (0.716, -0.222), (0.74, -0.176), (0.766, -0.196), (0.79, -0.238), (0.806, zb), (1.0, zb), (1.0, zt)]
     for (yf, s) in ((1.0, 1), (-1.0, -1)):
-        yc = yf - s * 0.035
-        hard.plate(b, left, 0.024, RUST, m=ypl(yc, 0.024), ch=0.004, holes=[hard.circle(0.055, 14, 0.21, -0.135)])
-        hard.plate(b, right, 0.024, RUST, m=ypl(yc, 0.024), ch=0.004, holes=[hard.circle(0.055, 14, 0.80, -0.14)])
-        y0, y1 = sorted((yf, yf - s * 0.09))
-        hard.cbox(b, (0.0, y0, -0.034), (0.452, y1, 0.0), RUST, 0.006)          # top flange, snapped at the crack
-        hard.cbox(b, (0.486, y0, -0.034), (1.0, y1, 0.0), RUST, 0.006)
-        hard.cbox(b, (0.0, y0 + 0.012, -0.284), (0.115, y1 - 0.012, -0.256), RUST, 0.006)     # what is left of the lower flange
-        hard.cbox(b, (0.845, y0 + 0.012, -0.286), (1.0, y1 - 0.012, -0.258), RUST, 0.006)
-        for x in (0.06, 0.19, 0.31, 0.56, 0.81, 0.94):
-            hard.rivet(b, (x, yf, -0.017), (0, s, 0), 0.011, BARE)
-        # a welded patch strap bridging nothing any more
-        m = Matrix.Translation((0.40, yf + s * 0.002, -0.12)) @ Matrix.Rotation(rad(-24 * s), 4, "Y")
-        hard.cbox(b, (-0.075, -0.012 if s > 0 else -0.004, -0.022), (0.04, 0.004 if s > 0 else 0.012, 0.022), BARE, 0.004, m=m)
-        hard.bolt(b, m @ V((-0.05, 0.004 * s, 0)), (0, s, 0), 0.011, BRASS)
-    for x in (0.07, 0.93):
-        hard.cbox(b, (x - 0.022, -0.93, -0.19), (x + 0.022, 0.93, -0.036), RUST, 0.006)
-    # a snapped brace hangs under the front edge
-    m = Matrix.Translation((0.61, 0.925, -0.05)) @ Matrix.Rotation(rad(13), 4, "Y") @ Matrix.Rotation(rad(-5), 4, "X")
-    hard.cbox(b, (-0.02, -0.02, -0.37), (0.02, 0.02, 0.0), RUST, 0.006, m=m)
-    m = Matrix.Translation((0.30, -0.5, -0.05)) @ Matrix.Rotation(rad(-9), 4, "Y")
-    hard.cbox(b, (-0.018, -0.3, -0.31), (0.018, -0.26, 0.0), RUST, 0.006, m=m)
-    # grating with missing and snapped bars
+        yc = yf - s * 0.057
+        hard.plate(b, left, 0.026, RUST, m=ypl(yc, 0.026), ch=0.005,
+                   holes=[hard.circle(0.068, 18, 0.125, -0.15), hard.circle(0.068, 18, 0.375, -0.15)])
+        hard.plate(b, right, 0.026, RUST, m=ypl(yc, 0.026), ch=0.005,
+                   holes=[hard.circle(0.068, 18, 0.625, -0.15), hard.circle(0.068, 18, 0.875, -0.15)])
+        y0, y1 = sorted((yf, yf - s * 0.10))
+        hard.cbox(b, (0.0, y0, -0.040), (0.492, y1, 0.0), RUST, 0.008)          # top flange, snapped at the crack
+        hard.cbox(b, (0.522, y0, -0.040), (1.0, y1, 0.0), RUST, 0.008)
+        m = Matrix.Translation((0.0, 0.0, -0.264)) @ Matrix.Rotation(rad(5.5), 4, "Y")
+        hard.cbox(b, (0.006, y0 + 0.004, -0.036), (0.41, y1 - 0.004, 0.0), RUST, 0.008, m=m)      # lower flange, sagging
+        hard.cbox(b, (0.835, y0 + 0.004, -0.30), (1.0, y1 - 0.004, -0.262), RUST, 0.008)
+        for x0 in (0.005, 0.959):
+            hard.cbox(b, (x0, y0 + 0.008, -0.262), (x0 + 0.036, y1 - 0.008, -0.036), RUST, 0.006)
+        for i in range(8):
+            if i not in (2, 5):
+                hard.rivet(b, ((i + 0.5) / 8, yf, -0.020), (0, s, 0), 0.011, BARE)
+        for x in (0.875, 0.9375):
+            hard.rivet(b, (x, yf - s * 0.004, -0.281), (0, s, 0), 0.011, BARE)
+    for x in (0.08, 0.92):
+        hard.cbox(b, (x - 0.025, -0.91, -0.20), (x + 0.025, 0.91, -0.036), RUST, 0.006)
+    # a snapped cross bearer hangs under the front edge, another lies askew further back
+    m = Matrix.Translation((0.60, 0.93, -0.05)) @ Matrix.Rotation(rad(13), 4, "Y") @ Matrix.Rotation(rad(-5), 4, "X")
+    hard.cbox(b, (-0.022, -0.022, -0.37), (0.022, 0.022, 0.0), RUST, 0.006, m=m)
+    m = Matrix.Translation((0.52, -0.91, -0.12)) @ Matrix.Rotation(rad(-8), 4, "X") @ Matrix.Rotation(rad(-4), 4, "Z")
+    hard.cbox(b, (-0.025, 0.0, -0.08), (0.025, 1.05, 0.08), RUST, 0.006, m=m)
+    # grating with missing bars; three snapped ones droop from the front edge
     n, bar = 23, 0.008
     for i in range(n + 1):
         x = lerp(0.03, 0.97, i / n)
@@ -630,11 +651,14 @@ def build_crumble():
         y0, y1 = -0.905, 0.905
         if i in (9, 10, 11):
             y1 = 0.08 + 0.13 * (i - 9)
+            L = 0.905 - (y1 + 0.06)
+            m = Matrix.Translation((x, 0.905, -0.017)) @ Matrix.Rotation(rad((11, 15, 8)[i - 9]), 4, "X")
+            b.box((-bar / 2, -L, -0.017), (bar / 2, 0.0, 0.017), BARE, m=m, uv="box")
         if i in (15, 16):
             y0 = -0.22 - 0.1 * (i - 15)
         b.box((x - bar / 2, y0, -0.034), (x + bar / 2, y1, 0.0), BARE, uv="box")
-    for (y, x0, x1) in ((-0.75, 0.025, 0.975), (-0.45, 0.50, 0.975), (-0.15, 0.025, 0.975), (0.15, 0.025, 0.40),
-                        (0.45, 0.025, 0.975), (0.75, 0.025, 0.975)):
+    for (y, x0, x1) in ((-0.75, 0.025, 0.975), (-0.45, 0.50, 0.975), (-0.15, 0.025, 0.975), (0.15, 0.025, 0.36),
+                        (0.45, 0.60, 0.975), (0.75, 0.025, 0.975)):
         b.box((x0, y - 0.007, -0.022), (x1, y + 0.007, -0.004), BARE, uv="box")
     return core.finalize(b, sharp_angle=50.0)
 
@@ -805,9 +829,26 @@ def build_lift():
 
 def build_power_cell():
     b = core.Builder("power_cell")
-    # the cell itself: a ten-sided crystal column with bevelled shoulders, flat facets
-    faces = hard.lathe(b, [(0, -0.168), (0.066, -0.168), (0.09, -0.145), (0.09, 0.145), (0.066, 0.168), (0, 0.168)], O, Z, CRYSTAL, 10)
+    # the cell itself: an eight-sided cut-crystal column, every facet flat. The waist ring is
+    # turned half a step so the flanks break into triangles that catch the light.
+    n = 8
+    rings = []
+    for (z, r, turn) in ((-0.168, 0.062, 0.0), (-0.142, 0.09, 0.0), (0.0, 0.083, 0.5), (0.142, 0.09, 0.0), (0.168, 0.062, 0.0)):
+        rings.append(b.verts([(r * math.cos(2 * math.pi * (k + turn) / n), r * math.sin(2 * math.pi * (k + turn) / n), z)
+                              for k in range(n)]))
+    A, B, C, D, E = rings
+    faces = [b.face(list(reversed(A)), CRYSTAL), b.face(list(E), CRYSTAL)]
+    for k in range(n):
+        k2 = (k + 1) % n
+        faces.append(b.face([A[k], A[k2], B[k2], B[k]], CRYSTAL))
+        faces.append(b.face([B[k], B[k2], C[k]], CRYSTAL))
+        faces.append(b.face([B[k2], C[k2], C[k]], CRYSTAL))
+        faces.append(b.face([C[k], C[k2], D[k2]], CRYSTAL))
+        faces.append(b.face([C[k], D[k2], D[k]], CRYSTAL))
+        faces.append(b.face([D[k], D[k2], E[k2], E[k]], CRYSTAL))
+    hard.orient(b, faces)
     flat(faces)
+    b.uv_box(faces)
     for s in (-1, 1):
         ax = Z * s
         hard.lathe(b, [(0.07, 0.146), (0.097, 0.146), (0.097, 0.158), (0.07, 0.158)], O, ax, GLASS, 20)
@@ -882,12 +923,16 @@ def main():
         objs["turret_base"], objs["turret_head"] = base, head
         core.ship(base, args, "enemy", "floor center",
                   "Turret base, 1 m wide, 0.84 m deep, 0.5 m tall: hazard-striped plinth, ribbed pedestal, a yoke "
-                  "with brass trunnion caps. The head pivots between the cheeks at attach.head.",
+                  "with brass trunnion caps and a chevron on each cheek. The head pivots between the cheeks "
+                  "(0.41 m apart) at attach.head.",
                   attach={"head": r3(TURRET_PIVOT)})
         core.ship(head, args, "enemy", "the aim pivot (trunnion axis); the barrel points +X",
                   "Turret head: an armored ball with one red eye clamped between two emitter jaws that converge on "
-                  "the muzzle, hazard crest, heat sink at the back. Rotate about aim_axis to aim. Total turret "
-                  "height with the head level: 0.61 m.",
+                  "the muzzle, hazard crest, heat sink at the back. Rotate about aim_axis to aim (positive pitch = "
+                  "muzzle up = negative rotation about +Y, right-handed). Everything behind the jaws stays inside "
+                  "0.205 m of the pivot, so the head clears the base anywhere in aim_range_deg (pitch, 0 = +X, "
+                  "90 = straight up, 180 = facing -X). Total turret height with the head level: 0.61 m.",
+                  aim_range_deg=[-15, 195],
                   attach_to="turret_base", pivot_in_base=r3(TURRET_PIVOT), aim_axis=[0, 1, 0], muzzle=r3(TURRET_MUZZLE),
                   forward=[1, 0, 0], attach={"eye": [0.23, 0, 0], "light": [0.23, 0, 0]})
         place(head, TURRET_PIVOT)
@@ -898,7 +943,7 @@ def main():
     extra_assets(args, objs, want)
 
     # ---------------- the enemies next to the hero, for scale ----------------
-    if not args.no_preview and not args.only and all(k in objs for k in ("mite_body", "drone_body", "turret_base")):
+    if not args.no_preview and all(k in objs for k in ("mite_body", "drone_body", "turret_base")):
         group = []
         place(objs["mite_body"], (-1.45, 0, MITE_R))
         place(objs["mite_wheel"], (-1.45, 0, MITE_R))
@@ -963,7 +1008,7 @@ def extra_assets(args, objs, want):
     one("crumble_plate_1", build_crumble, "trap", "left end of the walk surface on the gameplay plane (top is z = 0)",
         "Brittle catwalk tile, 1 m wide, 2 m deep (y -1..+1), same placement as platform_grate_*. Rusted fascias "
         "split by a jagged crack with bites out of the lower edge, snapped flanges, missing and broken grating "
-        "bars, a snapped brace hanging to z = -0.42.",
+        "bars (three droop from the front edge), a snapped brace hanging to z = -0.42.",
         dict(color="amber", lit_az=72, lit_el=10, day_az=58, day_el=22, lens=60, light_pos=(0.3, 0.25, 2.4), light_power=0.5),
         tile_size_m=[1, 2, 0.3])
     one("socket_lamp", build_socket, "puzzle", "lens center on the gameplay plane (y = 0); the lens faces +Y",
@@ -991,7 +1036,7 @@ def extra_assets(args, objs, want):
         dict(color="cyan", lit_az=72, lit_el=10, day_az=58, day_el=22, lens=60, light_pos=(0.3, 0.25, 2.4), light_power=0.4),
         tile_size_m=[3, 2, 0.3], attach={"lift_pads": [[0.75, 0, -0.3], [2.25, 0, -0.3]]})
     one("power_cell", build_power_cell, "puzzle", "center",
-        "Collectible energy cell, 0.5 m tall: a ten-sided glowing column (Crystal slot; it is the glass and the "
+        "Collectible energy cell, 0.5 m tall: an eight-sided cut-crystal column (Crystal slot; it is the glass and the "
         "glow in one, so the engine material decides how much it shines) between dark seals and brass end caps, "
         "four cage bars, a contact stud on top. Bob it and spin about Z.",
         dict(color="cyan", lit_az=65, lit_el=8, day_az=50, day_el=12, lens=70, light_pos=(-0.6, 0.7, 0.9), light_power=0.3,
