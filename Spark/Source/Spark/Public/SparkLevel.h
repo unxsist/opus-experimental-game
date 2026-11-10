@@ -363,6 +363,7 @@ private:
 	void FlashLight(const FVector& At, const FLinearColor& Color, float Candelas, float Radius, float Length);
 	void DropPickup(int32 Type, const FVector& At);
 	bool ClearLine(const FVector& From, const FVector& To) const;
+	bool IsFightColumn(float X) const;
 	float FloorBelow(float X, float Z) const;
 	void ResetPlay();
 	FVector SawAt(const FSaw& S, float AtTime) const;

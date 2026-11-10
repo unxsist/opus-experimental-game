@@ -561,6 +561,12 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 				E.Vel *= -0.6f;
 			}
 			Center = E.Pos;
+			Pulse = 2.4f;
+			if (Fx && FMath::FRand() < 0.5f)
+			{
+				// A red thread behind each one: a pack reads as a pack.
+				Fx->Emit(E.Pos - E.Vel * 0.03f, -E.Vel * 0.1f, 0.22f, 5.0f, Fight::Red * 26.0f, 0.0f, 1.0f);
+			}
 			if (E.Body)
 			{
 				E.Body->SetWorldLocationAndRotation(Center, FRotator(FMath::RadiansToDegrees(FMath::Atan2(E.Vel.Z, FMath::Abs(E.Vel.X) + 1.0f)) * 0.6f, E.Vel.X >= 0.0f ? 15.0f : 165.0f, FMath::Sin(Time * 30.0f + E.Phase) * 12.0f));
@@ -1146,7 +1152,7 @@ void ASparkLevel::Explode(const FVector& Center, float Size, ASparkCharacter* Pl
 		Fx->Burst(Center, int32(40 * Size), 80.0f, 520.0f, 1.6f, 16.0f, Fight::Smoke, 120.0f);
 	}
 	SpawnDebris(Center, int32(14 * Size), 1500.0f * Size + 400.0f, FVector(0, 0, 500.0f));
-	FlashLight(Center, FLinearColor(1.0f, 0.6f, 0.25f), 9000.0f * Size, 3200.0f, 0.45f);
+	FlashLight(Center, FLinearColor(1.0f, 0.6f, 0.25f), 5000.0f * Size, 3000.0f, 0.4f);
 	if (Player)
 	{
 		Player->Shake(FMath::Clamp(1.2f - Fight::Dist2(Player->GetActorLocation(), Center) / 2600.0f, 0.0f, 1.0f) * (0.4f + 0.6f * Size));
@@ -1517,7 +1523,7 @@ void ASparkLevel::UpdateBoss(ASparkCharacter* Player, const FBox& PlayerBox, flo
 				Explode(Boss.Pos + FVector(Off, 0, FMath::FRandRange(-80.0f, 80.0f)), 1.0f, nullptr);
 			}
 			SpawnDebris(Boss.Pos, 60, 2200.0f, FVector(0, 0, 600.0f));
-			FlashLight(Boss.Pos, FLinearColor::White, 40000.0f, 6000.0f, 1.4f);
+			FlashLight(Boss.Pos, FLinearColor(1.0f, 0.8f, 0.6f), 14000.0f, 6000.0f, 1.2f);
 			if (Boss.Core) { Boss.Core->SetVisibility(false, true); }
 			if (Boss.RingMesh) { Boss.RingMesh->SetVisibility(false, true); }
 			for (USceneComponent* Shield : Boss.Shields)

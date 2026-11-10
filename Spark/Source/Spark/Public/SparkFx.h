@@ -51,5 +51,5 @@ private:
 	float AmbientTimer = 0.0f;
 	FRandomStream Random;
 
-	static constexpr int32 PoolSize = 3500;
+	static constexpr int32 PoolSize = 6000;
 };

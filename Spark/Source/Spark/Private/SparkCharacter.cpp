@@ -47,7 +47,7 @@ namespace Tune
 	constexpr float DashCooldown = 0.12f;
 	constexpr float GlideFall = 170.0f;     // sink rate while holding jump in the air
 	constexpr float StompBounce = 1280.0f;
-	constexpr float CameraDistance = 2300.0f;
+	constexpr float CameraDistance = 2150.0f;
 	constexpr float CameraFov = 42.0f;
 	constexpr float CoreCandelas = 700.0f;
 	constexpr float FillCandelas = 260.0f;
@@ -816,7 +816,7 @@ void ASparkCharacter::UpdateCamera(float DeltaTime)
 	IntroTime += DeltaTime;
 	const float Close = bIntro ? 1.0f - FMath::SmoothStep(0.8f, 4.5f, IntroTime) : 0.0f;
 	Punch = FMath::Max(0.0f, Punch - DeltaTime * 5.0f);
-	const float Distance = FMath::Lerp(CameraDistance, 760.0f, Close) * (1.0f + 0.28f * ChaseView) * (1.0f - 0.035f * Punch * Punch);
+	const float Distance = FMath::Lerp(CameraDistance, 760.0f, Close) * (1.0f + 0.24f * ChaseView) * (1.0f - 0.035f * Punch * Punch);
 	const float Zoom = Distance / Tune::CameraDistance;
 	// Lead the view up or down when the robot travels that way for a while.
 	const float VelZ = bDead ? 0.0f : static_cast<float>(GetCharacterMovement()->Velocity.Z);

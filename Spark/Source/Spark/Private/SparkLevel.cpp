@@ -874,9 +874,10 @@ void ASparkLevel::BuildBackdrop()
 				AddKit(TEXT("girder_4"), FTransform(FQuat::Identity, FVector(X + i * 400.0f * 2.0f, Y + 60.0f, Z), FVector(2.0f)));
 			}
 		}
-		if (Random.FRand() < 0.4f)
+		// Never behind a fight: the eye needs a calm wall to read bolts against.
+		if (Random.FRand() < 0.3f && !IsFightColumn(X + 700.0f))
 		{
-			AddGearTrain(FVector(X + Random.FRandRange(500.0f, 900.0f), FMath::Min(Y + Random.FRandRange(200.0f, 500.0f), -620.0f), Random.FRandRange(300.0f, LevelH + 200.0f)),
+			AddGearTrain(FVector(X + Random.FRandRange(500.0f, 900.0f), FMath::Min(Y + Random.FRandRange(200.0f, 500.0f), -800.0f), Random.FRandRange(300.0f, LevelH + 200.0f)),
 				Random.FRandRange(1.0f, 2.2f), Random.FRandRange(3.0f, 9.0f) * (Random.FRand() < 0.5f ? -1.0f : 1.0f));
 		}
 		if (Random.FRand() < 0.75f)
@@ -972,6 +973,10 @@ void ASparkLevel::BuildBackdrop()
 	for (float X = 500.0f; X < LevelW; X += Random.FRandRange(900.0f, 2000.0f))
 	{
 		const float Pick = Random.FRand();
+		if (IsFightColumn(X))
+		{
+			continue;   // nothing between the camera and a fight
+		}
 		if (Pick < 0.45f)
 		{
 			const float Top = LevelH + Random.FRandRange(-300.0f, 400.0f);
@@ -992,6 +997,18 @@ void ASparkLevel::BuildBackdrop()
 			}
 		}
 	}
+}
+
+bool ASparkLevel::IsFightColumn(float X) const
+{
+	for (const FArena& A : Arenas)
+	{
+		if (X > A.Bounds.Min.X - 500.0f && X < A.Bounds.Max.X + 500.0f)
+		{
+			return true;
+		}
+	}
+	return Boss.bPresent && FMath::Abs(X - Boss.Home.X) < 3000.0f;
 }
 
 void ASparkLevel::SetPolarity(ESparkPolarity NewPolarity)
