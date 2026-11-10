@@ -229,7 +229,7 @@ void ASparkLevel::BuildPlay()
 						const FVector At = CellCenter(TX, TY);
 						if (HasKit(TEXT("saw_track_1")))
 						{
-							AddKit(TEXT("saw_track_1"), L != R ? FTransform(FVector(At.X - 50.0f, -30.0f, At.Z)) : FTransform(FRotator(90.0f, 0.0f, 0.0f), FVector(At.X, -30.0f, At.Z - 50.0f)), false);
+							AddKit(TEXT("saw_track_1"), L != R ? FTransform(FVector(At.X - 50.0f, 0.0f, At.Z)) : FTransform(FRotator(90.0f, 0.0f, 0.0f), FVector(At.X, 0.0f, At.Z - 50.0f)), false);
 						}
 						else
 						{
@@ -273,8 +273,8 @@ void ASparkLevel::BuildPlay()
 				P.Base = FVector(C.X, 0.0f, Floor);
 				if (HasKit(TEXT("spring_base")))
 				{
-					AddKit(TEXT("spring_base"), FTransform(P.Base + FVector(0, -60.0f, 0)));
-					P.Top = AddKit(TEXT("spring_top"), FTransform(P.Base + FVector(0, -60.0f, 18.0f)));
+					AddKit(TEXT("spring_base"), FTransform(P.Base + FVector(0, -40.0f, 0)));
+					P.Top = AddKit(TEXT("spring_top"), FTransform(P.Base + FVector(0, -40.0f, 18.0f)));
 				}
 				else
 				{
@@ -394,7 +394,7 @@ void ASparkLevel::BuildPlay()
 				FPowerCell K;
 				K.Pos = C;
 				K.Phase = Random.FRandRange(0.0f, 6.28f);
-				K.Mesh = HasKit(TEXT("power_cell")) ? AddKit(TEXT("power_cell"), FTransform(C), false)
+				K.Mesh = HasKit(TEXT("power_cell")) ? AddKit(TEXT("power_cell"), FTransform(FQuat::Identity, C, FVector(2.3f)), false)
 					: AddKit(TEXT("crystal_dash"), FTransform(FQuat::Identity, C, FVector(1.5f)), false);
 				K.Light = AddLight(C + FVector(0, 80.0f, 0), FLinearColor(0.75f, 0.5f, 1.0f), 60.0f, 700.0f);
 				Cells.Add(K);
@@ -674,7 +674,7 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 			const float Rattle = FMath::Sin(Time * 31.0f + E.Phase) * 1.5f;
 			if (E.Body)
 			{
-				E.Body->SetWorldLocationAndRotation(E.Pos + FVector(0, 0, Rattle), FRotator(FMath::Sin(Time * 7.0f + E.Phase) * 4.0f, E.Dir > 0.0f ? 0.0f : 180.0f, 0.0f));
+				E.Body->SetWorldLocationAndRotation(E.Pos + FVector(0, 0, Rattle), FRotator(FMath::Sin(Time * 7.0f + E.Phase) * 4.0f, E.Dir > 0.0f ? 24.0f : 156.0f, 0.0f));
 			}
 			if (E.Part)
 			{
@@ -710,7 +710,7 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 			Center = E.Pos + Hover;
 			if (E.Body)
 			{
-				const float Face = (P.X >= Center.X) ? 0.0f : 180.0f;
+				const float Face = (P.X >= Center.X) ? 22.0f : 158.0f;
 				E.Body->SetWorldLocationAndRotation(Center, FRotator(FMath::Sin(Time * 1.7f + E.Phase) * 7.0f, Face, 0.0f));
 			}
 			if (E.Part)
@@ -971,7 +971,7 @@ void ASparkLevel::UpdatePlay(ASparkCharacter* Player, const FBox& PlayerBox, flo
 		Pad.Kick = FMath::Max(0.0f, Pad.Kick - DeltaTime * 3.5f);
 		if (Pad.Top)
 		{
-			Pad.Top->SetWorldLocation(Pad.Base + FVector(0, -60.0f, 18.0f + 46.0f * FMath::Sin(Pad.Kick * PI)));
+			Pad.Top->SetWorldLocation(Pad.Base + FVector(0, HasKit(TEXT("spring_top")) ? -40.0f : -60.0f, 18.0f + (HasKit(TEXT("spring_top")) ? 15.0f : 46.0f) * FMath::Sin(Pad.Kick * PI)));
 		}
 		Pad.Light->SetIntensity(14.0f + 160.0f * Pad.Kick);
 		const FBox Box = FBox::BuildAABB(Pad.Base + FVector(0, 0, 26.0f), FVector(46.0f, 200.0f, 24.0f));
