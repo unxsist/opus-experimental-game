@@ -40,11 +40,11 @@ g.put(76, F, "C")
 # 5. A saw on a floor track: wait, then go.
 g.put(82, F, "O")
 g.row(83, 88, F, "=")
-g.put(92, F, "C")
+g.put(90, F, "C")
 # 5b. A saw crossing a corridor on a vertical track: wait, then go.
-g.put(93, F, "W")
-g.put(95, F, "O")
-g.col(95, F + 1, F + 4, ":")
+g.put(92, F, "W")
+g.put(94, F, "O")
+g.col(94, F + 1, F + 4, ":")
 
 # 6. A laser: wait, then go.
 g.put(96, F, "W")
@@ -53,7 +53,7 @@ g.fill(98, F + 4, 98, H - 1)
 g.put(102, F, "C")
 
 # 7. A socket opens a door.
-g.put(106, F + 1, "1")
+g.put(106, F, "1")
 g.col(110, F, F + 3, "!")
 g.fill(110, F + 4, 110, H - 1)
 g.put(113, F, "C")

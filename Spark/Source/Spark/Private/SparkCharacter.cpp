@@ -980,9 +980,16 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 			{
 				InCell = Spark::Cell - InCell;
 			}
-			if (bGap && Level->LiftAt(P + FVector(0.0f, 0.0f, -40.0f)))
+			float DeckLeft = 0.0f, DeckRight = 0.0f;
+			if (Level->LiftUnder(P + FVector(0.0f, 0.0f, -40.0f), DeckLeft, DeckRight))
 			{
-				MoveInput = FVector2D::ZeroVector;
+				// Walk to the front of the deck and wait there until it meets the floor beyond.
+				const float Edge = AutoDir > 0.0f ? DeckRight : DeckLeft;
+				const TCHAR Beyond = Level->Cell(FMath::FloorToInt((Edge + AutoDir * 40.0f) / Spark::Cell), CellXY.Y - 1);
+				if (Beyond != '#' && Beyond != '-' && (Edge - P.X) * AutoDir < 62.0f)
+				{
+					MoveInput = FVector2D::ZeroVector;
+				}
 				StuckTime = 0.0f;
 			}
 			else if ((bWall && InCell > 20.0f) || (bGap && InCell > 55.0f))

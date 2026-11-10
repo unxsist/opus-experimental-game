@@ -487,6 +487,20 @@ bool ASparkLevel::LiftAt(const FVector& Spot) const
 	return false;
 }
 
+bool ASparkLevel::LiftUnder(const FVector& Spot, float& OutLeft, float& OutRight) const
+{
+	for (const FLift& L : Lifts)
+	{
+		if (Spot.X > L.Pos.X - 5.0f && Spot.X < L.Pos.X + 305.0f && FMath::Abs(L.Pos.Z - Spot.Z) < 45.0f)
+		{
+			OutLeft = L.Pos.X;
+			OutRight = L.Pos.X + 300.0f;
+			return true;
+		}
+	}
+	return false;
+}
+
 bool ASparkLevel::SawAhead(const FVector& From, float Dir, float Range) const
 {
 	for (const FSaw& S : Saws)

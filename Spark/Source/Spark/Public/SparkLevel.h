@@ -87,6 +87,7 @@ public:
 	bool HazardFree(const FBox& Corridor, float Horizon) const;
 	/** For the autopilot: is a lift deck within reach at this spot (to step on)? */
 	bool LiftAt(const FVector& Spot) const;
+	bool LiftUnder(const FVector& Spot, float& OutLeft, float& OutRight) const;
 	/** For the autopilot: a living enemy to dash at, within Range along Dir. */
 	bool EnemyAhead(const FVector& From, float Dir, float Range, FVector& OutAt) const;
 	/** For the autopilot: a saw on the floor ahead, to jump over. */
