@@ -248,6 +248,8 @@ private:
 	float BotBladeClock = 0.0f;
 	float BotJumpClock = 0.0f;
 	bool bAllWeapons = false;
+	bool bBotFighting = false;
+	float BotSavedDir = 1.0f;     // which way the level was going before the fight
 
 	UPROPERTY(VisibleAnywhere)
 	TObjectPtr<UCameraComponent> Camera;

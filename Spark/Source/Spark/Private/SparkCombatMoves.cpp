@@ -1032,7 +1032,18 @@ bool ASparkCharacter::TickBot(ASparkLevel* Level, float DeltaTime)
 	}
 	if (!bFight)
 	{
+		if (bBotFighting)
+		{
+			// The fight is over: carry on the way the level was going.
+			bBotFighting = false;
+			AutoDir = BotSavedDir;
+		}
 		return false;
+	}
+	if (!bBotFighting)
+	{
+		bBotFighting = true;
+		BotSavedDir = AutoDir;
 	}
 	BotMoveClock -= DeltaTime;
 	if (BotMoveClock <= 0.0f || FMath::Abs(P.X - BotGoalX) < 70.0f)
