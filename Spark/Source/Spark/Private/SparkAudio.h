@@ -44,6 +44,8 @@ private:
 	std::atomic<float> Lamps{ 0.0f };
 	std::atomic<float> Finished{ 0.0f };
 	std::atomic<float> Grinder{ 0.0f };
+	std::atomic<float> Glide{ 0.0f };
+	std::atomic<float> Surge{ 0.0f };
 	std::atomic<float> Volume{ 1.0f };
 
 	SparkDsp::FEventQueue Queue;
@@ -82,6 +84,8 @@ private:
 	float QuietRefill = 0.0f;      // seconds during which a returning dash makes no ping (respawn, crystal)
 	float SlideHold = 0.0f;        // seconds the wall slide stays on after its last event
 	float BarrierHold = 0.0f;
+	float GlideHold = 0.0f;        // seconds the fins keep fluttering after the last glide event
+	bool bSurge = false;           // the chaser is the surge below (SurgeStart), not the grinder behind (ChaseStart)
 	float SinceMote = 100.0f;
 	int32 MoteStreak = 0;
 	int32 LampsWoken = 0;

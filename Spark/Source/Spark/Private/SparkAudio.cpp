@@ -18,6 +18,8 @@ namespace SparkAudio
 	constexpr float LampPanRange = 900.0f;        // cm to the side for a lamp to be fully left or right
 	constexpr float LampHearRange = 1400.0f;      // cm: beyond this a waking lamp is at its quietest
 	constexpr float RichnessFromLamps = 0.55f;    // the rest comes from motes
+	constexpr float WorldPanRange = 1100.0f;      // cm to the side for a turret, door or platform to be fully left or right
+	constexpr float WorldHearRange = 2600.0f;     // cm: beyond this they are at their quietest
 
 	static TAutoConsoleVariable<float> CVarVolume(TEXT("spark.Volume"), 1.0f, TEXT("Overall level of SPARK's synthesized sound, 0..2."));
 }
@@ -43,6 +45,8 @@ void USparkSynth::SetParams(const SparkDsp::FParams& InParams)
 	Lamps.store(InParams.Lamps, std::memory_order_relaxed);
 	Finished.store(InParams.Finished, std::memory_order_relaxed);
 	Grinder.store(InParams.Grinder, std::memory_order_relaxed);
+	Glide.store(InParams.Glide, std::memory_order_relaxed);
+	Surge.store(InParams.Surge, std::memory_order_relaxed);
 	Volume.store(InParams.Volume, std::memory_order_relaxed);
 }
 
@@ -88,6 +92,8 @@ int32 USparkSynth::OnGenerateAudio(float* OutAudio, int32 NumSamples)
 	Params.Lamps = Lamps.load(std::memory_order_relaxed);
 	Params.Finished = Finished.load(std::memory_order_relaxed);
 	Params.Grinder = Grinder.load(std::memory_order_relaxed);
+	Params.Glide = Glide.load(std::memory_order_relaxed);
+	Params.Surge = Surge.load(std::memory_order_relaxed);
 	Params.Volume = Volume.load(std::memory_order_relaxed);
 	Processor->SetParams(Params);
 
@@ -145,6 +151,11 @@ void ASparkAudio::EndPlay(const EEndPlayReason::Type EndPlayReason)
 void ASparkAudio::OnSparkEvent(ESparkEvent Type, float Value, const FVector& Where)
 {
 	using SparkDsp::ECue;
+	// Where something in the world is heard: left or right of the robot, and how near (1) or far (0).
+	const float OffsetX = static_cast<float>(Where.X - ListenerLocation.X);
+	const float OffsetZ = static_cast<float>(Where.Z - ListenerLocation.Z);
+	const float WorldPan = FMath::Clamp(OffsetX / SparkAudio::WorldPanRange, -1.0f, 1.0f);
+	const float WorldNear = 1.0f - FMath::Clamp(FMath::Sqrt(OffsetX * OffsetX + OffsetZ * OffsetZ) / SparkAudio::WorldHearRange, 0.0f, 1.0f);
 	switch (Type)
 	{
 	case ESparkEvent::Jump:
@@ -204,6 +215,45 @@ void ASparkAudio::OnSparkEvent(ESparkEvent Type, float Value, const FVector& Whe
 	case ESparkEvent::ChaseStart:
 		// The wheel drops into gear: one heavy slam.
 		Synth->Cue(ECue::Land, 1.0f);
+		bSurge = false;
+		break;
+	case ESparkEvent::EnemyKilled:
+		Synth->Cue(ECue::EnemyKilled, Value);
+		break;
+	case ESparkEvent::Stomp:
+		Synth->Cue(ECue::Stomp);
+		break;
+	case ESparkEvent::PadBounce:
+		Synth->Cue(ECue::PadBounce);
+		break;
+	case ESparkEvent::Glide:
+		GlideHold = 0.1f;
+		break;
+	case ESparkEvent::TurretShot:
+		Synth->Cue(Value > 0.5f ? ECue::TurretAmber : ECue::TurretCyan, WorldPan, WorldNear);
+		break;
+	case ESparkEvent::BoltAbsorbed:
+		Synth->Cue(ECue::BoltAbsorbed);
+		break;
+	case ESparkEvent::SocketLit:
+		Synth->Cue(ECue::SocketLit, Value);
+		break;
+	case ESparkEvent::SocketLost:
+		Synth->Cue(ECue::SocketLost);
+		break;
+	case ESparkEvent::DoorOpened:
+		Synth->Cue(ECue::DoorOpened, WorldPan, WorldNear);
+		break;
+	case ESparkEvent::Crumble:
+		Synth->Cue(ECue::Crumble, WorldPan, WorldNear);
+		break;
+	case ESparkEvent::CellCollected:
+		Synth->Cue(ECue::Cell, Value);
+		break;
+	case ESparkEvent::SurgeStart:
+		// From here on the chaser's level (FParams::Grinder) is heard as the surge below.
+		Synth->Cue(ECue::SurgeStart);
+		bSurge = true;
 		break;
 	default:
 		break;
@@ -216,6 +266,7 @@ void ASparkAudio::Tick(float DeltaSeconds)
 
 	SlideHold -= DeltaSeconds;
 	BarrierHold -= DeltaSeconds;
+	GlideHold -= DeltaSeconds;
 	QuietRefill -= DeltaSeconds;
 	SinceMote += DeltaSeconds;
 
@@ -223,6 +274,8 @@ void ASparkAudio::Tick(float DeltaSeconds)
 	Params.Volume = FMath::Clamp(SparkAudio::CVarVolume.GetValueOnGameThread(), 0.0f, 2.0f);
 	Params.Slide = SlideHold > 0.0f ? 1.0f : 0.0f;
 	Params.Barrier = BarrierHold > 0.0f ? 1.0f : 0.0f;
+	Params.Glide = GlideHold > 0.0f ? 1.0f : 0.0f;
+	Params.Surge = bSurge ? 1.0f : 0.0f;
 
 	const ASparkLevel* Level = ASparkLevel::Get(this);
 	if (const ASparkCharacter* Robot = Cast<ASparkCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
@@ -260,8 +313,8 @@ void ASparkAudio::Tick(float DeltaSeconds)
 	if (bTrace)
 	{
 		TraceTime += DeltaSeconds;
-		TraceBuffer += FString::Printf(TEXT("%.4f P %.3f %.0f %.0f %.0f %.0f %.4f %.4f %.0f %.3f\n"), TraceTime, Params.Speed, Params.Slide, Params.Barrier, Params.Dead, Params.Amber,
-			Params.Richness, Params.Lamps, Params.Finished, Params.Grinder);
+		TraceBuffer += FString::Printf(TEXT("%.4f P %.3f %.0f %.0f %.0f %.0f %.4f %.4f %.0f %.3f %.0f %.0f\n"), TraceTime, Params.Speed, Params.Slide, Params.Barrier, Params.Dead, Params.Amber,
+			Params.Richness, Params.Lamps, Params.Finished, Params.Grinder, Params.Glide, Params.Surge);
 		if (++TraceLines >= 120)
 		{
 			FlushTrace();

@@ -1,7 +1,8 @@
 // Turns a captured run's sound script into its soundtrack, with the game's own DSP.
 // The game writes Saved/Autopilot/audio.txt when run with -capture (see ASparkAudio):
 //   <time> C <cue> <a> <b>                                                    a one-shot
-//   <time> P <speed> <slide> <barrier> <dead> <amber> <richness> <lamps> <finished> <grinder>
+//   <time> P <speed> <slide> <barrier> <dead> <amber> <richness> <lamps> <finished> <grinder> [<glide> <surge>]
+// (older scripts end at <grinder>; cues are stored by their number in ECue)
 //
 //   replay <audio.txt> <out.wav> [seconds] [seed]
 //
@@ -63,7 +64,8 @@ int main(int Argc, char** Argv)
 		else if (Kind == 'P')
 		{
 			FParams& P = Line.Params;
-			if (std::sscanf(Text + Used, "%f %f %f %f %f %f %f %f %f", &P.Speed, &P.Slide, &P.Barrier, &P.Dead, &P.Amber, &P.Richness, &P.Lamps, &P.Finished, &P.Grinder) == 9)
+			// Scripts from before the enemies end at the grinder: glide and surge then stay 0.
+			if (std::sscanf(Text + Used, "%f %f %f %f %f %f %f %f %f %f %f", &P.Speed, &P.Slide, &P.Barrier, &P.Dead, &P.Amber, &P.Richness, &P.Lamps, &P.Finished, &P.Grinder, &P.Glide, &P.Surge) >= 9)
 			{
 				Lines.push_back(Line);
 			}
