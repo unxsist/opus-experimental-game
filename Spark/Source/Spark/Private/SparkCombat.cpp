@@ -743,10 +743,10 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 			E.Light->SetWorldLocation(Center + FVector(0, 110.0f, 20.0f));
 			E.Light->SetIntensity((E.Kind == EEnemy::Swarmer ? 26.0f : 42.0f) * Pulse + 260.0f * E.Flash);
 		}
-		if (Fx && FMath::Abs(Center.X - P.X) < 2600.0f)
+		if (Fx && K.Half.Z < 60.0f && FMath::Abs(Center.X - P.X) < 2600.0f)
 		{
-			// And a soft red haze around the body, so the silhouette never sinks into the dark.
-			Fx->Emit(Center + FVector(0, -40.0f, 0), FVector::ZeroVector, 0.14f, K.Half.Z * 2.4f, Fight::Red * (0.8f + 5.0f * E.Flash), 0.0f, 0.0f, true);
+			// And a faint red haze behind the small ones, so their silhouette never sinks into the dark.
+			Fx->Emit(Center + FVector(0, -60.0f, 0), FVector::ZeroVector, 0.14f, K.Half.Z * 2.0f, Fight::Red * (0.45f + 4.0f * E.Flash), 0.0f, 0.0f, true);
 		}
 
 		if (!bPlayerLive)
