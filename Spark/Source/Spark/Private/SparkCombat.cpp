@@ -715,7 +715,7 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 			if (E.Band)
 			{
 				E.Band->SetVectorParameterValue(TEXT("Color"), Spark::Color(E.Shield));
-				E.Band->SetScalarParameterValue(TEXT("Intensity"), 10.0f + 5.0f * FMath::Sin(Time * 6.0f));
+				E.Band->SetScalarParameterValue(TEXT("Intensity"), 5.0f + 2.0f * FMath::Sin(Time * 6.0f));
 			}
 			if (E.Body)
 			{
@@ -1726,7 +1726,7 @@ void ASparkLevel::UpdateBoss(ASparkCharacter* Player, const FBox& PlayerBox, flo
 	}
 	if (Boss.Eye)
 	{
-		Boss.Eye->SetScalarParameterValue(TEXT("Intensity"), 12.0f + 4.0f * Ph + 5.0f * FMath::Sin(Time * (3.0f + 2.0f * Ph)) + 80.0f * Boss.Flash);
+		Boss.Eye->SetScalarParameterValue(TEXT("Intensity"), 6.0f + 2.0f * Ph + 3.0f * FMath::Sin(Time * (3.0f + 2.0f * Ph)) + 40.0f * Boss.Flash);
 		Boss.Eye->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(Fight::Red, FLinearColor::White, Boss.Flash));
 	}
 	Boss.Light->SetWorldLocation(Boss.Pos + FVector(0, 320.0f, 0));
@@ -1935,7 +1935,7 @@ void ASparkLevel::BuildCombat()
 				Fight::SetSlot(Boss.RingMesh, TEXT("Emissive_Enemy"), Boss.Eye);
 				for (int32 i = 0; i < 3; ++i)
 				{
-					Boss.ShieldMids[i] = NewGlow(Spark::Color(Boss.ShieldColors[i]), 14.0f);
+					Boss.ShieldMids[i] = NewGlow(Spark::Color(Boss.ShieldColors[i]), 5.0f);
 					Boss.Shields[i] = HasKit(TEXT("warden_shield")) ? AddKit(TEXT("warden_shield"), FTransform(C))
 						: AddMesh(Cube, FTransform(FQuat::Identity, C, FVector(0.3f, 0.6f, 2.4f)), Boss.ShieldMids[i], false, false);
 					Fight::SetSlot(Boss.Shields[i], TEXT("Emissive_Core"), Boss.ShieldMids[i]);
