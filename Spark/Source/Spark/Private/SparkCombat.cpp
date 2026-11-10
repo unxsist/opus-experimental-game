@@ -1980,6 +1980,44 @@ void ASparkLevel::BuildCombat()
 			Arenas.Add(A);
 		}
 	}
+	// Build the wave enemies now, asleep, so that a wave arriving costs nothing at the worst moment.
+	int32 Need[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+	for (const FArena& A : Arenas)
+	{
+		for (const FString& Wave : A.Waves)
+		{
+			int32 Count[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+			for (int32 i = 0; i < Wave.Len(); ++i)
+			{
+				const TCHAR Ch = Wave[i];
+				const EEnemy Kind = Ch == 'm' ? EEnemy::Mite : (Ch == 'v' ? EEnemy::Sentry : (Ch == 'w' ? EEnemy::Hunter : (Ch == 't' ? EEnemy::Turret : (Ch == 'T' ? EEnemy::Storm : (Ch == 'M' ? EEnemy::Bomber : (Ch == 'X' ? EEnemy::Brute : EEnemy::Swarmer))))));
+				++Count[static_cast<int32>(Kind)];
+			}
+			for (int32 k = 0; k < 8; ++k)
+			{
+				Need[k] = FMath::Max(Need[k], Count[k]);
+			}
+		}
+	}
+	if (Boss.bPresent)
+	{
+		Need[static_cast<int32>(EEnemy::Swarmer)] = FMath::Max(Need[static_cast<int32>(EEnemy::Swarmer)], 12);
+		Need[static_cast<int32>(EEnemy::Bomber)] = FMath::Max(Need[static_cast<int32>(EEnemy::Bomber)], 4);
+	}
+	TArray<int32> Asleep;
+	for (int32 k = 0; k < 8; ++k)
+	{
+		for (int32 i = 0; i < Need[k]; ++i)
+		{
+			Asleep.Add(SpawnEnemy(static_cast<EEnemy>(k), FVector(-5000.0f - 200.0f * i, 0.0f, -50000.0f), true));
+		}
+	}
+	for (int32 Index : Asleep)
+	{
+		Enemies[Index].bAlive = false;
+		Enemies[Index].Spawn = 0.0f;
+		ShowEnemy(Enemies[Index], false);
+	}
 	UE_LOG(LogTemp, Display, TEXT("LogSpark: combat: %d enemies, %d barrels, %d breakable, %d pickups, %d arenas, boss %d"),
 		Enemies.Num(), Barrels.Num(), Breakables.Num(), Pickups.Num(), Arenas.Num(), Boss.bPresent ? 1 : 0);
 }
