@@ -816,14 +816,23 @@ void ASparkCharacter::UpdateCamera(float DeltaTime)
 	IntroTime += DeltaTime;
 	const float Close = bIntro ? 1.0f - FMath::SmoothStep(0.8f, 4.5f, IntroTime) : 0.0f;
 	Punch = FMath::Max(0.0f, Punch - DeltaTime * 5.0f);
-	const float Distance = FMath::Lerp(CameraDistance, 760.0f, Close) * (1.0f + 0.24f * ChaseView) * (1.0f - 0.035f * Punch * Punch);
+	const float Distance = FMath::Lerp(CameraDistance, 760.0f, Close) * (1.0f + 0.24f * ChaseView + 0.2f * RoomView) * (1.0f - 0.035f * Punch * Punch);
 	const float Zoom = Distance / Tune::CameraDistance;
 	// Lead the view up or down when the robot travels that way for a while.
 	const float VelZ = bDead ? 0.0f : static_cast<float>(GetCharacterMovement()->Velocity.Z);
 	LookUp = FMath::FInterpTo(LookUp, FMath::Clamp(VelZ * 0.2f, -260.0f, 280.0f), DeltaTime, 1.8f);
 	// With a pointer in play the view leans a little toward where the robot aims.
 	const FVector AimLead = bMouseAim && !bAutopilot ? FVector(FMath::Clamp(static_cast<float>(AimPoint.X - P.X) * 0.14f, -190.0f, 190.0f), 0.0f, FMath::Clamp(static_cast<float>(AimPoint.Z - P.Z) * 0.1f, -110.0f, 110.0f)) : FVector::ZeroVector;
-	const FVector Target = P + AimLead + FVector(LookAhead * Zoom, 0.0f, (130.0f + LookUp) * Zoom);
+	FVector Target = P + AimLead + FVector(LookAhead * Zoom, 0.0f, (130.0f + LookUp) * Zoom);
+	// Locked in an arena: frame the room, not just the robot.
+	FBox Room;
+	const bool bRoom = ChaseLevel && ChaseLevel->GetActiveArena(Room) && !bDead;
+	RoomView = FMath::FInterpTo(RoomView, bRoom ? 1.0f : 0.0f, DeltaTime, 1.5f);
+	if (bRoom)
+	{
+		RoomCenter = FVector(Room.GetCenter().X, 0.0f, Room.Min.Z + 560.0f);
+	}
+	Target = FMath::Lerp(Target, FVector(FMath::Lerp(static_cast<float>(P.X), static_cast<float>(RoomCenter.X), 0.45f), 0.0f, FMath::Lerp(static_cast<float>(P.Z) + 130.0f, static_cast<float>(RoomCenter.Z), 0.5f)), RoomView);
 	// Follow tightly sideways, lazily up and down so jumps don't bounce the view, but never lose the robot.
 	CameraFocus.X = FMath::FInterpTo(CameraFocus.X, Target.X, DeltaTime, 6.0f);
 	const float Off = FMath::Abs(static_cast<float>(Target.Z - CameraFocus.Z));

@@ -323,6 +323,8 @@ private:
 	float LookAhead = 0.0f;
 	/** 0..1: the view widens while the grinder is on the robot's heels. */
 	float ChaseView = 0.0f;
+	float RoomView = 0.0f;        // 0..1: framing a locked arena
+	FVector RoomCenter = FVector::ZeroVector;
 	float IntroTime = 0.0f;
 	float LookUp = 0.0f;          // the view leads up or down with vertical speed
 	float Punch = 0.0f;           // a quick zoom kick on kills

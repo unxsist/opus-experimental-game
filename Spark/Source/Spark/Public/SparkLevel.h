@@ -257,6 +257,8 @@ private:
 		FBox Bounds = FBox(ForceInit);
 		TArray<FString> Waves;
 		TArray<FVector> Hatches;
+		UPointLightComponent* Alarm = nullptr;
+		float Glow = 0.0f;
 		int32 State = 0;                 // 0 waiting, 1 fighting, 2 cleared
 		int32 Wave = 0;
 		float Timer = 0.0f;

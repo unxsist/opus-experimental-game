@@ -948,10 +948,11 @@ bool ASparkCharacter::TickBot(ASparkLevel* Level, float DeltaTime)
 	bool bShield = false;
 	ESparkPolarity ShieldColor = ESparkPolarity::Cyan;
 	float TargetHealth = 0.0f;
-	bool bTarget = Level->NearestTarget(P + FVector(0, 0, 8.0f), 1500.0f, Target, bShield, ShieldColor, TargetHealth);
+	// It only fights what it can see on screen, like anyone would.
+	bool bTarget = Level->NearestTarget(P + FVector(0, 0, 8.0f), 980.0f, Target, bShield, ShieldColor, TargetHealth);
 	bool bSoft = false;
 	FVector BarrelAt;
-	if (Level->BarrelWorthShooting(P, 1300.0f, BarrelAt))
+	if (Level->BarrelWorthShooting(P, 980.0f, BarrelAt))
 	{
 		Target = BarrelAt;
 		bTarget = true;
@@ -1066,11 +1067,11 @@ bool ASparkCharacter::TickBot(ASparkLevel* Level, float DeltaTime)
 	if (BotMoveClock <= 0.0f || FMath::Abs(P.X - BotGoalX) < 70.0f)
 	{
 		BotMoveClock = FMath::FRandRange(0.6f, 1.4f);
-		// Somewhere else in the room, preferably not where the enemies are.
+		// A brawler: go where the enemies are and work around them at close range. With nothing in sight, roam.
 		BotGoalX = FMath::FRandRange(Arena.Min.X + 230.0f, Arena.Max.X - 230.0f);
-		if (bTarget && !bSoft && FMath::Abs(BotGoalX - Target.X) < 300.0f)
+		if (bTarget && !bSoft)
 		{
-			BotGoalX = FMath::Clamp(Target.X + (P.X > Target.X ? 620.0f : -620.0f), Arena.Min.X + 230.0f, Arena.Max.X - 230.0f);
+			BotGoalX = FMath::Clamp(Target.X + FMath::FRandRange(-420.0f, 420.0f), Arena.Min.X + 230.0f, Arena.Max.X - 230.0f);
 		}
 	}
 	AutoDir = BotGoalX >= P.X ? 1.0f : -1.0f;

@@ -258,11 +258,8 @@ void ASparkLevel::BuildEnemyVisual(FEnemy& E)
 	}
 	Fight::SetSlot(E.Body, TEXT("Emissive_Enemy"), E.Eye);
 	Fight::SetSlot(E.Part, TEXT("Emissive_Enemy"), E.Eye);
-	// Lights are precious: the pests that come by the dozen glow on their own.
-	if (E.Kind != EEnemy::Swarmer && E.Kind != EEnemy::Bomber && (!E.bDynamic || E.Kind == EEnemy::Brute || E.Kind == EEnemy::Storm))
-	{
-		E.Light = AddLight(At + FVector(0, 90.0f, 30.0f), Fight::Red, 18.0f, E.Kind == EEnemy::Brute ? 700.0f : 420.0f);
-	}
+	// Every one of them carries a red light: a fight has to be seen, even at the edge of the screen.
+	E.Light = AddLight(At + FVector(0, 90.0f, 30.0f), Fight::Red, 0.0f, E.Kind == EEnemy::Brute || E.Kind == EEnemy::Storm ? 800.0f : (E.Kind == EEnemy::Swarmer ? 330.0f : 460.0f));
 }
 
 int32 ASparkLevel::SpawnEnemy(EEnemy Kind, const FVector& At, bool bDynamic, int32 Arena, float Delay)
@@ -348,7 +345,7 @@ void ASparkLevel::KillEnemy(FEnemy& E, ASparkCharacter* Player, bool bStomp)
 		Fx->Burst(E.Pos, int32(10 * Big), 60.0f, 260.0f, 1.1f, 9.0f, Fight::Smoke, -700.0f);
 	}
 	SpawnDebris(E.Pos, int32(4 * Big) + 1, 700.0f, E.Vel * 0.5f + FVector(0, 0, 300.0f));
-	FlashLight(E.Pos, Fight::Ember, 900.0f * Big, 900.0f, 0.2f);
+	FlashLight(E.Pos, Fight::Ember, 1500.0f * Big, 1100.0f, 0.22f);
 	if (Player)
 	{
 		Player->OnEnemyKilled(E.Pos, bStomp);
@@ -515,7 +512,17 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 				E.Pos += Step;
 			}
 			Center = E.Pos;
-			// Sentries shoot: one aimed bolt, its color shown in the eye beforehand.
+			// Hunters spit a bolt now and then as they come.
+			if (E.Kind == EEnemy::Hunter && bNear && Dist < 900.0f)
+			{
+				E.Timer -= DeltaTime;
+				if (E.Timer <= 0.0f && ClearLine(Center, P))
+				{
+					EnemyFire(Center, FMath::Atan2(ToPlayer.Z, ToPlayer.X), Fight::BoltSpeed, (E.Shots++ % 2 == 0) ? ESparkPolarity::Cyan : ESparkPolarity::Amber);
+					E.Timer = 1.4f;
+				}
+			}
+			// Sentries shoot: aimed bolts, their color shown in the eye beforehand.
 			if (E.Kind == EEnemy::Sentry)
 			{
 				const ESparkPolarity Next = (E.Shots % 2 == 0) ? ESparkPolarity::Amber : ESparkPolarity::Cyan;
@@ -529,9 +536,11 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 				Pulse += 3.0f * Charge;
 				if (bSees && E.Timer <= 0.0f)
 				{
+					// A burst of three, then a breath.
 					EnemyFire(Center, FMath::Atan2(ToPlayer.Z, ToPlayer.X), Fight::BoltSpeed, Next);
-					++E.Shots;
-					E.Timer = 1.15f;
+					E.Fuse = E.Fuse < 2.0f ? E.Fuse + 1.0f : -1.0f;
+					E.Timer = E.Fuse >= 0.0f ? 0.16f : 1.2f;
+					E.Shots += E.Fuse < 0.0f ? 1 : 0;
 				}
 			}
 			if (E.Body)
@@ -731,8 +740,13 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 		}
 		if (E.Light)
 		{
-			E.Light->SetWorldLocation(Center + FVector(0, 90.0f, 20.0f));
-			E.Light->SetIntensity(18.0f * Pulse + 200.0f * E.Flash);
+			E.Light->SetWorldLocation(Center + FVector(0, 110.0f, 20.0f));
+			E.Light->SetIntensity((E.Kind == EEnemy::Swarmer ? 26.0f : 42.0f) * Pulse + 260.0f * E.Flash);
+		}
+		if (Fx && FMath::Abs(Center.X - P.X) < 2600.0f)
+		{
+			// And a soft red haze around the body, so the silhouette never sinks into the dark.
+			Fx->Emit(Center + FVector(0, 30.0f, 0), FVector::ZeroVector, 0.14f, K.Half.Z * 2.2f, Fight::Red * (2.2f + 6.0f * E.Flash), 0.0f, 0.0f, true);
 		}
 
 		if (!bPlayerLive)
@@ -1382,6 +1396,13 @@ void ASparkLevel::UpdateArenas(ASparkCharacter* Player, float DeltaTime)
 	for (int32 Index = 0; Index < Arenas.Num(); ++Index)
 	{
 		FArena& A = Arenas[Index];
+		// Lockdown lighting: the room turns red and throbs until the last one is dead, then breathes out green.
+		A.Glow = FMath::FInterpTo(A.Glow, A.State == 1 ? 1.0f : 0.0f, DeltaTime, A.State == 1 ? 5.0f : 1.2f);
+		if (A.Alarm)
+		{
+			A.Alarm->SetLightColor(A.State == 2 ? FLinearColor(0.3f, 1.0f, 0.5f) : Fight::Red);
+			A.Alarm->SetIntensity(A.Glow * (1500.0f + 900.0f * FMath::Sin(Time * 7.0f)));
+		}
 		if (A.State == 0)
 		{
 			if (bPlayerLive && ActiveArena < 0 && P.X > A.Bounds.Min.X + 190.0f && P.X < A.Bounds.Max.X - 190.0f && P.Z > A.Bounds.Min.Z && P.Z < A.Bounds.Max.Z)
@@ -1948,6 +1969,7 @@ void ASparkLevel::BuildCombat()
 					D.Group = 100 + Arenas.Num();
 				}
 			}
+			A.Alarm = AddLight(FVector(A.Bounds.GetCenter().X, 380.0f, A.Bounds.Max.Z - 250.0f), Fight::Red, 0.0f, FMath::Max(3200.0f, A.Bounds.GetSize().X * 0.8f));
 			Arenas.Add(A);
 		}
 	}
