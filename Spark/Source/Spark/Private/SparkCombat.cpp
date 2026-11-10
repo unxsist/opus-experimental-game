@@ -850,121 +850,128 @@ void ASparkLevel::UpdateShots(ASparkCharacter* Player, const FBox& PlayerBox, fl
 			const float Speed = FMath::Min(S.Vel.Size() + 2600.0f * DeltaTime, 2300.0f);
 			S.Vel = FMath::VInterpNormalRotationTo(S.Vel.GetSafeNormal(), (Goal - S.Pos).GetSafeNormal(), DeltaTime, 520.0f) * Speed;
 		}
-		const FVector Prev = S.Pos;
-		S.Pos += S.Vel * DeltaTime;
+		FVector Prev = S.Pos;
 		S.Life -= DeltaTime;
 		const FLinearColor Color = Spark::Color(S.Color);
 		bool bGone = S.Life <= 0.0f;
+		// The robot's bolts are fast: move them in short steps so nothing thin is skipped.
+		const int32 Steps = S.bFriendly ? FMath::Clamp(FMath::CeilToInt(S.Vel.Size() * DeltaTime / 45.0f), 1, 6) : 1;
+		for (int32 StepIndex = 0; StepIndex < Steps && !bGone; ++StepIndex)
+		{
+			Prev = S.Pos;
+			S.Pos += S.Vel * (DeltaTime / Steps);
 
-		// Walls, and walls that break.
-		const int32 CX = FMath::FloorToInt(S.Pos.X / Spark::Cell);
-		const int32 CY = FMath::FloorToInt(S.Pos.Z / Spark::Cell);
-		const TCHAR Here = Cell(CX, CY);
-		if (!bGone && Here == '#')
-		{
-			bGone = true;
-		}
-		else if (!bGone && Here == '+')
-		{
-			if (const int32* Found = BreakableAt.Find(CY * Width + CX))
+			// Walls, and walls that break.
+			const int32 CX = FMath::FloorToInt(S.Pos.X / Spark::Cell);
+			const int32 CY = FMath::FloorToInt(S.Pos.Z / Spark::Cell);
+			const TCHAR Here = Cell(CX, CY);
+			if (!bGone && Here == '#')
 			{
-				FBreakable& B = Breakables[*Found];
-				if (B.bAlive)
-				{
-					bGone = true;
-					B.Health -= S.bFriendly ? S.Damage : 0.34f;
-					if (B.Health <= 0.0f)
-					{
-						BreakBlock(B, S.Vel.GetSafeNormal() * 500.0f);
-					}
-				}
+				bGone = true;
 			}
-		}
-
-		if (!bGone && S.bFriendly)
-		{
-			// The robot's bolts: enemies, barrels, the boss.
-			for (FEnemy& E : Enemies)
+			else if (!bGone && Here == '+')
 			{
-				if (!E.bAlive || E.Spawn > 0.0f)
+				if (const int32* Found = BreakableAt.Find(CY * Width + CX))
 				{
-					continue;
-				}
-				const Fight::FKind& K = Fight::Of(static_cast<int32>(E.Kind));
-				const FVector Center = E.Pos + FVector(0, 0, K.CenterZ);
-				if (FMath::Abs(S.Pos.X - Center.X) < K.Half.X + 14.0f && FMath::Abs(S.Pos.Z - Center.Z) < K.Half.Z + 14.0f)
-				{
-					DamageEnemy(E, S.Damage, S.Vel.GetSafeNormal() * 160.0f * S.Damage, S.Color, true, Player);
-					bGone = true;
-					break;
-				}
-			}
-			// A bolt lights a socket as well as a touch does.
-			for (FSocket& Socket : Sockets)
-			{
-				if (!bGone && !Socket.bLit && Fight::Dist2(Socket.Pos, S.Pos) < 52.0f)
-				{
-					LightSocket(Socket);
-					bGone = true;
-				}
-			}
-			for (FBarrel& B : Barrels)
-			{
-				if (!bGone && B.bAlive && FMath::Abs(S.Pos.X - B.Pos.X) < 46.0f && S.Pos.Z > B.Pos.Z - 6.0f && S.Pos.Z < B.Pos.Z + 118.0f)
-				{
-					B.Fuse = B.Fuse < 0.0f ? 0.02f : B.Fuse;
-					bGone = true;
-				}
-			}
-			if (!bGone && IsBossActive() && Boss.Death <= 0.0f)
-			{
-				const FVector To = S.Pos - Boss.Pos;
-				const float D = Fight::Dist2(S.Pos, Boss.Pos);
-				if (D < 250.0f)
-				{
-					// The orbiting plates swallow bolts of their own color.
-					bool bBlocked = false;
-					const float Angle = FMath::Atan2(To.Z, To.X);
-					for (int32 i = 0; i < 3 && D > Fight::BossRadius; ++i)
-					{
-						const float Plate = Boss.Orbit + i * (2.0f * PI / 3.0f);
-						if (FMath::Abs(FMath::FindDeltaAngleRadians(Angle, Plate)) < 0.72f && Boss.ShieldColors[i] == S.Color)
-						{
-							bBlocked = true;
-						}
-					}
-					if (bBlocked)
+					FBreakable& B = Breakables[*Found];
+					if (B.bAlive)
 					{
 						bGone = true;
-						if (Fx)
+						B.Health -= S.bFriendly ? S.Damage : 0.34f;
+						if (B.Health <= 0.0f)
 						{
-							Fx->Burst(S.Pos, 5, 80.0f, 500.0f, 0.3f, 4.0f, Color * 30.0f, 0.0f);
+							BreakBlock(B, S.Vel.GetSafeNormal() * 500.0f);
 						}
-					}
-					else if (D < Fight::BossRadius + 10.0f)
-					{
-						bGone = true;
-						DamageBoss(S.Damage, Player);
 					}
 				}
 			}
-			if (Fx && !bGone && FMath::FRand() < 0.25f)
+
+			if (!bGone && S.bFriendly)
 			{
-				Fx->Emit(S.Pos, -S.Vel * 0.05f, 0.18f, 4.0f, Color * 22.0f, 0.0f, 2.0f);
+				// The robot's bolts: enemies, barrels, the boss.
+				for (FEnemy& E : Enemies)
+				{
+					if (!E.bAlive || E.Spawn > 0.0f)
+					{
+						continue;
+					}
+					const Fight::FKind& K = Fight::Of(static_cast<int32>(E.Kind));
+					const FVector Center = E.Pos + FVector(0, 0, K.CenterZ);
+					if (FMath::Abs(S.Pos.X - Center.X) < K.Half.X + 14.0f && FMath::Abs(S.Pos.Z - Center.Z) < K.Half.Z + 14.0f)
+					{
+						DamageEnemy(E, S.Damage, S.Vel.GetSafeNormal() * 160.0f * S.Damage, S.Color, true, Player);
+						bGone = true;
+						break;
+					}
+				}
+				// A bolt lights a socket as well as a touch does.
+				for (FSocket& Socket : Sockets)
+				{
+					if (!bGone && !Socket.bLit && Fight::Dist2(Socket.Pos, S.Pos) < 52.0f)
+					{
+						LightSocket(Socket);
+						bGone = true;
+					}
+				}
+				for (FBarrel& B : Barrels)
+				{
+					if (!bGone && B.bAlive && FMath::Abs(S.Pos.X - B.Pos.X) < 46.0f && S.Pos.Z > B.Pos.Z - 6.0f && S.Pos.Z < B.Pos.Z + 118.0f)
+					{
+						B.Fuse = B.Fuse < 0.0f ? 0.02f : B.Fuse;
+						bGone = true;
+					}
+				}
+				if (!bGone && IsBossActive() && Boss.Death <= 0.0f)
+				{
+					const FVector To = S.Pos - Boss.Pos;
+					const float D = Fight::Dist2(S.Pos, Boss.Pos);
+					if (D < 250.0f)
+					{
+						// The orbiting plates swallow bolts of their own color.
+						bool bBlocked = false;
+						const float Angle = FMath::Atan2(To.Z, To.X);
+						for (int32 i = 0; i < 3 && D > Fight::BossRadius; ++i)
+						{
+							const float Plate = Boss.Orbit + i * (2.0f * PI / 3.0f);
+							if (FMath::Abs(FMath::FindDeltaAngleRadians(Angle, Plate)) < 0.72f && Boss.ShieldColors[i] == S.Color)
+							{
+								bBlocked = true;
+							}
+						}
+						if (bBlocked)
+						{
+							bGone = true;
+							if (Fx)
+							{
+								Fx->Burst(S.Pos, 5, 80.0f, 500.0f, 0.3f, 4.0f, Color * 30.0f, 0.0f);
+							}
+						}
+						else if (D < Fight::BossRadius + 10.0f)
+						{
+							bGone = true;
+							DamageBoss(S.Damage, Player);
+						}
+					}
+				}
+				if (Fx && !bGone && FMath::FRand() < 0.25f)
+				{
+					Fx->Emit(S.Pos, -S.Vel * 0.05f, 0.18f, 4.0f, Color * 22.0f, 0.0f, 2.0f);
+				}
 			}
-		}
-		else if (!bGone && bPlayerLive && Catch.IsInsideOrOn(FVector(S.Pos.X, P.Y, S.Pos.Z)))
-		{
-			// The enemies' bolts: the robot's own color is food, the other color bites.
-			bGone = true;
-			if (S.Color == Polarity)
+			else if (!bGone && bPlayerLive && Catch.IsInsideOrOn(FVector(S.Pos.X, P.Y, S.Pos.Z)))
 			{
-				Player->AbsorbBolt();
+				// The enemies' bolts: the robot's own color is food, the other color bites.
+				bGone = true;
+				if (S.Color == Polarity)
+				{
+					Player->AbsorbBolt();
+				}
+				else if (!Player->IsStriking())
+				{
+					Player->Hurt(1, Prev);
+				}
 			}
-			else if (!Player->IsStriking())
-			{
-				Player->Hurt(1, Prev);
-			}
+
 		}
 
 		if (bGone)
