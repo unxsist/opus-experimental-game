@@ -43,14 +43,14 @@ namespace Fight
 	const FKind& Of(int32 Kind)
 	{
 		static const FKind Kinds[] = {
-			/* Mite    */ { 2.0f, FVector(44.0f, 200.0f, 42.0f), 8.0f, 0.2f, 100 },
-			/* Sentry  */ { 3.0f, FVector(44.0f, 200.0f, 40.0f), 0.0f, 0.22f, 150 },
-			/* Hunter  */ { 3.0f, FVector(44.0f, 200.0f, 40.0f), 0.0f, 0.22f, 150 },
-			/* Turret  */ { 6.0f, FVector(50.0f, 200.0f, 48.0f), 48.0f, 0.3f, 250 },
-			/* Storm   */ { 12.0f, FVector(70.0f, 200.0f, 68.0f), 68.0f, 0.5f, 500 },
+			/* Mite    */ { 3.0f, FVector(44.0f, 200.0f, 42.0f), 8.0f, 0.2f, 100 },
+			/* Sentry  */ { 4.0f, FVector(44.0f, 200.0f, 40.0f), 0.0f, 0.22f, 150 },
+			/* Hunter  */ { 4.0f, FVector(44.0f, 200.0f, 40.0f), 0.0f, 0.22f, 150 },
+			/* Turret  */ { 8.0f, FVector(50.0f, 200.0f, 48.0f), 48.0f, 0.3f, 250 },
+			/* Storm   */ { 16.0f, FVector(70.0f, 200.0f, 68.0f), 68.0f, 0.5f, 500 },
 			/* Swarmer */ { 1.0f, FVector(30.0f, 200.0f, 28.0f), 0.0f, 0.09f, 50 },
 			/* Bomber  */ { 2.0f, FVector(46.0f, 200.0f, 46.0f), 0.0f, 0.2f, 120 },
-			/* Brute   */ { 18.0f, FVector(92.0f, 200.0f, 118.0f), 118.0f, 0.8f, 1000 },
+			/* Brute   */ { 26.0f, FVector(92.0f, 200.0f, 118.0f), 118.0f, 0.8f, 1000 },
 		};
 		return Kinds[Kind];
 	}
