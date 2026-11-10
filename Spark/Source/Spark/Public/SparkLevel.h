@@ -43,7 +43,7 @@ struct FSparkThing
  *   o  light mote      *    dash crystal          C  checkpoint
  *   S  start           E    exit
  *   -  catwalk         P    piston (bottom-left cell of a 2x2 head that slams down to the floor)
- *   j d u x            autopilot hints: jump, dash right, dash up-right, switch color
+ *   j d u x k          autopilot hints: jump, dash right, dash up-right, switch color, wall-kick
  */
 UCLASS()
 class SPARK_API ASparkLevel : public AActor

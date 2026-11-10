@@ -96,15 +96,14 @@ motes(142, 155, F + 3, 3)
 OX = 46                             # everything below was drawn for the old layout; shift it right
 
 OFF = OX
-# --- 7. The climb: stepping up through the machine ------------------------------------------
+# --- 7. The shaft: kick up the wall ----------------------------------------------------------------
 fill(113, 0, 150, F - 1)
-fill(116, F, 150, F + 1)            # up 2
-fill(121, F + 2, 150, F + 3)        # up 2
-motes(117, 120, F + 3, 1)
-row(126, 128, F + 4, "^")
-motes(126, 128, F + 7, 1)
-fill(133, F + 4, 150, F + 5)        # up 2
-put(137, F + 6, "C")
+fill(121, F, 150, F + 5)            # a sheer face, six high
+col(120, F + 1, F + 6, "k")         # autopilot: wall-kick here
+put(118, F + 3, "o")
+put(118, F + 6, "o")
+put(117, F + 9, "o")
+put(126, F + 6, "C")
 T = F + 6                           # the high walkway: stand on y = T
 
 # --- 6. Over the void: switch color in the air, land on the other light --------------------------
@@ -131,7 +130,16 @@ put(204, T + 2, "x")
 col(207, T + 2, T + 6, "a")
 motes(208, 212, T + 3, 2)
 fill(216, 0, W - 1 - OX, T + 1)
-put(224, T + 2, "E")
+put(222, T + 2, "C")
+# --- 9. The foundry: spikes, a dash, and two hammers before the door ---------------------------------
+row(226, 233, T + 2, "^")
+col(229, T + 3, T + 7, "d")
+put(230, T + 4, "*")
+motes(226, 232, T + 6, 3)
+put(240, T + 5, "P")
+put(245, T + 5, "P")
+motes(242, 243, T + 3, 1)
+put(258, T + 2, "E")
 fill(W - 2 - OX, T + 2, W - 1 - OX, H - 1)
 
 rows = ["".join(r).rstrip() for r in reversed(g)]

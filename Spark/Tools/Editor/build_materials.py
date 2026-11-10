@@ -145,7 +145,7 @@ def build_leaf():
     shaded = g.custom("return Color * lerp(0.35, 1.25, VC.r);", ["Color", "VC"], description="LeafShade")
     g.link(col, "", shaded, "Color"); g.link(vc, "", shaded, "VC")
     g.out(shaded, "", MP.MP_BASE_COLOR)
-    sub = g.custom("return C * 0.7;", ["C"], description="Subsurface")
+    sub = g.custom("return C * 0.35;", ["C"], description="Subsurface")
     g.link(shaded, "", sub, "C")
     g.out(sub, "", MP.MP_SUBSURFACE_COLOR)
     g.out(g.scalar("Roughness", 0.5), "", MP.MP_ROUGHNESS)
@@ -293,9 +293,9 @@ def main():
     kit_glow("Emissive_Lamp", (1.0, 0.75, 0.45, 1), 0.2)
     make_instance(build_line_glow(build_mpc()), MAT, "MI_Kit_Emissive_Line")
     kit_glow("Crystal", (0.75, 0.5, 1.0, 1), 14.0)
-    make_instance(leaf, MAT, "MI_Kit_Moss", vectors={"Color": (0.09, 0.2, 0.05, 1)}, scalars={"Roughness": 0.9, "Sway": 0.0})
-    make_instance(leaf, MAT, "MI_Kit_Leaf_Fern", vectors={"Color": (0.1, 0.3, 0.08, 1)}, scalars={"Roughness": 0.5, "Sway": 0.03})
-    make_instance(leaf, MAT, "MI_Kit_Vine", vectors={"Color": (0.09, 0.24, 0.07, 1)}, scalars={"Roughness": 0.6, "Sway": 0.035})
+    make_instance(leaf, MAT, "MI_Kit_Moss", vectors={"Color": (0.035, 0.075, 0.025, 1)}, scalars={"Roughness": 0.9, "Sway": 0.0})
+    make_instance(leaf, MAT, "MI_Kit_Leaf_Fern", vectors={"Color": (0.035, 0.1, 0.035, 1)}, scalars={"Roughness": 0.5, "Sway": 0.03})
+    make_instance(leaf, MAT, "MI_Kit_Vine", vectors={"Color": (0.03, 0.085, 0.03, 1)}, scalars={"Roughness": 0.6, "Sway": 0.035})
     log("BUILD_MATERIALS_OK")
 
 

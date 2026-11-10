@@ -792,7 +792,7 @@ void ASparkLevel::BuildBackdrop()
 				AddKit(TEXT("girder_4"), FTransform(FQuat::Identity, FVector(X + i * 400.0f * 2.0f, Y + 60.0f, Z), FVector(2.0f)));
 			}
 		}
-		if (Random.FRand() < 0.55f)
+		if (Random.FRand() < 0.4f)
 		{
 			AddGearTrain(FVector(X + Random.FRandRange(500.0f, 900.0f), FMath::Min(Y + Random.FRandRange(200.0f, 500.0f), -620.0f), Random.FRandRange(300.0f, LevelH + 200.0f)),
 				Random.FRandRange(1.0f, 2.2f), Random.FRandRange(3.0f, 9.0f) * (Random.FRand() < 0.5f ? -1.0f : 1.0f));

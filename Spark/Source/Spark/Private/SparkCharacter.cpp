@@ -780,6 +780,11 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 			default: break;
 			}
 		}
+		// Wall-kick zones: climb a sheer face by kicking off it again and again.
+		if (Level->Cell(CellXY.X, CellXY.Y) == 'k' && !Move->IsMovingOnGround() && WallContact < 0.05f && Move->Velocity.Z < 150.0f)
+		{
+			JumpBuffer = Tune::JumpBuffer;
+		}
 		// Wait for pistons: never walk under one that is about to fall.
 		if (!Level->PistonsSafe(CellXY.X + 1, CellXY.X + 3, P.Z) && Level->PistonsSafe(CellXY.X, CellXY.X, P.Z))
 		{
