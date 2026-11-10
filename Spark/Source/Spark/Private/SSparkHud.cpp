@@ -685,6 +685,9 @@ void SSparkHud::HandleEvent(ESparkEvent Type, float Value)
 	case ESparkEvent::Respawn:
 		RespawnFlash = 1.0f;
 		break;
+	case ESparkEvent::ChaseStart:
+		ShowNotice(TEXT("RUN"));
+		break;
 	default:
 		break;
 	}

@@ -20,6 +20,7 @@ enum class ESparkEvent : uint8
 	LampWoke,        // Where: world location of the lamp
 	WallSlide,       // sent every frame while sliding down a wall; Value: wall side
 	Finish,
+	ChaseStart,      // the grinder wakes behind the robot
 };
 
 /**

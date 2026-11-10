@@ -23,6 +23,25 @@ namespace Spark
 	extern int32 LevelIndex;
 	constexpr int32 LevelCount = 2;
 
+	/** Each level has its own night: the color of the high light, the haze and the shafts. */
+	struct FPalette
+	{
+		FLinearColor Moon;
+		FLinearColor Fog;
+		FLinearColor Shaft;
+		FColor FogAlbedo;
+	};
+	inline FPalette Palette()
+	{
+		switch (LevelIndex)
+		{
+		case 1:  // The Ascent: violet dusk, rose light through the gaps
+			return { FLinearColor(0.66f, 0.42f, 1.0f), FLinearColor(0.045f, 0.02f, 0.07f), FLinearColor(1.0f, 0.5f, 0.72f), FColor(228, 205, 240) };
+		default: // The Waking: cold blue
+			return { FLinearColor(0.45f, 0.62f, 1.0f), FLinearColor(0.02f, 0.035f, 0.065f), FLinearColor(0.55f, 0.75f, 1.0f), FColor(200, 215, 235) };
+		}
+	}
+
 	UStaticMesh* Shape(const TCHAR* Name);
 	UMaterialInterface* Material(const TCHAR* Name);
 	UStaticMesh* KitMesh(const TCHAR* Name);

@@ -9,6 +9,7 @@
 #include "Engine/SkyLight.h"
 #include "Engine/World.h"
 #include "Misc/CommandLine.h"
+#include "SparkTypes.h"
 
 ASparkEnvironment::ASparkEnvironment()
 {
@@ -20,6 +21,7 @@ void ASparkEnvironment::BeginPlay()
 {
 	Super::BeginPlay();
 	UWorld* World = GetWorld();
+	const Spark::FPalette Palette = Spark::Palette();
 
 	// Cold light falling from high behind the machinery: rims every edge and cuts shafts through the air.
 	ADirectionalLight* Moon = World->SpawnActor<ADirectionalLight>(ADirectionalLight::StaticClass(), FTransform(FRotator(-52.0f, 62.0f, 0.0f)));
@@ -27,7 +29,7 @@ void ASparkEnvironment::BeginPlay()
 	{
 		L->SetMobility(EComponentMobility::Movable);
 		L->SetIntensity(11.0f);
-		L->SetLightColor(FLinearColor(0.45f, 0.62f, 1.0f));
+		L->SetLightColor(Palette.Moon);
 		L->SetCastShadows(true);
 		L->SetVolumetricScatteringIntensity(3.0f);
 		L->SetAtmosphereSunLight(false);
@@ -39,12 +41,12 @@ void ASparkEnvironment::BeginPlay()
 	{
 		F->SetFogDensity(0.05f);
 		F->SetFogHeightFalloff(0.02f);
-		F->SetFogInscatteringColor(FLinearColor(0.02f, 0.035f, 0.065f));
+		F->SetFogInscatteringColor(Palette.Fog);
 		F->SetVolumetricFog(true);
 		F->SetVolumetricFogScatteringDistribution(0.5f);
 		F->SetVolumetricFogExtinctionScale(1.4f);
 		F->SetVolumetricFogDistance(9000.0f);
-		F->SetVolumetricFogAlbedo(FColor(200, 215, 235));
+		F->SetVolumetricFogAlbedo(Palette.FogAlbedo);
 	}
 
 	float Ev = 1.2f;
@@ -59,7 +61,7 @@ void ASparkEnvironment::BeginPlay()
 	S.bOverride_BloomIntensity = true; S.BloomIntensity = 1.1f;
 	S.bOverride_BloomThreshold = true; S.BloomThreshold = -1.0f;
 	S.bOverride_VignetteIntensity = true; S.VignetteIntensity = 0.5f;
-	S.bOverride_SceneFringeIntensity = true; S.SceneFringeIntensity = 0.7f;
+	S.bOverride_SceneFringeIntensity = true; S.SceneFringeIntensity = 0.35f;
 	S.bOverride_FilmGrainIntensity = true; S.FilmGrainIntensity = 0.0f;
 	S.bOverride_MotionBlurAmount = true; S.MotionBlurAmount = 0.0f;
 	S.bOverride_LensFlareIntensity = true; S.LensFlareIntensity = 0.0f;

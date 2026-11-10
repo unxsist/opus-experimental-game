@@ -633,11 +633,14 @@ void ASparkCharacter::UpdateVisual(float DeltaTime)
 void ASparkCharacter::UpdateCamera(float DeltaTime)
 {
 	const FVector P = GetActorLocation();
-	LookAhead = FMath::FInterpTo(LookAhead, Facing * 260.0f, DeltaTime, 1.6f);
+	const ASparkLevel* ChaseLevel = ASparkLevel::Get(this);
+	const bool bChased = ChaseLevel && ChaseLevel->IsChaseActive() && !bFinished;
+	ChaseView = FMath::FInterpTo(ChaseView, bChased ? 1.0f : 0.0f, DeltaTime, 1.2f);
+	LookAhead = FMath::FInterpTo(LookAhead, Facing * FMath::Lerp(260.0f, 40.0f, ChaseView), DeltaTime, 1.6f);
 	// The opening: start close on the little light, then pull back to show where it is.
 	IntroTime += DeltaTime;
 	const float Close = bIntro ? 1.0f - FMath::SmoothStep(0.8f, 4.5f, IntroTime) : 0.0f;
-	const float Distance = FMath::Lerp(CameraDistance, 760.0f, Close);
+	const float Distance = FMath::Lerp(CameraDistance, 760.0f, Close) * (1.0f + 0.28f * ChaseView);
 	const float Zoom = Distance / Tune::CameraDistance;
 	const FVector Target = P + FVector(LookAhead * Zoom, 0.0f, 130.0f * Zoom);
 	// Follow tightly sideways, lazily up and down, so jumps don't bounce the view.

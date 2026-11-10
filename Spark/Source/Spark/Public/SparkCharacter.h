@@ -149,6 +149,8 @@ private:
 	float Clock = 0.0f;
 	FVector CameraFocus = FVector::ZeroVector;
 	float LookAhead = 0.0f;
+	/** 0..1: the view widens while the grinder is on the robot's heels. */
+	float ChaseView = 0.0f;
 	float IntroTime = 0.0f;
 	bool bIntro = true;
 	float FinishClock = 0.0f;

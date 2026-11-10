@@ -126,7 +126,10 @@ private:
 	float GrinderX = 0.0f;
 	float GrinderZ = 0.0f;
 	float GrinderRadius = 900.0f;
+	/** How far behind the robot the teeth may fall; shrinks as the grinder closes in. */
+	float GrinderLag = 1700.0f;
 	USceneComponent* Grinder = nullptr;
+	USceneComponent* GrinderFlank = nullptr;
 	UPointLightComponent* GrinderLight = nullptr;
 	void UpdateGrinder(ASparkCharacter* Player, float DeltaTime);
 

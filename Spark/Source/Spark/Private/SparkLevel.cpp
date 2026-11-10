@@ -666,6 +666,7 @@ void ASparkLevel::BuildThings()
 	if (ChaseTriggerX >= 0.0f)
 	{
 		Grinder = AddKit(TEXT("gear_large"), FTransform(FQuat::Identity, FVector(-100000.0f, -90.0f, 0.0f), FVector(GrinderRadius / 300.0f)));
+		GrinderFlank = AddKit(TEXT("gear_medium"), FTransform(FQuat::Identity, FVector(-100000.0f, -90.0f, 0.0f), FVector(GrinderRadius / 300.0f)));
 		GrinderLight = AddLight(FVector(-100000.0f, 200.0f, 0.0f), FLinearColor(1.0f, 0.18f, 0.05f), 0.0f, 3200.0f);
 	}
 	Spikes->AddInstances(SpikeXf, false, true);
@@ -732,7 +733,7 @@ void ASparkLevel::BuildBackdrop()
 		Shaft->SetMobility(EComponentMobility::Movable);
 		Shaft->SetIntensityUnits(ELightUnits::Candelas);
 		Shaft->SetIntensity(9000.0f);
-		Shaft->SetLightColor(FLinearColor(0.55f, 0.75f, 1.0f));
+		Shaft->SetLightColor(Spark::Palette().Shaft);
 		Shaft->SetAttenuationRadius(6500.0f);
 		Shaft->SetInnerConeAngle(10.0f);
 		Shaft->SetOuterConeAngle(19.0f);
@@ -1255,9 +1256,11 @@ void ASparkLevel::UpdateGrinder(ASparkCharacter* Player, float DeltaTime)
 		if (P.X > ChaseTriggerX && !Player->IsDead())
 		{
 			bChaseActive = true;
-			GrinderX = ChaseTriggerX - 1700.0f;
+			GrinderLag = 1700.0f;
+			GrinderX = P.X - GrinderLag;
 			GrinderZ = P.Z + 250.0f;
 			Player->Shake(0.7f);
+			FSparkEvents::Send(ESparkEvent::ChaseStart, 0.0f, P);
 		}
 		return;
 	}
@@ -1275,12 +1278,15 @@ void ASparkLevel::UpdateGrinder(ASparkCharacter* Player, float DeltaTime)
 	{
 		// Back off behind the checkpoint and come again.
 		bPlayerWasDead = false;
-		GrinderX = FMath::Min(GrinderX, Player->GetCheckpoint().X - 1500.0f);
+		GrinderLag = 1500.0f;
+		GrinderX = FMath::Min(GrinderX, Player->GetCheckpoint().X - GrinderLag);
 	}
 	else
 	{
-		// Relentless, a little slower than a clean run, and never far behind.
-		GrinderX = FMath::Max(GrinderX + 470.0f * DeltaTime, P.X - 2100.0f);
+		// Relentless: slower than a clean run, but always in sight. It rolls in from the dark,
+		// then sits on the robot's heels and eats every hesitation.
+		GrinderLag = FMath::FInterpConstantTo(GrinderLag, 820.0f, DeltaTime, 300.0f);
+		GrinderX = FMath::Max(GrinderX + 480.0f * DeltaTime, P.X - GrinderLag);
 		if (P.X < GrinderX + 30.0f)
 		{
 			Player->Die();
@@ -1290,8 +1296,16 @@ void ASparkLevel::UpdateGrinder(ASparkCharacter* Player, float DeltaTime)
 	const FVector Center(GrinderX - GrinderRadius, -90.0f, GrinderZ);
 	Grinder->SetWorldLocation(Center);
 	Grinder->AddLocalRotation(FRotator(-150.0f * DeltaTime, 0.0f, 0.0f));
+	if (GrinderFlank)
+	{
+		// A second wheel meshed above the first, turning the other way (38 teeth drive 18).
+		const float Reach = GrinderRadius * (2.85f + 1.35f) / 3.0f;
+		const float Angle = FMath::DegreesToRadians(104.0f);
+		GrinderFlank->SetWorldLocation(Center + FVector(FMath::Cos(Angle), 0.0f, FMath::Sin(Angle)) * Reach);
+		GrinderFlank->AddLocalRotation(FRotator(150.0f * 38.0f / 18.0f * DeltaTime, 0.0f, 0.0f));
+	}
 	GrinderLight->SetWorldLocation(FVector(GrinderX - 150.0f, 260.0f, P.Z + 60.0f));
-	GrinderLight->SetIntensity(900.0f + 300.0f * FMath::Sin(Time * 23.0f));
+	GrinderLight->SetIntensity(1500.0f + 450.0f * FMath::Sin(Time * 23.0f));
 	if (ASparkFx* Fx = ASparkFx::Get(this))
 	{
 		// Sparks where the teeth bite, level with the robot.
