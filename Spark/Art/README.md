@@ -112,3 +112,41 @@ Notes for the engine side:
   `spring_base` at rest and show when the plate fires.
 - The turret head clears its base for pitch -15..195 degrees (0 = +X, 90 = up), so one head
   covers both facings without mirroring.
+
+## Combat (`build_combat.py`)
+
+The hero's weapons, the swarm, the heavy, the boss, things that explode and things that break.
+Hero kit: `Robot_Shell`, `Metal_Brass`, a glow in `Emissive_Core`. Enemies as before; everything
+with a front faces +X except the Warden's eye and the hatch, which face the camera (+Y).
+
+| Asset | Origin | Motion / manifest keys |
+| --- | --- | --- |
+| `gun_orb` | center, muzzle toward +X | aim about `aim_axis` (Y); `muzzle` |
+| `blade_arc` | center of the arc's circle, arc centered on +X | sweep about Y; `arc_deg`, `outer_radius`, `width_m`, `uv` |
+| `swarmer_body` | center | `attach.eye` |
+| `bomber_body` | core center | pulse the `Emissive_Enemy` core; `core_radius` |
+| `brute_base` | floor center | `attach.body` |
+| `brute_body` | its pivot on the base | `pivot_in_base`, turn about `turn_axis` (Z); `muzzle`, `shield_band_z`, `attach.eye` |
+| `warden_core` | sphere center, eye toward +Y | `attach.eye`, `hull_radius`, `horn_tip_radius` |
+| `warden_ring` | ring center, ring in the XZ plane | spin about `spin_axis` (Y); `nozzle_radius`, `nozzle_angles_deg` |
+| `warden_shield` | center of the orbit circle, plate centered on +X | orbit about `orbit_axis` (Y); `radius`, `arc_deg`, `band_radius` |
+| `barrel_explosive` | floor center | `band_z` (the warning band) |
+| `block_breakable` | like `hull_block_1x1` | tiles in X and Z |
+| `debris_a/_b/_c` | center of mass | tumble |
+| `spawner_hatch` | iris center, faces +Y, y -0.30..+0.15 | `attach.spawn`, `ring_radius` |
+| `pickup_scatter`, `pickup_lance`, `pickup_health` | center | bob and spin about Z |
+
+Notes for the engine side:
+
+- Two meshes carry a band in the `Emissive_Core` slot that the game recolors (cyan or amber) to
+  show which shot color they block: `brute_body` (around the shield) and `warden_shield` (on the
+  flange facing the camera). Nothing else on those meshes uses that slot.
+- `blade_arc` UVs: U runs 0..1 along the arc from the lower tip to the upper, V 0..1 from the
+  inner edge to the outer. Both faces share the layout.
+- The brute's cannon and eye sit on the centerline, so the torso reads the same whether it is
+  turned by a 180 degree yaw or by mirroring.
+- `warden_ring` has a small red throat (`Emissive_Enemy`) in each nozzle; the chevrons on its
+  +Y face point counter-clockwise as the camera sees them. The Warden's parts clear each other:
+  horn tips at radius 1.61, shield 1.72..2.08, ring from 2.19.
+- `spawner_hatch` is one static mesh; the iris does not open. Fade the enemies in at `attach.spawn`.
+
