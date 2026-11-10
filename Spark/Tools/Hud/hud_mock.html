@@ -171,6 +171,7 @@ function paintEdges() {
   if (S.death > 0.002) { P.vignette(S.light, 0.55 * S.death, 0.35); P.rect(0, 0, W, H, S.light, 0.07 * S.death); }
   if (S.overdriveIn > 0.002) P.vignette(Ice, 0.2 * S.overdriveIn, 0.5);
   if (S.health === 1 && S.death <= 0) P.vignette(Red, (0.1 + 0.16 * lowPulse()) * S.hudAlpha, 0.5);
+  if (S.bossDown >= 0 && S.bossDown < 1) { const fl = Math.exp(-5 * S.bossDown); P.rect(0, 0, W, H, WhiteC, 0.2 * fl); P.vignette(S.light, 0.45 * fl, 0.35); }
   const hurt = hurtAmount(); if (hurt > 0.002) { P.vignette(Red, 0.75 * hurt, 0.45); P.rect(0, 0, W, H, Red, 0.05 * hurt); }
 }
 
@@ -402,7 +403,7 @@ const HintRows = [
 const HintRowPitch = 31, HintRowsShown = 6, HintKeysX = 118;
 function paintHints(A) {
   if (!S.hints) return;
-  const Lt = mix(S.light, WhiteC, 0.45), x0 = 56, top = H - 62 - (HintRowsShown - 1) * HintRowPitch;
+  const Lt = mix(S.light, WhiteC, 0.45), x0 = 56, top = H - 62 - (W < 1600 ? 96 : 0) - (HintRowsShown - 1) * HintRowPitch;   // a narrow screen: above the instrument
   let any = 0; S.hints.forEach(h => any = Math.max(any, h.alpha));
   if (any <= 0.002) return;
   P.glowE(x0 + 120, top + 70, 300, 170, [0, 0, 0], 0.5 * A * any);

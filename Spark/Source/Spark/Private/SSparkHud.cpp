@@ -39,6 +39,8 @@ namespace SparkHud
 	constexpr float HintRowPitch = 31.0f;         // the controls list, lower left
 	constexpr int32 HintRowsShown = 6;
 	constexpr float HintKeysX = 118.0f;           // from the captions to the key caps
+	constexpr float HintNarrowScreen = 1600.0f;   // narrower than this (4:3, 5:4), the list sits above the instrument...
+	constexpr float HintNarrowLift = 96.0f;       // ...by this much
 
 	constexpr float BossHalfWidth = 330.0f;
 	constexpr float BossBar = 7.0f;
@@ -100,6 +102,9 @@ namespace SparkHud
 
 	/** The first run of a session gets the full title and the controls; reruns get on with it. */
 	static int32 RunsStarted = 0;
+
+	/** Rows of the controls list that have had their turn this session: a restart only brings up the rest. */
+	static bool HintsSeen[Hint_Num] = {};
 
 	// ---------------------------------------------------------------------------------------------
 
@@ -766,7 +771,12 @@ void SSparkHud::Construct(const FArguments& InArgs)
 	Light = LightColor(ESparkPolarity::Cyan);
 	DeathColor = Light;
 	bFirstRun = RunsStarted == 0;
-	bHints = bFirstRun;
+	bHints = false;
+	for (int32 i = 0; i < NumHints; ++i)
+	{
+		bHintDone[i] = HintsSeen[i];
+		bHints |= !bHintDone[i];
+	}
 	++RunsStarted;
 }
 
@@ -884,6 +894,7 @@ void SSparkHud::HandleEvent(ESparkEvent Type, float Value)
 		break;
 	case ESparkEvent::BossPhase:
 		BossHit = 1.0f;
+		ShowNotice(Value > 2.5f ? TEXT("FINAL PHASE") : TEXT("PHASE TWO"));
 		break;
 	case ESparkEvent::BossDown:
 		ShowMoment(Moment_BossDown, TEXT("WARDEN DOWN"), TEXT("THE DARK LETS GO"));
@@ -1050,6 +1061,7 @@ void SSparkHud::Advance(float DeltaTime)
 			if (bLeave && HintAlpha[i] <= 0.0f)
 			{
 				bHintDone[i] = true;
+				HintsSeen[i] = true;
 				continue;
 			}
 			HintSlot[i] = bNew ? static_cast<float>(Slot) : FMath::Lerp(HintSlot[i], static_cast<float>(Slot), 1.0f - FMath::Exp(-10.0f * DeltaTime));
@@ -1385,6 +1397,13 @@ void SSparkHud::PaintEdges(FPainter& P, const FVector2f& Screen) const
 	if (Frame.bValid && Frame.Health == 1 && !Frame.bDead)
 	{
 		P.Vignette(Screen, Red, (0.1f + 0.16f * (0.5f + 0.5f * FMath::Sin(HudTime * LowHealthPulse))) * Live, 0.5f);
+	}
+	if (bBossDown && SinceBossDown < 1.0f)
+	{
+		// The boss dies: the whole screen takes the light for a breath.
+		const float Flash = FMath::Exp(-5.0f * SinceBossDown);
+		P.Box(FVector2f::ZeroVector, Screen, White(0.2f * Flash), 0.0f);
+		P.Vignette(Screen, Light, 0.45f * Flash, 0.35f);
 	}
 	const float Hurt = HurtAmount();
 	if (Hurt > 0.002f)
@@ -2012,7 +2031,9 @@ void SSparkHud::PaintHints(FPainter& P, const FVector2f& Screen, float Alpha) co
 	// A short list at the lower left, out of the way of the action: caption, key caps, a dot, the pad button.
 	const FLinearColor Lt = Mix(Light, FLinearColor::White, 0.45f);
 	const float X0 = Margin;
-	const float Top = Screen.Y - DashFromBottom - (HintRowsShown - 1) * HintRowPitch;
+	// On a narrow screen the instrument reaches this far left: the list moves up out of its way.
+	const float Lift = Screen.X < HintNarrowScreen ? HintNarrowLift : 0.0f;
+	const float Top = Screen.Y - DashFromBottom - Lift - (HintRowsShown - 1) * HintRowPitch;
 	P.Glow(FVector2f(X0 + 120.0f, Top + 70.0f), 300.0f, 170.0f, FLinearColor::Black, 0.5f * Ah);
 	P.Text(TEXT("CONTROLS"), Font_Label, X0, Top - 30.0f, WithAlpha(Lt, 0.8f * Ah));
 	P.Line(FVector2f(X0, Top - 22.0f), FVector2f(X0 + 250.0f, Top - 22.0f), 1.0f, White(0.3f * Ah), White(0.0f));
