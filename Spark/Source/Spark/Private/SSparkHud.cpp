@@ -33,6 +33,7 @@ namespace SparkHud
 	constexpr float LabelDrop = 31.0f;            // baseline of the small labels under the instrument
 	constexpr float GrappleArc = 0.085f;          // half the grapple arc over the ring, in turns
 	constexpr float CellShatter = 0.5f;           // seconds a lost health cell takes to flicker out
+	constexpr float HurtEchoLength = 1.3f;        // seconds the health shows at the robot after a hit
 	constexpr float LowHealthPulse = 5.2f;        // radians per second: slow, urgent
 
 	constexpr float HintRowPitch = 31.0f;         // the controls list, lower left
@@ -41,6 +42,7 @@ namespace SparkHud
 
 	constexpr float BossHalfWidth = 330.0f;
 	constexpr float BossBar = 7.0f;
+	constexpr float BossBarDelay = 1.3f;          // seconds into the boss's entrance before the bar grows in
 	constexpr float BossFinale = 1.5f;            // seconds the bar takes to burst when the boss dies
 	constexpr float BossGhostWait = 0.45f;        // the damage ghost holds this long, then drains
 	constexpr float BossGhostDrain = 0.35f;       // per second
@@ -1204,7 +1206,11 @@ void SSparkHud::Advance(float DeltaTime)
 				BossGhost = Health;
 				BossHealthShown = Health;
 			}
-			BossIn = FMath::Min(1.0f, BossIn + DeltaTime / 1.1f);
+			// The name has its moment across the screen first; then the bar grows in under it.
+			if (!(MomentKind == Moment_Boss && MomentTime < BossBarDelay))
+			{
+				BossIn = FMath::Min(1.0f, BossIn + DeltaTime / 1.1f);
+			}
 			if (Health < BossHealthShown - 0.0005f)
 			{
 				BossGhostHold = BossGhostWait;
@@ -1383,8 +1389,8 @@ void SSparkHud::PaintEdges(FPainter& P, const FVector2f& Screen) const
 	const float Hurt = HurtAmount();
 	if (Hurt > 0.002f)
 	{
-		P.Vignette(Screen, Red, 0.62f * Hurt, 0.3f);
-		P.Box(FVector2f::ZeroVector, Screen, WithAlpha(Red, 0.07f * Hurt), 0.0f);
+		P.Vignette(Screen, Red, 0.75f * Hurt, 0.45f);
+		P.Box(FVector2f::ZeroVector, Screen, WithAlpha(Red, 0.05f * Hurt), 0.0f);
 	}
 	if (RespawnFlash > 0.002f)
 	{
@@ -1461,8 +1467,8 @@ void SSparkHud::PaintLive(FPainter& P, const FVector2f& Screen) const
 	{
 		const float X = Screen.X - Margin;
 		const float Y = TopY;
-		P.Glow(FVector2f(X - 70.0f, Y + 30.0f), 190.0f, 90.0f, FLinearColor::Black, 0.45f * A);
-		P.Text(FormatTime(Frame.RunTime), Font_Timer, X, Y + 30.0f, White(0.86f * A), 1.0f);
+		P.Glow(FVector2f(X - 70.0f, Y + 30.0f), 190.0f, 90.0f, FLinearColor::Black, 0.6f * A);
+		P.Text(FormatTime(Frame.RunTime), Font_Timer, X, Y + 30.0f, White(0.9f * A), 1.0f);
 		P.Line(FVector2f(X - GaugeWidth, Y + 48.0f), FVector2f(X, Y + 48.0f), 1.0f, White(0.05f * A), White(0.2f * A));
 		P.Text(TEXT("TIME"), Font_Label, X, Y + 67.0f, White(0.46f * A), 1.0f);
 	}
@@ -1511,9 +1517,9 @@ void SSparkHud::PaintScore(FPainter& P, const FVector2f& Screen, float A) const
 	{
 		const float X = Screen.X - Margin - GaugeWidth - 40.0f;
 		const float Y = TopY;
-		P.Glow(FVector2f(X - 60.0f, Y + 30.0f), 170.0f, 90.0f, FLinearColor::Black, 0.45f * A);
+		P.Glow(FVector2f(X - 60.0f, Y + 30.0f), 170.0f, 90.0f, FLinearColor::Black, 0.6f * A);
 		P.Text(FString::Printf(TEXT("%06d"), FMath::Max(FMath::RoundToInt(ShownScore), 0)), Font_Timer, X, Y + 30.0f - 2.0f * ScorePulse,
-			WithAlpha(Mix(FLinearColor::White, Hot, 0.5f * ScorePulse), A * (0.86f + 0.14f * ScorePulse)), 1.0f);
+			WithAlpha(Mix(FLinearColor::White, Hot, 0.5f * ScorePulse), A * (0.9f + 0.1f * ScorePulse)), 1.0f);
 		P.Line(FVector2f(X - 132.0f, Y + 48.0f), FVector2f(X, Y + 48.0f), 1.0f, White(0.05f * A), White(0.2f * A));
 		P.Text(TEXT("SCORE"), Font_Label, X, Y + 67.0f, White(0.46f * A), 1.0f);
 	}
@@ -1868,6 +1874,37 @@ void SSparkHud::PaintAim(FPainter& P, const FVector2f& Screen, float A) const
 		P.Text(WeaponNames[Frame.Weapon], Font_Label, At.X, At.Y, WithAlpha(Mix(Light, FLinearColor::White, 0.7f), An), 0.5f, 4.0f * (1.0f - Phase(WeaponNameTime, 0.0f, 0.2f)));
 	}
 
+	// --- a hit: the health shows at the robot for a moment, so nobody has to look down in a fight ---
+	const float SinceHit = FMath::Min(SinceHurt, Frame.SinceHurt);
+	if (SinceHit < HurtEchoLength && Frame.Health > 0 && !Frame.bDead)
+	{
+		const FLinearColor Red = Srgb(HurtRed);
+		const int32 Cells = FMath::Clamp(Frame.MaxHealth, 0, MaxCells);
+		const int32 Health = FMath::Clamp(Frame.Health, 0, Cells);
+		const float Ae = A * EaseOut(Phase(SinceHit, 0.0f, 0.08f)) * (1.0f - Phase(SinceHit, HurtEchoLength - 0.4f, 0.4f));
+		const FVector2f Mid = Robot + FVector2f(0.0f, 58.0f);
+		P.Glow(Mid, 70.0f, 24.0f, FLinearColor::Black, 0.55f * Ae);
+		for (int32 k = 0; k < Cells; ++k)
+		{
+			const FVector2f At = Mid + FVector2f((k - 0.5f * (Cells - 1)) * 15.0f, 0.0f);
+			if (k < Health)
+			{
+				P.Cell(At, 5.5f, 4.0f, -2.0f, WithAlpha(Health == 1 ? Mix(Red, FLinearColor::White, 0.35f) : FLinearColor::White, 0.95f * Ae));
+			}
+			else
+			{
+				P.CellOutline(At, 5.5f, 4.0f, -2.0f, White(0.4f * Ae));
+				if (k == Health)
+				{
+					// The one just lost.
+					const float Lost = 1.0f - Phase(SinceHit, 0.0f, 0.45f);
+					P.Glow(At, 16.0f, Red, 0.9f * Ae * Lost);
+					P.Cell(At, 5.5f, 4.0f, -2.0f, WithAlpha(Red, Ae * Lost));
+				}
+			}
+		}
+	}
+
 	// --- mouse: the OS crosshair is the aim point; a faint line a short way toward it shows the direction ---
 	if (AimLine > 0.002f)
 	{
@@ -1921,12 +1958,12 @@ void SSparkHud::PaintAim(FPainter& P, const FVector2f& Screen, float A) const
 		if (bFull || LanceSnap > 0.0f)
 		{
 			// Four ticks lock on around the arc.
-			const float Tick = Radius + 4.0f + 18.0f * LanceSnap;
+			const float Inner = Radius + 4.0f + 18.0f * LanceSnap;
 			for (int32 j = 0; j < 4; ++j)
 			{
 				const float Angle = (0.25f + 0.5f * j) * PI;
 				const FVector2f Dir(FMath::Cos(Angle), FMath::Sin(Angle));
-				P.Line(Aim + Dir * Tick, Aim + Dir * (Tick + 8.0f), 2.0f, White(A), White(A));
+				P.Line(Aim + Dir * Inner, Aim + Dir * (Inner + 8.0f), 2.0f, White(A), White(A));
 			}
 		}
 	}
@@ -2152,13 +2189,13 @@ void SSparkHud::PaintFinish(FPainter& P, const FVector2f& Screen) const
 
 	// Five stats in a row, each counting up: motes, kills, score, best combo, deaths.
 	{
-		struct FStat
+		struct FCardStat
 		{
 			FString Number;
 			FString Total;
 			const TCHAR* Label;
 		};
-		const FStat Stats[5] = {
+		const FCardStat CardStats[5] = {
 			{ FString::FromInt(FMath::RoundToInt(FinalMotes * In(1.1f, 0.7f))), FString::Printf(TEXT(" / %d"), FinalTotal), TEXT("MOTES") },
 			{ FString::FromInt(FMath::RoundToInt(FinalKills * In(1.18f, 0.7f))), FString(), FinalKills == 1 ? TEXT("KILL") : TEXT("KILLS") },
 			{ FString::FromInt(FMath::RoundToInt(FinalScore * In(1.26f, 0.9f))), FString(), TEXT("SCORE") },
@@ -2167,7 +2204,7 @@ void SSparkHud::PaintFinish(FPainter& P, const FVector2f& Screen) const
 		};
 		for (int32 i = 0; i < 5; ++i)
 		{
-			const FStat& Stat = Stats[i];
+			const FCardStat& Stat = CardStats[i];
 			const float Ai = In(1.1f + i * 0.08f, 0.5f);
 			const float StatX = CX + (i - 2) * FinishStatPitch;
 			const float W1 = P.Measure(Stat.Number, Font_Stat);

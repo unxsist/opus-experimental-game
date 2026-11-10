@@ -171,7 +171,7 @@ function paintEdges() {
   if (S.death > 0.002) { P.vignette(S.light, 0.55 * S.death, 0.35); P.rect(0, 0, W, H, S.light, 0.07 * S.death); }
   if (S.overdriveIn > 0.002) P.vignette(Ice, 0.2 * S.overdriveIn, 0.5);
   if (S.health === 1 && S.death <= 0) P.vignette(Red, (0.1 + 0.16 * lowPulse()) * S.hudAlpha, 0.5);
-  const hurt = hurtAmount(); if (hurt > 0.002) { P.vignette(Red, 0.62 * hurt, 0.3); P.rect(0, 0, W, H, Red, 0.07 * hurt); }
+  const hurt = hurtAmount(); if (hurt > 0.002) { P.vignette(Red, 0.75 * hurt, 0.45); P.rect(0, 0, W, H, Red, 0.05 * hurt); }
 }
 
 function paintCluster(A) {
@@ -262,6 +262,7 @@ function paintCluster(A) {
   }
 }
 const GrappleArc = 0.085, HealthStart = 88, HealthPitch = 27, EnergyStart = 99, EnergyPitch = 43, LabelDrop = 31, GroupGap = 236, SlotStart = 284, SlotPitch = 88, CellShatter = 0.5;
+const HurtEchoLength = 1.3;
 const WeaponNames = ['PULSE', 'SCATTER', 'LANCE'];
 
 function paintAim(A) {
@@ -269,6 +270,14 @@ function paintAim(A) {
   if (S.weaponName < 0.9) {  // the weapon's name at the robot, for a moment after a switch
     const t = S.weaponName, an = A * eo(clamp01(t / 0.12)) * (1 - clamp01((t - 0.55) / 0.35)), y = py - 58 - 6 * eo(clamp01(t / 0.3));
     P.glowE(px, y - 4, 70, 26, [0, 0, 0], 0.5 * an); P.text(WeaponNames[S.weapon], F.Label, px, y, mix(L, WhiteC, 0.7), an, 0.5, 4 * (1 - clamp01(t / 0.2))); }
+  if (S.sinceHurt < HurtEchoLength && S.health > 0) {   // a hit: the health shows at the robot for a moment
+    const t = S.sinceHurt, ae = A * eo(clamp01(t / 0.08)) * (1 - clamp01((t - (HurtEchoLength - 0.4)) / 0.4)), my = py + 58;
+    P.glowE(px, my, 70, 24, [0, 0, 0], 0.55 * ae);
+    for (let k = 0; k < S.maxHealth; k++) { const x = px + (k - (S.maxHealth - 1) / 2) * 15;
+      if (k < S.health) P.poly(cell(x, my, 5.5, 4, -2), S.health === 1 ? mix(Red, WhiteC, 0.35) : WhiteC, 0.95 * ae);
+      else { outline(cell(x, my, 5.5, 4, -2), 1, WhiteC, 0.4 * ae);
+        if (k === S.health) { const lost = 1 - clamp01(t / 0.45); P.glow(x, my, 16, Red, 0.9 * ae * lost); P.poly(cell(x, my, 5.5, 4, -2), Red, ae * lost); } } }
+  }
   if (S.aimLine > 0.002) {   // mouse: a faint line a short way toward the crosshair
     const dx = ax - px, dy = ay - py, len = Math.hypot(dx, dy);
     if (len > 70) { const ux = dx / len, uy = dy / len, a1 = Math.min(48 + 86, len - 18);
@@ -297,8 +306,8 @@ const fmtScore = n => String(Math.round(n)).padStart(6, '0');
 function paintScore(A) {
   // --- score, beside the time ---
   { const x = W - 56 - 168 - 40, y = 52, pu = S.scorePulse;
-    P.glowE(x - 60, y + 30, 170, 90, [0, 0, 0], 0.45 * A);
-    P.text(fmtScore(S.score), F.Timer, x, y + 30 - 2 * pu, mix(WhiteC, Hot, 0.5 * pu), A * (0.86 + 0.14 * pu), 1);
+    P.glowE(x - 60, y + 30, 170, 90, [0, 0, 0], 0.6 * A);
+    P.text(fmtScore(S.score), F.Timer, x, y + 30 - 2 * pu, mix(WhiteC, Hot, 0.5 * pu), A * (0.9 + 0.1 * pu), 1);
     P.line(x - 132, y + 48, x, y + 48, 1, WhiteC, A * 0.05, A * 0.2);
     P.text('SCORE', F.Label, x, y + 67, WhiteC, A * 0.46, 1); }
   // --- combo, under the time: hotter and less steady as it climbs ---
@@ -427,8 +436,8 @@ function paintLive() {
   }
   // --- timer, top right ---
   { const x = W - 56, y = 52; const t = S.time; const str = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${Math.floor(t * 10 % 10)}`;
-    P.glowE(x - 70, y + 30, 190, 90, [0, 0, 0], 0.45 * A);
-    P.text(str, F.Timer, x, y + 30, WhiteC, A * 0.86, 1);
+    P.glowE(x - 70, y + 30, 190, 90, [0, 0, 0], 0.6 * A);
+    P.text(str, F.Timer, x, y + 30, WhiteC, A * 0.9, 1);
     P.line(x - 168, y + 48, x, y + 48, 1, WhiteC, A * 0.05, A * 0.2);
     P.text('TIME', F.Label, x, y + 67, WhiteC, A * 0.46, 1);
   }
@@ -526,7 +535,7 @@ function apply() {
   if (view === 'lockdown') { S.moment = { kind: 0, text: 'LOCKDOWN', sub: '3 WAVES', t: n('t') ?? 0.5 }; S.arenaIn = clamp01(((n('t') ?? 0.5) - 0.9) / 0.4); S.wave = 1; S.left = 9; S.waveFlash = 1; S.owned = 3; S.energy = 0.8; S.aimLine = 1; }
   if (view === 'clear') { S.moment = { kind: 1, text: 'CLEAR', sub: 'THE GATES OPEN', t: n('t') ?? 0.6 }; S.owned = 3; S.energy = 2.2; S.score = 7400; S.comboShown = 9; S.comboShow = 0.3; S.comboLeft = 0; }
   if (view === 'pickup') { S.moment = { kind: 2, text: 'SCATTER', sub: 'ACQUIRED', weapon: 1, t: n('t') ?? 0.7 }; S.owned = 3; S.weapon = 1; S.weaponFlash = 0.6; S.hints = hintSet([14]); }
-  if (view === 'bossin') { const t = n('t') ?? 0.6; S.moment = { kind: 3, text: 'THE WARDEN', sub: 'IT HAS SEEN YOUR LIGHT', t }; S.bossIn = clamp01(t / 1.2); S.owned = 7; S.energy = 3; }
+  if (view === 'bossin') { const t = n('t') ?? 0.6; S.moment = { kind: 3, text: 'THE WARDEN', sub: 'IT HAS SEEN YOUR LIGHT', t }; S.bossIn = clamp01((t - 1.3) / 1.1); S.owned = 7; S.energy = 3; }
   if (view === 'bossdown') { const t = n('t') ?? 0.5; S.moment = { kind: 4, text: 'WARDEN DOWN', sub: 'THE DARK LETS GO', t }; S.bossIn = 1; S.bossHealth = 0; S.bossGhost = Math.max(0, 0.12 - t * 0.5); S.bossPhase = 3; S.bossDown = t; S.owned = 7; S.energy = 1.2; S.score = 152800; }
   if (view === 'hints') { S.hints = hintSet([0, 1, 2, 3, 4, 5]); S.aimLine = 1; }
   if (view === 'finish') { S.hudAlpha = 0; S.finish = +(q.get('t') || 1.2); S.motes = +(q.get('motes') || 21); S.hudTime = 0.6; S.kills = 87; S.bestCombo = 23; S.score = 152800; }
