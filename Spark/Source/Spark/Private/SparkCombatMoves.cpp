@@ -978,8 +978,13 @@ bool ASparkCharacter::TickBot(ASparkLevel* Level, float DeltaTime)
 	const float Dist = FVector::Dist(FVector(Target.X, 0, Target.Z), FVector(P.X, 0, P.Z));
 	if (bTarget)
 	{
-		AimDir = FVector(Target.X - P.X, 0.0f, Target.Z - P.Z).GetSafeNormal();
+		// A hand on a mouse, not a turret: the aim swings to the target and wavers a little.
+		const float Wanted = FMath::Atan2(Target.Z - P.Z, Target.X - P.X) + 0.05f * FMath::Sin(Clock * 7.3f) + 0.03f * FMath::Sin(Clock * 17.0f);
+		const float Off = FMath::FindDeltaAngleRadians(BotAim, Wanted);
+		BotAim += FMath::Clamp(Off, -7.5f * DeltaTime, 7.5f * DeltaTime);
+		AimDir = FVector(FMath::Cos(BotAim), 0.0f, FMath::Sin(BotAim));
 		AimPoint = Target;
+		const bool bOnTarget = FMath::Abs(FMath::FindDeltaAngleRadians(BotAim, Wanted)) < 0.22f;
 		if (bShield && ShieldColor == Polarity && !bBolt)
 		{
 			SwitchPolarity();
@@ -998,7 +1003,7 @@ bool ASparkCharacter::TickBot(ASparkLevel* Level, float DeltaTime)
 		{
 			SelectWeapon(Want);
 		}
-		bFireHeld = Weapon == 2 ? LanceCharge < 0.97f : true;
+		bFireHeld = bOnTarget && (Weapon == 2 ? LanceCharge < 0.97f : true);
 		// Close enough to cut.
 		if (!bSoft && Dist < 190.0f && BotBladeClock <= 0.0f)
 		{
@@ -1009,6 +1014,7 @@ bool ASparkCharacter::TickBot(ASparkLevel* Level, float DeltaTime)
 	else
 	{
 		AimDir = FVector(AutoDir, 0.0f, 0.0f);
+		BotAim = AutoDir > 0.0f ? 0.0f : PI;
 	}
 	// Bolts about to land that cannot be swallowed: send them back.
 	if (BotBladeClock <= 0.0f && bBolt && Level->CountShots(P, 200.0f) >= 3)

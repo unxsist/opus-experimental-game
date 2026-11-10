@@ -114,5 +114,18 @@ g.put(8, TOP, "K")
 g.put(4, TOP, "E")
 g.fill(0, TOP + 9, W - 1, H - 1)   # the roof
 
+# --- Company: the tower is not empty any more --------------------------------------------------------
+g.put(20, A + 4, "z")              # floor A: a swarm over the mite
+g.put(34, A, "&")
+g.put(36, A, "&")
+g.put(18, B + 3, "z")              # floor B: a swarm joins the turret
+g.put(30, E, "T")                  # floor E: a storm turret sweeps the laser hall
+g.put(28, E, "&")
+g.put(32, E, "&")
+g.put(31, S2 + 4, "M")             # the shaft: bombers hunt the climber
+g.put(36, S2 + 5, "M")
+g.put(24, S3 + 4, "z")
+g.put(8, TOP + 4, "w")
+
 g.write(2, "tower_gen.py")
 print("\n".join(g.rows()))

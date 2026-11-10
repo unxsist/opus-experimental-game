@@ -251,6 +251,7 @@ private:
 	bool bAllWeapons = false;
 	bool bBotFighting = false;
 	float BotSwitchClock = 0.0f;
+	float BotAim = 0.0f;          // where the autopilot is pointing (radians)
 	float BotSavedDir = 1.0f;     // which way the level was going before the fight
 
 	UPROPERTY(VisibleAnywhere)
