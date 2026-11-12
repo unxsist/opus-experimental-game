@@ -45,6 +45,7 @@ namespace Spark
 		float Bloom = 1.1f;
 		float BloomThreshold = -1.0f;    // the dark blooms everything; a bright place only lets real light bloom
 		float RobotHaze = 2.0f;          // how much the robot's own light hangs in the air
+		float RobotLight = 1.0f;         // the robot's own light, turned down where the walls are white or glossy
 		float Vignette = 0.5f;
 		float ShaftCandelas = 9000.0f;
 		float FightDim = 1.0f;           // how much of the key and fill light is left while the gates are shut
@@ -59,9 +60,9 @@ namespace Spark
 			P.Fog = FLinearColor(0.060f, 0.100f, 0.105f); P.FogDensity = 0.03f; P.FogAlbedo = FColor(232, 242, 236);
 			P.Shaft = FLinearColor(1.0f, 0.86f, 0.55f); P.ShaftCandelas = 16000.0f;
 			P.Fill = FLinearColor(0.62f, 0.82f, 0.90f); P.FillLux = 1.1f;
-			P.Sky = FLinearColor(0.50f, 0.74f, 1.0f); P.SkyGlow = 6.0f;
+			P.Sky = FLinearColor(0.42f, 0.68f, 1.0f); P.SkyGlow = 0.95f;
 			P.Lamp = FLinearColor(1.0f, 0.90f, 0.72f);
-			P.Bloom = 0.8f; P.BloomThreshold = 0.9f; P.RobotHaze = 0.6f; P.Vignette = 0.4f; P.FightDim = 0.45f;
+			P.Bloom = 0.8f; P.BloomThreshold = 0.9f; P.RobotHaze = 0.6f; P.RobotLight = 0.42f; P.Vignette = 0.4f; P.FightDim = 0.45f;
 			break;
 		case 2:  // The Data Core: black glass, violet dusk, magenta through the gaps.
 			P.Moon = FLinearColor(0.50f, 0.34f, 1.0f); P.MoonLux = 7.0f;
@@ -69,16 +70,16 @@ namespace Spark
 			P.Shaft = FLinearColor(1.0f, 0.22f, 0.78f); P.ShaftCandelas = 9000.0f;
 			P.Fill = FLinearColor(0.30f, 0.26f, 0.75f); P.FillLux = 0.5f;
 			P.Lamp = FLinearColor(0.35f, 0.95f, 1.0f);
-			P.Bloom = 1.2f; P.RobotHaze = 0.9f; P.Vignette = 0.5f; P.FightDim = 0.7f;
+			P.Bloom = 1.2f; P.RobotHaze = 0.8f; P.RobotLight = 0.7f; P.Vignette = 0.5f; P.FightDim = 0.7f;
 			break;
 		case 3:  // The Cleanroom: white, even, cold. It goes dark when the Warden wakes.
 			P.Moon = FLinearColor(0.96f, 0.98f, 1.0f); P.MoonLux = 8.0f;
 			P.Fog = FLinearColor(0.085f, 0.095f, 0.11f); P.FogDensity = 0.02f; P.FogAlbedo = FColor(245, 246, 248);
 			P.Shaft = FLinearColor(0.90f, 0.97f, 1.0f); P.ShaftCandelas = 10000.0f;
 			P.Fill = FLinearColor(0.90f, 0.95f, 1.0f); P.FillLux = 1.6f;
-			P.Sky = FLinearColor(0.92f, 0.96f, 1.0f); P.SkyGlow = 3.5f;
+			P.Sky = FLinearColor(0.80f, 0.88f, 1.0f); P.SkyGlow = 0.85f;
 			P.Lamp = FLinearColor(0.85f, 0.95f, 1.0f);
-			P.Bloom = 0.7f; P.BloomThreshold = 0.9f; P.RobotHaze = 0.4f; P.Vignette = 0.3f; P.FightDim = 0.12f;
+			P.Bloom = 0.7f; P.BloomThreshold = 0.9f; P.RobotHaze = 0.4f; P.RobotLight = 0.38f; P.Vignette = 0.3f; P.FightDim = 0.12f;
 			break;
 		case 4:  // The workshop: a dark room, warm work lights, a cool edge from the door.
 			P.Moon = FLinearColor(0.50f, 0.66f, 1.0f); P.MoonLux = 3.0f;

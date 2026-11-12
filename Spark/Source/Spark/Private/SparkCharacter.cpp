@@ -201,6 +201,7 @@ void ASparkCharacter::BeginPlay()
 		bIntro = false;
 	}
 	CoreLight->SetVolumetricScatteringIntensity(Spark::Palette().RobotHaze);
+	RobotLight = Spark::Palette().RobotLight;
 	SparkMPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_Spark.MPC_Spark"));
 	ApplyPolarity(false);
 	CameraDistance = Tune::CameraDistance;
@@ -944,7 +945,7 @@ void ASparkCharacter::UpdateVisual(float DeltaTime)
 
 	const float Pulse = 1.0f + 0.06f * FMath::Sin(Clock * 6.0f) + 2.5f * Flash;
 	// In the workshop the robot is lit by the work lights; its own glow is an accent, not the sun.
-	CoreLight->SetIntensity(Tune::CoreCandelas * Pulse * (bHub ? 0.16f : 1.0f));
+	CoreLight->SetIntensity(Tune::CoreCandelas * Pulse * (bHub ? 0.16f : RobotLight));
 	FillLight->SetIntensity(Tune::FillCandelas * (1.0f + Flash) * (bHub ? 0.0f : 1.0f));
 	if (GlowMid)
 	{
