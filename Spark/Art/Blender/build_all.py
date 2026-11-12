@@ -17,8 +17,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SCRIPTS = ["build_robot.py", "build_hull.py", "build_platforms.py", "build_gears.py", "build_lamps.py",
            "build_structure.py", "build_gameplay.py", "build_threats.py", "build_combat.py", "build_augments.py", "build_overgrowth.py", "build_background.py",
            "build_glasshouse.py", "build_datacore.py", "build_cleanroom.py"]
-           "build_structure.py", "build_gameplay.py", "build_threats.py", "build_combat.py", "build_overgrowth.py", "build_background.py",
-           "build_glasshouse.py"]
 SCRIPTS = [s for s in SCRIPTS if os.path.exists(os.path.join(HERE, s))]
 
 
