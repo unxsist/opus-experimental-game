@@ -400,7 +400,9 @@ bool ASparkLevel::DamageEnemy(FEnemy& E, float Damage, const FVector& Impulse, E
 
 void ASparkLevel::EnemyFire(const FVector& From, float Angle, float Speed, ESparkPolarity Color)
 {
-	FireShot(From, Fight::Dir2(Angle), Speed, 1.0f, Color, false, 6.0f, false, 1.0f);
+	// The machine learns: its bolts fly faster in every place the robot gets to (the robot is stronger there too).
+	const float Threat = 1.0f + 0.14f * FMath::Clamp(Spark::LevelIndex, 0, 3);
+	FireShot(From, Fight::Dir2(Angle), Speed * Threat, 1.0f, Color, false, 6.0f, false, 1.0f);
 	// A storm of them is a texture, not a hundred events.
 	if (ShotSoundClock <= 0.0f)
 	{
