@@ -137,6 +137,7 @@ private:
 	float ConfirmClock = 10.0f;
 	FString DenyText;
 	double LastTick = 0.0;                // wall clock of the last tick: a gap means the screen was reopened
+	bool bEverTicked = false;
 
 	// Things that flash when they change (1 falling to 0).
 	float PartFlash[MaxParts] = {};

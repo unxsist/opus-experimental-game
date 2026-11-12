@@ -833,10 +833,11 @@ void SSparkWorkbench::Tick(const FGeometry& AllottedGeometry, const double InCur
 {
 	SLeafWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
 	// Hidden widgets are not ticked: a gap means the screen has just come up again.
-	if (InCurrentTime - LastTick > 0.5)
+	if (!bEverTicked || InCurrentTime - LastTick > 0.5)
 	{
 		Reopen();
 	}
+	bEverTicked = true;
 	LastTick = InCurrentTime;
 	// Engine frame time rather than Slate's wall clock, so fixed-step captures animate at the right speed.
 	Advance(FMath::Clamp(static_cast<float>(FApp::GetDeltaTime()), 0.0f, 0.1f));
@@ -1134,6 +1135,12 @@ void SSparkWorkbench::PaintBackdrop(FPainter& P, const FLayout& L, float A) cons
 	const float Bottom = L.H - 44.0f;
 	const FVector2f Bulb(L.W * SparkWb::RobotX + 34.0f, L.H * SparkWb::RobotY - SparkWb::BulbUp);
 	const float Grow = EaseOut(Phase(OpenClock, 0.0f, 0.5f));
+	{
+		// The beam itself: faint, brightest at the bulb.
+		const FVector2f Beam[3] = { Bulb, FVector2f(RulerX, FMath::Lerp(Bulb.Y, Top, Grow)), FVector2f(RulerX, FMath::Lerp(Bulb.Y, Bottom, Grow)) };
+		const FLinearColor BeamColors[3] = { WithAlpha(Cy, 0.09f * A), WithAlpha(Cy, 0.02f * A), WithAlpha(Cy, 0.02f * A) };
+		P.Poly(Beam, BeamColors, 3);
+	}
 	P.Line(Bulb, FVector2f(RulerX, FMath::Lerp(Bulb.Y, Top, Grow)), 1.0f, WithAlpha(Cy, 0.0f), WithAlpha(Cy, 0.16f * A));
 	P.Line(Bulb, FVector2f(RulerX, FMath::Lerp(Bulb.Y, Bottom, Grow)), 1.0f, WithAlpha(Cy, 0.0f), WithAlpha(Cy, 0.16f * A));
 	P.Line(FVector2f(RulerX, FMath::Lerp(Bulb.Y, Top, Grow)), FVector2f(RulerX, FMath::Lerp(Bulb.Y, Bottom, Grow)), 1.0f, WithAlpha(Cy, 0.34f * A), WithAlpha(Cy, 0.34f * A));

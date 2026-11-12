@@ -24,7 +24,8 @@ Views:
 | `hints` | the first six rows of the controls list |
 | `finish` | the end card (`&motes=24` for a perfect run, `&t=` for the time into it) |
 
-`&amber=1` switches the light, `&bright=1` puts a bright band behind the top row and `&chaos=1`
+`&has=dash,scatter,nova` shows the instrument for a robot with only those parts (`&has=none` is the bare
+bulb a new game starts with; left out, it has everything). `&amber=1` switches the light, `&bright=1` puts a bright band behind the top row and `&chaos=1`
 fills the screen with bolts and explosions, both to test legibility. `&health=1` sets the health.
 
 When the C++ layout changes, change the mock with it.

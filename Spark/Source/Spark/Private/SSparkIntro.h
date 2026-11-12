@@ -81,6 +81,7 @@ private:
 	bool bPad = false;                    // the last input came from a gamepad
 	bool bSkipHot = false;                // the pointer is over SKIP
 	double LastTick = 0.0;                // wall clock of the last tick: a gap means the screen was reopened
+	bool bEverTicked = false;
 	TArray<float> LineTimes;              // when each line of the caption starts (for the sound)
 	int32 LinesCued = 0;
 	TArray<FArt> Art;                     // one per panel

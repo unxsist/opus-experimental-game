@@ -177,10 +177,11 @@ void SSparkIntro::Tick(const FGeometry& AllottedGeometry, const double InCurrent
 {
 	SLeafWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
 	// Hidden widgets are not ticked: a gap means the screen has just come up, for whatever level is next.
-	if (InCurrentTime - LastTick > 0.5)
+	if (!bEverTicked || InCurrentTime - LastTick > 0.5)
 	{
 		Restart();
 	}
+	bEverTicked = true;
 	LastTick = InCurrentTime;
 	// Engine frame time rather than Slate's wall clock, so fixed-step captures animate at the right speed.
 	Advance(FMath::Clamp(static_cast<float>(FApp::GetDeltaTime()), 0.0f, 0.1f));

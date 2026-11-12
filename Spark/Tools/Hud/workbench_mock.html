@@ -203,6 +203,8 @@ function paintBackdrop(A) {
   P.gradX(X0 - 260, X0 - 20, 0, H, Ink, 0, 0.86 * A); P.rect(X0 - 20, 0, W - X0 + 20, H, Ink, 0.86 * A);
   P.gradY(X0 - 260, W, 0, 150, BlackC, 0.5 * A, 0); P.gradY(X0 - 260, W, H - 150, H, BlackC, 0, 0.5 * A);
   const bulb = [W * RobotX + 34, H * RobotY - 150];
+  { const lg = g.createLinearGradient(bulb[0] * Scale, 0, (X0 - 34) * Scale, 0); lg.addColorStop(0, css(Light, 0.09 * A)); lg.addColorStop(1, css(Light, 0.02 * A));   // the beam itself: faint, brightest at the bulb
+    g.fillStyle = lg; g.beginPath(); g.moveTo(bulb[0] * Scale, bulb[1] * Scale); g.lineTo((X0 - 34) * Scale, 44 * Scale); g.lineTo((X0 - 34) * Scale, (H - 44) * Scale); g.closePath(); g.fill(); }
   P.line(bulb[0], bulb[1], X0 - 34, 44, 1, Light, 0, 0.16 * A); P.line(bulb[0], bulb[1], X0 - 34, H - 44, 1, Light, 0, 0.16 * A);
   P.line(X0 - 34, 44, X0 - 34, H - 44, 1, Light, 0.34 * A, 0.34 * A);
   for (let i = 0; i <= 20; i++) { const y = 44 + (H - 88) * i / 20, big = i % 5 === 0; P.line(X0 - 34, y, X0 - 34 + (big ? 10 : 5), y, 1, Light, (big ? 0.6 : 0.3) * A, 0); }
