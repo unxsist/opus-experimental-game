@@ -455,7 +455,8 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 		const bool bNear = bPlayerLive && Dist < Fight::Sight;
 		const float Face = (P.X >= Center.X) ? 22.0f : 158.0f;
 		// The machine learns: in every later place its aimed shots lead a moving robot a little better.
-		const float Lead = 0.3f * FMath::Clamp(Spark::LevelIndex, 0, 3);
+		// (Not while something chases the robot: a race is no place to be sniped.)
+		const float Lead = (bSurgeActive || bChaseActive) ? 0.0f : 0.3f * FMath::Clamp(Spark::LevelIndex, 0, 3);
 		const FVector Ahead = ToPlayer + Player->GetVelocity() * (Lead * Dist / (Fight::BoltSpeed * (1.0f + 0.14f * FMath::Clamp(Spark::LevelIndex, 0, 3))));
 		const float LeadAngle = FMath::Atan2(static_cast<float>(Ahead.Z), static_cast<float>(Ahead.X));
 
