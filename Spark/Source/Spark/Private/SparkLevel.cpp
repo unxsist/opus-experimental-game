@@ -1179,12 +1179,13 @@ void ASparkLevel::BuildHub()
 		L->SetWorldRotation((Toward - At).Rotation());
 	};
 	const FVector Robot = Floor + FVector(0.0f, 0.0f, 150.0f);
-	Spot(Robot + FVector(-260.0f, 420.0f, 520.0f), Robot, FLinearColor(1.0f, 0.80f, 0.56f), 5200.0f, 30.0f, true);
-	Spot(Robot + FVector(420.0f, -240.0f, 380.0f), Robot, FLinearColor(0.45f, 0.70f, 1.0f), 6500.0f, 26.0f, false);
-	Spot(Robot + FVector(0.0f, -150.0f, 700.0f), Floor, FLinearColor(1.0f, 0.74f, 0.46f), 4200.0f, 38.0f, true);
+	// The light is on the robot and its stand; the room behind stays in the half-dark so the screens can be read over it.
+	Spot(Robot + FVector(-240.0f, 520.0f, 430.0f), Robot, FLinearColor(1.0f, 0.82f, 0.60f), 5600.0f, 15.0f, true);
+	Spot(Robot + FVector(420.0f, -240.0f, 380.0f), Robot, FLinearColor(0.45f, 0.70f, 1.0f), 6500.0f, 20.0f, false);
+	Spot(Robot + FVector(0.0f, -60.0f, 760.0f), Floor + FVector(0.0f, 20.0f, 0.0f), FLinearColor(1.0f, 0.74f, 0.46f), 5200.0f, 21.0f, true);
 	for (int32 i = -2; i <= 3; ++i)
 	{
-		AddLight(Floor + FVector(i * 520.0f + 130.0f, Spark::BackY + 90.0f, 330.0f + 60.0f * (i & 1)), FLinearColor(1.0f, 0.70f, 0.42f), 90.0f, 800.0f);
+		AddLight(Floor + FVector(i * 520.0f + 130.0f, Spark::BackY + 90.0f, 330.0f + 60.0f * (i & 1)), FLinearColor(1.0f, 0.70f, 0.42f), 16.0f, 620.0f);
 	}
 	// The rest of the room: columns, a pipe run, a fan turning slowly, cables in front of the lens.
 	for (float X : { -1500.0f, -900.0f, 1300.0f, 1900.0f })

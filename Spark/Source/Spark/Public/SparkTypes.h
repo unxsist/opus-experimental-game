@@ -83,7 +83,7 @@ namespace Spark
 			P.Bloom = 0.7f; P.BloomThreshold = 0.9f; P.RobotHaze = 0.4f; P.RobotLight = 0.38f; P.Vignette = 0.3f; P.FightDim = 0.12f;
 			break;
 		case 4:  // The workshop: a dark room, warm work lights, a cool edge from the door.
-			P.Moon = FLinearColor(0.50f, 0.66f, 1.0f); P.MoonLux = 3.0f;
+			P.Moon = FLinearColor(0.50f, 0.66f, 1.0f); P.MoonLux = 0.9f;
 			P.Fog = FLinearColor(0.012f, 0.011f, 0.014f); P.FogDensity = 0.012f; P.FogAlbedo = FColor(235, 225, 215);
 			P.Shaft = FLinearColor(1.0f, 0.72f, 0.42f);
 			P.Lamp = FLinearColor(1.0f, 0.74f, 0.46f);
