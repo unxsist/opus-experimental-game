@@ -222,4 +222,9 @@ top, back, front, lit, and the scrap and mirror variants).
 
 Checks beyond the verifier: `SPARK_BACKFACE=1` renders every asset from six sides with back faces
 in red and counts them (Unreal culls back faces, Cycles does not, so an inside-out part is
-invisible in the previews and a hole in the game); `SPARK_FAST=1` renders one preview per asset.
+invisible in the previews and a hole in the game); `SPARK_FAST=1` renders one preview per asset;
+`SPARK_HERO=1` stops after the fully built robot and the hub scene.
+
+Cost in the game: a fully built robot is eleven extra meshes and about 69k triangles on top of the
+robot's own 46k, with 2 to 10 material slots each (the hub pieces have 11 to 14). If the draw calls
+ever matter, merge slots in the engine materials rather than here.

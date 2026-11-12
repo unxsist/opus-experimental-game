@@ -51,7 +51,7 @@
         0.135
       ],
       "origin": "the robot's core center, facing +X (robot space, same as robot_body): attach at the robot's origin, no offset",
-      "triangles": 7272,
+      "triangles": 7848,
       "material_slots": [
         "Steel_Brushed",
         "Carbon",
