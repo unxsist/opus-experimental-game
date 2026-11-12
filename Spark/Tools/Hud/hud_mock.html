@@ -107,6 +107,7 @@ const F = {
 const capH = size => size * 96 / 72 * 0.711;
 
 // ---- state (mirrors the widget's members and the frame) ----
+const HasList = q.get('has'), Has = name => HasList === null || HasList.split(',').includes(name);
 const Red = [0xff, 0x3b, 0x30], Hot = [0xff, 0x8f, 0x3c], Ice = [0x9f, 0xe8, 0xff], Violet = [0xc0, 0x8c, 0xff];
 const eo = t => 1 - Math.pow(1 - t, 3), smooth = t => t * t * (3 - 2 * t);
 const S = {
@@ -118,7 +119,7 @@ const S = {
   motePulse: 0, fly: null,
   notice: null, noticeT: 0,
   death: 0,
-  finish: 0,
+  finish: 0, lumen: 1240, lumenRun: 385, lumenPulse: 0, lumenGain: 0,
   playerX: W * 0.5, playerY: H * 0.56,
   // combat
   health: 5, maxHealth: 5, sinceHurt: 100, cellLost: [100, 100, 100, 100, 100], cellGain: [0, 0, 0, 0, 0],
@@ -178,21 +179,25 @@ function paintEdges() {
 function paintCluster(A) {
   const L = S.light, Lt = mix(L, WhiteC, 0.45), cx = W / 2, cy = H - 62, d = S.dash;
   P.glowE(cx, cy + 6, 660, 92, [0, 0, 0], 0.62 * A);
-  // --- dash ring between the two light pips ---
+  // what the robot carries decides what is here at all (&has=dash,grapple,scatter,lance,nova,overdrive,swarm; &has=none for a bare bulb)
+  const bDash = Has('dash'), bGrapple = Has('grapple'), bSkills = Has('nova') || Has('overdrive') || Has('swarm');
+  // --- dash ring (with the fins) between the two light pips ---
+  if (bDash) {
   P.glow(cx, cy, 30 + 14 * S.dashFlash, L, A * Math.min(0.42 * d + 0.6 * S.dashFlash, 1));
   P.ring(cx, cy, 13, 1.5, WhiteC, A * 0.22);
   P.ring(cx, cy, 13, 1.5, Lt, A * 0.95, 0, d);
   P.disc(cx, cy, 4.5 * d + 3 * S.dashFlash, WhiteC, A * d);
   if (S.dashRipple < 1) P.ring(cx, cy, 13 + 24 * S.dashRipple, 1.2, Lt, A * 0.7 * (1 - S.dashRipple));
+  } else { P.glow(cx, cy, 20, L, 0.5 * A); P.spark(cx, cy, 6, WhiteC, 0.9 * A); }   // a bare bulb: only its light
   for (const side of [-1, 1]) {
     const pc = side < 0 ? Cyan : Amber, on = (side < 0) === (S.polarity === 0);
     const px = cx + side * 52;
-    P.line(cx + side * 21, cy, px - side * 10, cy, 1, WhiteC, A * 0.26, A * 0.06);
+    P.line(cx + side * (bDash ? 21 : 12), cy, px - side * 10, cy, 1, WhiteC, A * 0.26, A * 0.06);
     if (on) { P.glow(px, cy, 20 + 26 * S.switchBloom, pc, A * (0.6 + 0.4 * S.switchBloom)); P.diamond(px, cy, 5.5, mix(pc, WhiteC, 0.55), A, true); }
     else P.diamond(px, cy, 4.5, pc, A * 0.5, false);
   }
-  // --- the grapple: an arc over the ring that closes as it recharges ---
-  { const ready = 1 - S.grapple, full = ready >= 0.999;
+  // --- the grapple (with the tether): an arc over the ring that closes as it recharges ---
+  if (bGrapple) { const ready = 1 - S.grapple, full = ready >= 0.999;
     P.ring(cx, cy, 21, 1.5, WhiteC, 0.2 * A, -GrappleArc, GrappleArc);
     P.ring(cx, cy, 21, 1.5, full ? Lt : WhiteC, (full ? 0.95 : 0.5) * A, -GrappleArc, -GrappleArc + 2 * GrappleArc * ready);
     if (full) { P.disc(cx, cy - 21, 1.8, WhiteC, A); }
@@ -224,8 +229,8 @@ function paintCluster(A) {
   }
   P.text('HEALTH', F.Label, cx - HealthStart - (S.maxHealth - 1) * HealthPitch / 2, cy + LabelDrop, low ? mix(Red, WhiteC, 0.45) : WhiteC, (low ? 0.6 + 0.4 * lp : 0.46) * A, 0.5);
 
-  // --- energy: three charges, right of the ring ---
-  for (let k = 0; k < S.maxEnergy; k++) {
+  // --- energy: the charges, right of the ring (once there is a halo to spend them on) ---
+  for (let k = 0; bSkills && k < S.maxEnergy; k++) {
     const x = cx + EnergyStart + k * EnergyPitch, f = clamp01(S.energy - k), full = f >= 0.999, fl = S.energyFlash[k];
     if (full) P.glow(x, cy, 24 + 22 * fl, Violet, A * (0.55 + 0.45 * fl));
     if (f > 0) P.poly(cell(x, cy, 18, 5.5, 2.5, -18, -18 + 36 * f), full ? mix(Violet, WhiteC, 0.5 + 0.5 * fl) : Violet, A * (full ? 0.97 : 0.55));
@@ -233,15 +238,16 @@ function paintCluster(A) {
     if (!full && f > 0) P.line(x - 18 + 36 * f, cy - 5.5, x - 18 + 36 * f, cy + 5.5, 1.5, WhiteC, 0.9 * A, 0.9 * A);
     if (fl > 0) { P.fadeLine(x, cy, 26 + 44 * eo(1 - fl), 1.5, WhiteC, A * fl); P.ring(x, cy, 12 + 26 * eo(1 - fl), 1.2, mix(Violet, WhiteC, 0.5), 0.8 * A * fl); }
   }
-  P.text('ENERGY', F.Label, cx + EnergyStart + (S.maxEnergy - 1) * EnergyPitch / 2, cy + LabelDrop, WhiteC, 0.46 * A, 0.5);
+  if (bSkills) P.text('ENERGY', F.Label, cx + EnergyStart + (S.maxEnergy - 1) * EnergyPitch / 2, cy + LabelDrop, WhiteC, 0.46 * A, 0.5);
 
   // --- hairlines between the groups ---
-  for (const side of [-1, 1]) { const x = cx + side * GroupGap; P.line(x, cy - 16, x, cy, 1, WhiteC, 0, 0.2 * A); P.line(x, cy, x, cy + 16, 1, WhiteC, 0.2 * A, 0); }
+  for (const side of [-1, 1]) { if (side > 0 && !bSkills) continue; const x = cx + side * GroupGap; P.line(x, cy - 16, x, cy, 1, WhiteC, 0, 0.2 * A); P.line(x, cy, x, cy + 16, 1, WhiteC, 0.2 * A, 0); }
 
   // --- skills, right: lit when there is a charge to spend ---
-  const can = S.energy >= 1;
+  const can = S.energy >= 1; let place = 0;
   for (let i = 0; i < 3; i++) {
-    const x = cx + SlotStart + i * SlotPitch, y = cy - 3, fl = S.skillFlash[i];
+    if (!Has(['nova', 'overdrive', 'swarm'][i])) continue;
+    const x = cx + SlotStart + place++ * SlotPitch, y = cy - 3, fl = S.skillFlash[i];
     const col = can ? mix(Violet, WhiteC, 0.65 + 0.35 * fl) : WhiteC, a = (can ? 1 : 0.3) * A;
     if (can || fl > 0) P.glow(x, y, 24 + 20 * fl, Violet, A * Math.min(1, (can ? 0.42 : 0) + 0.6 * fl));
     skillGlyph(i, x, y, col, a);
@@ -252,9 +258,10 @@ function paintCluster(A) {
   }
 
   // --- weapons, left: the ones found, the one in hand lit ---
+  const carried = [true, Has('scatter'), Has('lance')], count = carried.filter(Boolean).length; let wplace = 0;
   for (let i = 0; i < 3; i++) {
-    const x = cx - SlotStart - (2 - i) * SlotPitch, y = cy - 3, cur = i === S.weapon, fl = cur ? S.weaponFlash : 0;
-    if (!(S.owned >> i & 1)) { P.ring(x, y, 2.5, 1, WhiteC, 0.22 * A); continue; }   // not found yet
+    if (!carried[i]) continue;
+    const x = cx - SlotStart - (count - 1 - wplace++) * SlotPitch, y = cy - 3, cur = i === S.weapon, fl = cur ? S.weaponFlash : 0;
     if (cur) { P.glow(x, y, 26 + 20 * fl, L, A * (0.5 + 0.5 * fl)); P.fadeLine(x, cy + 13, 20 + 14 * fl, 1.5, Lt, 0.95 * A); }
     weaponGlyph(i, x, y, 1, cur ? mix(L, WhiteC, 0.8) : WhiteC, (cur ? 1 : 0.42) * A);
     if (fl > 0) P.ring(x, y, 14 + 24 * eo(1 - fl), 1.2, WhiteC, 0.8 * A * fl);
@@ -435,6 +442,14 @@ function paintLive() {
     P.glow(x + lw * frac, ly, 9 + 8 * S.motePulse, L, A * (0.7 + 0.3 * S.motePulse)); P.disc(x + lw * frac, ly, 1.6, WhiteC, A);
     P.text('MOTES', F.Label, x, ly + 19, WhiteC, A * 0.46);
   }
+  // --- lumen, beside the motes: ticks up, with a "+N" as it comes in ---
+  { const x = 56 + 168 + 40, y = 52, pulse = S.lumenPulse, gold = [0xff, 0xc4, 0x6b];
+    P.glowE(x + 50, y + 30, 150, 90, [0, 0, 0], 0.45 * A);
+    P.glow(x + 9, y + 20, 16 + 12 * pulse, gold, (0.5 + 0.5 * pulse) * A); P.spark(x + 9, y + 20, 8 + 3 * pulse, mix(gold, WhiteC, 0.7), A, pulse * 1.5);
+    const w = P.text(String(S.lumen), F.Timer, x + 26, y + 30 - 2 * pulse, mix(gold, WhiteC, 0.55 + 0.45 * pulse), 0.95 * A);
+    if (S.lumenGain > 0) P.text('+' + S.lumenGain, F.Label, x + 36 + w, y + 24, mix(gold, WhiteC, 0.3), A);
+    P.line(x, y + 48, x + 110, y + 48, 1, WhiteC, 0.2 * A, 0.05 * A); P.text('LUMEN', F.Label, x, y + 67, WhiteC, 0.46 * A);
+  }
   // --- timer, top right ---
   { const x = W - 56, y = 52; const t = S.time; const str = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${Math.floor(t * 10 % 10)}`;
     P.glowE(x - 70, y + 30, 190, 90, [0, 0, 0], 0.6 * A);
@@ -508,9 +523,16 @@ function paintFinish() {
     goals.forEach((gl, i) => { const ai = eo(ph(2.3 + i * 0.15, 0.4));
       if (gl[1]) { P.glow(x + 5, y - 4, 14, L, 0.8 * ai); P.diamond(x + 5, y - 4, 4.5, WhiteC, ai, true); } else P.diamond(x + 5, y - 4, 4, WhiteC, 0.4 * ai, false);
       P.text(gl[0], F.Goal, x + 20, y, WhiteC, ai * (gl[1] ? 0.92 : 0.4)); x += ws[i] + gap; }); }
+  // what the run brought in: lumen, and what there is to spend now
+  { const gold = [0xff, 0xc4, 0x6b], al = eo(ph(2.6, 0.5)), earned = '+' + Math.round(S.lumenRun * eo(ph(2.6, 0.9))), purse = S.lumen + ' TO SPEND';
+    const w1 = P.measure(earned, F.Stat), w2 = P.measure('LUMEN', F.Label), w3 = P.measure(purse, F.Label), y = cy + 262, ly = y - (capH(32) - capH(8)) / 2;
+    let x = cx - (32 + w1 + 14 + w2 + 44 + w3) / 2; const iy = y - capH(32) / 2;
+    P.glowE(cx, iy, 320, 46, gold, 0.10 * al); P.glow(x + 10, iy, 20, gold, 0.6 * al); P.spark(x + 10, iy, 10, mix(gold, WhiteC, 0.7), al, 0.4);
+    x += 32; P.text(earned, F.Stat, x, y, mix(gold, WhiteC, 0.5), al); x += w1 + 14; P.text('LUMEN', F.Label, x, ly, mix(gold, WhiteC, 0.3), 0.9 * al);
+    x += w2 + 22; P.diamond(x, ly - capH(8) / 2, 2.5, WhiteC, 0.5 * al, true); P.text(purse, F.Label, x + 22, ly, WhiteC, 0.5 * al); }
   // prompt
-  a = eo(ph(2.9, 0.5)) * (0.78 + 0.22 * Math.sin(S.hudTime * 2.4));
-  { const y = cy + 290; const items = [['SPACE', 'NEXT LEVEL'], ['F5', 'RUN AGAIN']]; const ws = items.map(it => keyW(it[0], false) + 12 + P.measure(it[1], F.Prompt)); const gap = 56; const total = ws[0] + ws[1] + gap; let x = cx - total / 2;
+  a = eo(ph(3.2, 0.5)) * (0.78 + 0.22 * Math.sin(S.hudTime * 2.4));
+  { const y = cy + 316; const items = [['SPACE', 'CONTINUE'], ['F5', 'RUN AGAIN']]; const ws = items.map(it => keyW(it[0], false) + 12 + P.measure(it[1], F.Prompt)); const gap = 56; const total = ws[0] + ws[1] + gap; let x = cx - total / 2;
     items.forEach((it, i) => { const kw = keyW(it[0], false); key(it[0], x, y, false, a);
       P.text(it[1], F.Prompt, x + kw + 12, y + capH(F.Prompt.size) / 2, WhiteC, a * 0.7); x += ws[i] + gap; }); }
 }

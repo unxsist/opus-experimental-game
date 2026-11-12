@@ -356,7 +356,13 @@ void SSparkWorkbench::Construct(const FArguments& InArgs)
 	{
 		SinceSeen[i] = 100.0f;
 	}
-	Reopen();
+	// Nothing is selected here: the first tick after the screen comes up does that (Reopen), so a part
+	// only stops being NEW once the player has really seen it.
+}
+
+void SSparkWorkbench::DrawPart(FPainter& P, FName Id, const FVector2f& C, float Size, float Thickness, const FLinearColor& Color)
+{
+	SparkWb::PartDrawing(P, Id, C, Size, Thickness, Color);
 }
 
 FVector2D SSparkWorkbench::ComputeDesiredSize(float LayoutScaleMultiplier) const
@@ -827,10 +833,11 @@ void SSparkWorkbench::Tick(const FGeometry& AllottedGeometry, const double InCur
 {
 	SLeafWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
 	// Hidden widgets are not ticked: a gap means the screen has just come up again.
-	if (InCurrentTime - LastTick > 0.5)
+	if (!bEverTicked || InCurrentTime - LastTick > 0.5)
 	{
 		Reopen();
 	}
+	bEverTicked = true;
 	LastTick = InCurrentTime;
 	// Engine frame time rather than Slate's wall clock, so fixed-step captures animate at the right speed.
 	Advance(FMath::Clamp(static_cast<float>(FApp::GetDeltaTime()), 0.0f, 0.1f));
@@ -1128,6 +1135,12 @@ void SSparkWorkbench::PaintBackdrop(FPainter& P, const FLayout& L, float A) cons
 	const float Bottom = L.H - 44.0f;
 	const FVector2f Bulb(L.W * SparkWb::RobotX + 34.0f, L.H * SparkWb::RobotY - SparkWb::BulbUp);
 	const float Grow = EaseOut(Phase(OpenClock, 0.0f, 0.5f));
+	{
+		// The beam itself: faint, brightest at the bulb.
+		const FVector2f Beam[3] = { Bulb, FVector2f(RulerX, FMath::Lerp(Bulb.Y, Top, Grow)), FVector2f(RulerX, FMath::Lerp(Bulb.Y, Bottom, Grow)) };
+		const FLinearColor BeamColors[3] = { WithAlpha(Cy, 0.09f * A), WithAlpha(Cy, 0.02f * A), WithAlpha(Cy, 0.02f * A) };
+		P.Poly(Beam, BeamColors, 3);
+	}
 	P.Line(Bulb, FVector2f(RulerX, FMath::Lerp(Bulb.Y, Top, Grow)), 1.0f, WithAlpha(Cy, 0.0f), WithAlpha(Cy, 0.16f * A));
 	P.Line(Bulb, FVector2f(RulerX, FMath::Lerp(Bulb.Y, Bottom, Grow)), 1.0f, WithAlpha(Cy, 0.0f), WithAlpha(Cy, 0.16f * A));
 	P.Line(FVector2f(RulerX, FMath::Lerp(Bulb.Y, Top, Grow)), FVector2f(RulerX, FMath::Lerp(Bulb.Y, Bottom, Grow)), 1.0f, WithAlpha(Cy, 0.34f * A), WithAlpha(Cy, 0.34f * A));
@@ -1151,6 +1164,21 @@ void SSparkWorkbench::PaintHeader(FPainter& P, const FLayout& L, float A) const
 	P.Spark(Mark, 7.0f, White(A), Clock * 0.35f);
 	P.Text(TEXT("WORKBENCH"), Font_Kicker, L.X0 + 24.0f, SparkWb::KickerY + 0.5f * CapHeight(10.0f), WithAlpha(Lt, A));
 
+	// How far along each tab is, and whether it has news: a part not looked at yet, a node that can be lit now.
+	const FSparkProfile& Profile = FSparkProfile::Get();
+	int32 Have[2] = { 0, Profile.Nodes.Num() };
+	int32 Total[2] = { SparkData::Augments().Num(), SparkData::Nodes().Num() };
+	bool bNews[2] = { false, false };
+	for (const FSparkAugment& Part : SparkData::Augments())
+	{
+		Have[0] += Profile.Owns(Part.Id) ? 1 : 0;
+		bNews[0] |= Profile.Unseen.Contains(Part.Id);
+	}
+	for (const FSparkNode& Node : SparkData::Nodes())
+	{
+		bNews[1] |= Profile.CanBuy(Node.Id);
+	}
+
 	// The two tabs, and the keys that flip them.
 	float X = L.X0;
 	for (int32 i = 0; i < 2; ++i)
@@ -1159,6 +1187,16 @@ void SSparkWorkbench::PaintHeader(FPainter& P, const FLayout& L, float A) const
 		const bool bOn = Tab == i;
 		const bool bHot = SelKind == SparkWb::Item_Tab && SelIndex == i;
 		const float Width = P.Text(Title, Font_Tab, X, SparkWb::TabBaseline, White((bOn ? 1.0f : bHot ? 0.75f : 0.38f) * A));
+		P.Text(FString::Printf(TEXT("%d / %d"), Have[i], Total[i]), Font_Tiny, X + Width, SparkWb::TabBaseline - 34.0f, White((bOn ? 0.6f : 0.34f) * A), 1.0f);
+		if (bNews[i])
+		{
+			// Amber for a new part, gold for lumen that can be spent.
+			const FLinearColor News = Srgb(i == 0 ? SparkWb::AmberHex : SparkWb::GoldHex);
+			const float Beat = 0.5f + 0.5f * FMath::Sin(Clock * 5.0f);
+			const FVector2f Dot(X - 12.0f, SparkWb::TabBaseline - 0.5f * CapHeight(22.0f));
+			P.Glow(Dot, 12.0f + 6.0f * Beat, News, (0.6f + 0.4f * Beat) * A);
+			P.Diamond(Dot, 3.5f, WithAlpha(Mix(News, FLinearColor::White, 0.5f), A), true);
+		}
 		if (bOn)
 		{
 			const float Draw = EaseOut(Phase(FMath::Min(TabClock, OpenClock), 0.0f, 0.25f));
@@ -1183,7 +1221,7 @@ void SSparkWorkbench::PaintHeader(FPainter& P, const FLayout& L, float A) const
 	// Lumen, top right: counts down as it is spent.
 	{
 		const FString Number = FString::FromInt(FMath::Max(FMath::RoundToInt(ShownLumen), 0));
-		const bool bMoving = FMath::Abs(ShownLumen - static_cast<float>(FSparkProfile::Get().Lumen)) >= 1.0f;
+		const bool bMoving = FMath::Abs(ShownLumen - static_cast<float>(Profile.Lumen)) >= 1.0f;
 		const float Width = P.Measure(Number, Font_Count);
 		const FVector2f Icon(L.X1 - Width - 24.0f, 100.0f);
 		P.Glow(FVector2f(L.X1 - 70.0f, 104.0f), 190.0f, 80.0f, Gold, 0.10f * LumenPulse * A);
@@ -1547,10 +1585,11 @@ void SSparkWorkbench::PaintAugmentDetail(FPainter& P, const FLayout& L, float Al
 	P.Text(TEXT("STATUS"), Font_Label, RX, RY + 50.0f, White(0.46f * A));
 	P.Text(!bOwn ? TEXT("NOT FOUND") : bOn ? TEXT("INSTALLED") : TEXT("ON THE BENCH"), Font_Prompt, RX, RY + 69.0f,
 		!bOwn ? White(0.5f * A) : WithAlpha(bOn ? Lt : Mix(Gold, FLinearColor::White, 0.3f), A));
-	P.Text(TEXT("FOUND IN"), Font_Label, RX, RY + 108.0f, White(0.46f * A));
-	P.Text(Where, Font_Prompt, RX, RY + 127.0f, White(0.9f * A));
 	if (bOwn)
 	{
+		// (A part that is not found yet says where it is once, below, and nothing else.)
+		P.Text(TEXT("FOUND IN"), Font_Label, RX, RY + 108.0f, White(0.46f * A));
+		P.Text(Where, Font_Prompt, RX, RY + 127.0f, White(0.9f * A));
 		P.Text(TEXT("DRAW"), Font_Label, RX, RY + 166.0f, White(0.46f * A));
 		if (Part.Kind == ESparkAugmentKind::Core)
 		{
@@ -1605,7 +1644,7 @@ void SSparkWorkbench::PaintAugmentDetail(FPainter& P, const FLayout& L, float Al
 	// What Enter does.
 	if (!bOwn)
 	{
-		PaintAction(P, L, TEXT("STILL OUT THERE"), 0, Alpha, 0, nullptr);
+		PaintAction(P, L, FString(), 0, Alpha, 0, nullptr);
 	}
 	else if (bOn)
 	{

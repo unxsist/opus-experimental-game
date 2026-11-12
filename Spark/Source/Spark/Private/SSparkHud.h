@@ -5,6 +5,7 @@
 #include "Fonts/ShapedTextFwd.h"
 #include "Fonts/SlateFontInfo.h"
 #include "SparkEvents.h"
+#include "SparkProfile.h"
 #include "SparkTypes.h"
 #include "Widgets/SLeafWidget.h"
 
@@ -89,7 +90,8 @@ struct FSparkHudFrame
 /**
  * The HUD, painted directly: thin lines and light, as if projected by the robot itself.
  *   - title:        "SPARK" with a hairline and a subtitle, leaving as the player first moves
- *   - top left:     motes collected / total, a hairline gauge; collected motes fly in as sparks
+ *   - top left:     motes collected / total, a hairline gauge; collected motes fly in as sparks; beside
+ *                   them the lumen, ticking up with a "+N" as it comes in
  *   - top right:    run time and score; under them the combo, hotter and less steady as it climbs
  *   - top center:   the boss bar (with a damage ghost and phase marks); the arena's wave and enemies left
  *   - bottom:       one instrument: the dash ring (empties, refills with a flash) between the two light
@@ -100,9 +102,15 @@ struct FSparkHudFrame
  *   - lower left:   the controls, six rows at a time, each leaving once the player has used it (first run only)
  *   - notices:      "CHECKPOINT" and the like, small, below the top edge
  *   - moments:      "LOCKDOWN", "CLEAR", a weapon found, the boss: big, short, across the screen
+ *   - a part found: the biggest moment: the part itself in a ring, its name, its line, how to use it
+ *   - the lamps:    a line of speech low on the screen, above the instrument, typed on
  *   - edges:        a flicker of the light's color on death, a hard red pulse on a hit, a slow red
  *                   pulse on the last cell of health, a cool tint during overdrive
- *   - finish:       the end card: time, motes, kills, score, best combo, deaths, three goals and a rating
+ *   - finish:       the end card: time, motes, kills, score, best combo, deaths, three goals, a rating
+ *                   and the lumen the run brought in
+ *
+ * Nothing is painted in the hub (Frame.bHub), and only what the robot has (Frame.Abilities) is shown:
+ * no dash ring without the fins, no grapple arc without the tether, only the emitters and halos it carries.
  *
  * Layout is in Slate units on a 1920x1080 reference; the game viewport applies the engine's DPI
  * curve (1.0 at 1080p, 1.333 at 1440p, 2.0 at 2160p). Everything is anchored to the edges or the
@@ -133,6 +141,8 @@ private:
 	void Advance(float DeltaTime);
 	void ShowNotice(const TCHAR* Text);
 	void ShowMoment(int32 Kind, const FString& Text, const FString& Sub, int32 Weapon = 0);
+	void ShowLamp(int32 Number);
+	bool HasAbility(ESparkAbility Ability) const { return (Frame.Abilities & (1u << static_cast<uint32>(Ability))) != 0; }
 	float DeathAmount() const;
 	float HurtAmount() const;
 
@@ -146,6 +156,9 @@ private:
 	void PaintHints(SparkHud::FPainter& P, const FVector2f& Screen, float Alpha) const;
 	void PaintNotice(SparkHud::FPainter& P, const FVector2f& Screen) const;
 	void PaintMoment(SparkHud::FPainter& P, const FVector2f& Screen) const;
+	void PaintLumen(SparkHud::FPainter& P, float Alpha) const;
+	void PaintAugment(SparkHud::FPainter& P, const FVector2f& Screen) const;
+	void PaintLamp(SparkHud::FPainter& P, const FVector2f& Screen) const;
 	void PaintTitle(SparkHud::FPainter& P, const FVector2f& Screen) const;
 	void PaintFinish(SparkHud::FPainter& P, const FVector2f& Screen) const;
 
@@ -251,6 +264,20 @@ private:
 	int32 ChainShown = 0;
 	bool bAllMotesAnnounced = false;
 
+	// Progression: lumen, a part found, the lamps speaking, the mirror plate.
+	float ShownLumen = -1.0f;             // counts up to the real number; -1 until the first frame
+	float LumenPulse = 0.0f;
+	int32 LumenGain = 0;                  // what the "+N" beside the counter says
+	float LumenGainTime = 100.0f;         // seconds since lumen last came in
+	int32 FoundAugment = -1;              // index into SparkData::Augments()
+	float FoundTime = 100.0f;             // seconds
+	FString LampText;
+	FString LampSpeaker;
+	float LampTime = 100.0f;              // seconds
+	float LampLength = 0.0f;              // how long the line stays (by its length)
+	TArray<int32> LampQueue;              // lines waiting for the one that is up
+	float MirrorTime = 100.0f;            // seconds
+
 	// Notices
 	FString Notice;
 	float NoticeTime = 100.0f;            // seconds
@@ -271,6 +298,7 @@ private:
 	int32 FinalKills = 0;
 	int32 FinalBestCombo = 0;
 	int32 FinalScore = 0;
+	int32 FinalLumen = 0;
 	float ParSeconds = 90.0f;
 
 	// Fonts and per-character cache (text is laid out glyph by glyph, with our own tracking).

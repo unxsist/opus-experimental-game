@@ -43,6 +43,9 @@ public:
 	void Construct(const FArguments& InArgs);
 	static bool Handles(ESparkScreen Screen) { return Screen == ESparkScreen::Workbench; }
 
+	/** A part as line art, centered on C (Size is half its height): the HUD shows it when the part is found. */
+	static void DrawPart(SparkHud::FPainter& P, FName Id, const FVector2f& C, float Size, float Thickness, const FLinearColor& Color);
+
 	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
 	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
 		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;
@@ -134,6 +137,7 @@ private:
 	float ConfirmClock = 10.0f;
 	FString DenyText;
 	double LastTick = 0.0;                // wall clock of the last tick: a gap means the screen was reopened
+	bool bEverTicked = false;
 
 	// Things that flash when they change (1 falling to 0).
 	float PartFlash[MaxParts] = {};
