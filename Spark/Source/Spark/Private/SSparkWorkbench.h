@@ -43,6 +43,9 @@ public:
 	void Construct(const FArguments& InArgs);
 	static bool Handles(ESparkScreen Screen) { return Screen == ESparkScreen::Workbench; }
 
+	/** A part as line art, centered on C (Size is half its height): the HUD shows it when the part is found. */
+	static void DrawPart(SparkHud::FPainter& P, FName Id, const FVector2f& C, float Size, float Thickness, const FLinearColor& Color);
+
 	virtual void Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime) override;
 	virtual int32 OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeometry, const FSlateRect& MyCullingRect,
 		FSlateWindowElementList& OutDrawElements, int32 LayerId, const FWidgetStyle& InWidgetStyle, bool bParentEnabled) const override;

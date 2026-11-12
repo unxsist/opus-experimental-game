@@ -118,7 +118,7 @@ const S = {
   motePulse: 0, fly: null,
   notice: null, noticeT: 0,
   death: 0,
-  finish: 0,
+  finish: 0, lumen: 1240, lumenRun: 385, lumenPulse: 0, lumenGain: 0,
   playerX: W * 0.5, playerY: H * 0.56,
   // combat
   health: 5, maxHealth: 5, sinceHurt: 100, cellLost: [100, 100, 100, 100, 100], cellGain: [0, 0, 0, 0, 0],
@@ -435,6 +435,14 @@ function paintLive() {
     P.glow(x + lw * frac, ly, 9 + 8 * S.motePulse, L, A * (0.7 + 0.3 * S.motePulse)); P.disc(x + lw * frac, ly, 1.6, WhiteC, A);
     P.text('MOTES', F.Label, x, ly + 19, WhiteC, A * 0.46);
   }
+  // --- lumen, beside the motes: ticks up, with a "+N" as it comes in ---
+  { const x = 56 + 168 + 40, y = 52, pulse = S.lumenPulse, gold = [0xff, 0xc4, 0x6b];
+    P.glowE(x + 50, y + 30, 150, 90, [0, 0, 0], 0.45 * A);
+    P.glow(x + 9, y + 20, 16 + 12 * pulse, gold, (0.5 + 0.5 * pulse) * A); P.spark(x + 9, y + 20, 8 + 3 * pulse, mix(gold, WhiteC, 0.7), A, pulse * 1.5);
+    const w = P.text(String(S.lumen), F.Timer, x + 26, y + 30 - 2 * pulse, mix(gold, WhiteC, 0.55 + 0.45 * pulse), 0.95 * A);
+    if (S.lumenGain > 0) P.text('+' + S.lumenGain, F.Label, x + 36 + w, y + 24, mix(gold, WhiteC, 0.3), A);
+    P.line(x, y + 48, x + 110, y + 48, 1, WhiteC, 0.2 * A, 0.05 * A); P.text('LUMEN', F.Label, x, y + 67, WhiteC, 0.46 * A);
+  }
   // --- timer, top right ---
   { const x = W - 56, y = 52; const t = S.time; const str = `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}.${Math.floor(t * 10 % 10)}`;
     P.glowE(x - 70, y + 30, 190, 90, [0, 0, 0], 0.6 * A);
@@ -508,9 +516,16 @@ function paintFinish() {
     goals.forEach((gl, i) => { const ai = eo(ph(2.3 + i * 0.15, 0.4));
       if (gl[1]) { P.glow(x + 5, y - 4, 14, L, 0.8 * ai); P.diamond(x + 5, y - 4, 4.5, WhiteC, ai, true); } else P.diamond(x + 5, y - 4, 4, WhiteC, 0.4 * ai, false);
       P.text(gl[0], F.Goal, x + 20, y, WhiteC, ai * (gl[1] ? 0.92 : 0.4)); x += ws[i] + gap; }); }
+  // what the run brought in: lumen, and what there is to spend now
+  { const gold = [0xff, 0xc4, 0x6b], al = eo(ph(2.6, 0.5)), earned = '+' + Math.round(S.lumenRun * eo(ph(2.6, 0.9))), purse = S.lumen + ' TO SPEND';
+    const w1 = P.measure(earned, F.Stat), w2 = P.measure('LUMEN', F.Label), w3 = P.measure(purse, F.Label), y = cy + 262, ly = y - (capH(32) - capH(8)) / 2;
+    let x = cx - (32 + w1 + 14 + w2 + 44 + w3) / 2; const iy = y - capH(32) / 2;
+    P.glowE(cx, iy, 320, 46, gold, 0.10 * al); P.glow(x + 10, iy, 20, gold, 0.6 * al); P.spark(x + 10, iy, 10, mix(gold, WhiteC, 0.7), al, 0.4);
+    x += 32; P.text(earned, F.Stat, x, y, mix(gold, WhiteC, 0.5), al); x += w1 + 14; P.text('LUMEN', F.Label, x, ly, mix(gold, WhiteC, 0.3), 0.9 * al);
+    x += w2 + 22; P.diamond(x, ly - capH(8) / 2, 2.5, WhiteC, 0.5 * al, true); P.text(purse, F.Label, x + 22, ly, WhiteC, 0.5 * al); }
   // prompt
-  a = eo(ph(2.9, 0.5)) * (0.78 + 0.22 * Math.sin(S.hudTime * 2.4));
-  { const y = cy + 290; const items = [['SPACE', 'NEXT LEVEL'], ['F5', 'RUN AGAIN']]; const ws = items.map(it => keyW(it[0], false) + 12 + P.measure(it[1], F.Prompt)); const gap = 56; const total = ws[0] + ws[1] + gap; let x = cx - total / 2;
+  a = eo(ph(3.2, 0.5)) * (0.78 + 0.22 * Math.sin(S.hudTime * 2.4));
+  { const y = cy + 316; const items = [['SPACE', 'CONTINUE'], ['F5', 'RUN AGAIN']]; const ws = items.map(it => keyW(it[0], false) + 12 + P.measure(it[1], F.Prompt)); const gap = 56; const total = ws[0] + ws[1] + gap; let x = cx - total / 2;
     items.forEach((it, i) => { const kw = keyW(it[0], false); key(it[0], x, y, false, a);
       P.text(it[1], F.Prompt, x + kw + 12, y + capH(F.Prompt.size) / 2, WhiteC, a * 0.7); x += ws[i] + gap; }); }
 }

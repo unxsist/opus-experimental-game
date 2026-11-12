@@ -359,6 +359,11 @@ void SSparkWorkbench::Construct(const FArguments& InArgs)
 	Reopen();
 }
 
+void SSparkWorkbench::DrawPart(FPainter& P, FName Id, const FVector2f& C, float Size, float Thickness, const FLinearColor& Color)
+{
+	SparkWb::PartDrawing(P, Id, C, Size, Thickness, Color);
+}
+
 FVector2D SSparkWorkbench::ComputeDesiredSize(float LayoutScaleMultiplier) const
 {
 	return FVector2D(1920.0, 1080.0);

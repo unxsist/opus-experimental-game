@@ -28,3 +28,23 @@ Views:
 fills the screen with bolts and explosions, both to test legibility. `&health=1` sets the health.
 
 When the C++ layout changes, change the mock with it.
+
+## The screens: workbench, story intro, and the HUD's progression moments
+
+`workbench_mock.html` is the same kind of copy for `SSparkWorkbench.cpp` and `SSparkIntro.cpp`, plus the
+parts of the HUD that came with progression. Same fonts, same way to render:
+
+    chromium --headless=new --allow-file-access-from-files --window-size=1920,1080 \
+      --screenshot=out.png "file://$PWD/workbench_mock.html?w=1920&h=1080&view=filament&sel=7"
+
+| view | shows |
+| --- | --- |
+| `augments` | the workbench's AUGMENTS tab (`&sel=3` the selected part, `&deny=1` a refused press, `&pad=1` pad buttons, `&fresh=1` a new game's bare bulb) |
+| `filament` | the FILAMENT tab (`&sel=7` the selected node) |
+| `respec` | the respec question over the tree |
+| `card`, `intro` | the story intro: the level card, a panel with its caption (`&t=` seconds in, `&panel=2`, `&noart=1` without a picture, `&text=`) |
+| `found` | the HUD when a part is found (`&sel=5` which, `&t=`, `&nowatts=1` when it could not go straight on) |
+| `lamp` | the HUD when a lamp speaks, and the lumen counter with a "+N" |
+
+The part drawings (the line art in the sockets) live in the mock as `const Glyphs = {...}`;
+`node glyphs_to_cpp.js` writes them into `SSparkWorkbench.cpp`. Change them in the mock, then run it.

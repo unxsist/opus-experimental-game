@@ -9,7 +9,10 @@
 #include "Rendering/SlateRenderer.h"
 #include "Styling/CoreStyle.h"
 #include "Textures/SlateShaderResource.h"
+#include "SparkFlow.h"
 #include "SparkPaint.h"
+#include "SparkStory.h"
+#include "SSparkWorkbench.h"
 
 namespace SparkHud
 {
@@ -56,6 +59,19 @@ namespace SparkHud
 	constexpr uint32 HotOrange = 0xFF8F3C;
 	constexpr uint32 OverdriveIce = 0x9FE8FF;
 	constexpr uint32 EnergyViolet = 0xC08CFF;
+	constexpr uint32 LumenGold = 0xFFC46B;
+	constexpr uint32 LampWarm = 0xFFD9A0;
+
+	constexpr float AugmentLength = 3.5f;         // seconds a found part holds the screen
+	constexpr float AugmentY = 0.30f;             // baseline of its name, fraction of the screen height
+	constexpr float LampPerChar = 0.06f;          // a lamp's line stays this long per character...
+	constexpr float LampHold = 1.5f;              // ...plus this
+	constexpr float LampTypeStep = 0.028f;        // seconds per character as it is typed on
+	constexpr float LampFromBottom = 176.0f;      // baseline of its last line: above the instrument
+	constexpr float LampWidth = 860.0f;
+	constexpr float LampPitch = 28.0f;
+	constexpr float MirrorLength = 0.38f;         // seconds the mirror plate's glint lasts
+	constexpr float LumenGainShow = 1.2f;         // seconds the "+N" stays (and keeps adding up)
 
 	constexpr float TitleY = 0.36f;               // baseline, fraction of the screen height
 	constexpr float TitleFadeIn = 1.5f;           // seconds
@@ -106,6 +122,38 @@ namespace SparkHud
 
 	/** Rows of the controls list that have had their turn this session: a restart only brings up the rest. */
 	static bool HintsSeen[Hint_Num] = {};
+
+	/** What the robot needs to have before a row of the controls list is taught (-1: nothing). */
+	const int32 HintNeeds[Hint_Num] = {
+		-1, -1, -1, -1, static_cast<int32>(ESparkAbility::Blade), static_cast<int32>(ESparkAbility::Dash), static_cast<int32>(ESparkAbility::DoubleJump),
+		static_cast<int32>(ESparkAbility::Glide), static_cast<int32>(ESparkAbility::Grapple), static_cast<int32>(ESparkAbility::Slide),
+		-1, static_cast<int32>(ESparkAbility::Nova), static_cast<int32>(ESparkAbility::Overdrive), static_cast<int32>(ESparkAbility::Swarm), -1, -1,
+	};
+
+	/** Breaks a sentence into lines no wider than MaxWidth. */
+	inline void WrapLine(FPainter& P, const FString& Sentence, EFont Font, float MaxWidth, TArray<FString>& OutLines)
+	{
+		TArray<FString> Words;
+		Sentence.ParseIntoArray(Words, TEXT(" "), true);
+		FString Row;
+		for (const FString& Word : Words)
+		{
+			const FString Longer = Row.IsEmpty() ? Word : Row + TEXT(" ") + Word;
+			if (!Row.IsEmpty() && P.Measure(Longer, Font) > MaxWidth)
+			{
+				OutLines.Add(Row);
+				Row = Word;
+			}
+			else
+			{
+				Row = Longer;
+			}
+		}
+		if (!Row.IsEmpty())
+		{
+			OutLines.Add(Row);
+		}
+	}
 
 }
 
@@ -245,7 +293,7 @@ void SSparkHud::HandleEvent(ESparkEvent Type, float Value)
 	case ESparkEvent::WeaponPickup:
 	{
 		const int32 Weapon = FMath::RoundToInt(Value);
-		if (Weapon >= 0 && Weapon < 3)
+		if (Weapon >= 0 && Weapon < 3 && FoundTime >= AugmentLength)   // a found part says it better
 		{
 			ShowMoment(Moment_Weapon, WeaponNames[Weapon], TEXT("ACQUIRED"), Weapon);
 		}
@@ -335,6 +383,31 @@ void SSparkHud::HandleEvent(ESparkEvent Type, float Value)
 		ChainPulse = 1.0f;
 		++KillsSeen;
 		break;
+	case ESparkEvent::LumenGained:
+		LumenPulse = 1.0f;
+		LumenGain = (LumenGainTime < LumenGainShow ? LumenGain : 0) + FMath::RoundToInt(Value);
+		LumenGainTime = 0.0f;
+		break;
+	case ESparkEvent::AugmentFound:
+	{
+		const int32 Found = FMath::RoundToInt(Value);
+		if (SparkData::Augments().IsValidIndex(Found))
+		{
+			FoundAugment = Found;
+			FoundTime = 0.0f;
+			if (MomentKind == Moment_Weapon)
+			{
+				MomentTime = 100.0f;   // "SCATTER ACQUIRED" makes way for the part itself
+			}
+		}
+		break;
+	}
+	case ESparkEvent::LampLine:
+		ShowLamp(FMath::RoundToInt(Value));
+		break;
+	case ESparkEvent::MirrorFlash:
+		MirrorTime = 0.0f;
+		break;
 	default:
 		break;
 	}
@@ -352,6 +425,28 @@ void SSparkHud::ShowNotice(const TCHAR* Text)
 	}
 	Notice = Text;
 	NoticeTime = 0.0f;
+}
+
+void SSparkHud::ShowLamp(int32 Number)
+{
+	// One line at a time: the next waits until this one has been read.
+	if (LampTime < LampLength)
+	{
+		if (LampQueue.Num() < 4)
+		{
+			LampQueue.AddUnique(Number);
+		}
+		return;
+	}
+	const TCHAR* Said = SparkStory::Line(FSparkFlow::Level(), Number);
+	if (!Said || Said[0] == 0)
+	{
+		return;
+	}
+	LampText = Said;
+	LampSpeaker = SparkStory::Speaker(FSparkFlow::Level());
+	LampLength = LampText.Len() * LampPerChar + LampHold;
+	LampTime = 0.0f;
 }
 
 void SSparkHud::ShowMoment(int32 Kind, const FString& Text, const FString& Sub, int32 Weapon)
@@ -374,14 +469,42 @@ void SSparkHud::Tick(const FGeometry& AllottedGeometry, const double InCurrentTi
 void SSparkHud::Advance(float DeltaTime)
 {
 	HudTime += DeltaTime;
-	NoticeTime += DeltaTime;
 	MomentTime += DeltaTime;
 	SinceDeath += DeltaTime;
 	SinceHurt += DeltaTime;
 	WeaponNameTime += DeltaTime;
-	if (!Frame.bValid)
+	FoundTime += DeltaTime;
+	LampTime += DeltaTime;
+	MirrorTime += DeltaTime;
+	LumenGainTime += DeltaTime;
+	if (FoundTime >= AugmentLength)
+	{
+		NoticeTime += DeltaTime;   // a notice waits while a found part holds the screen
+	}
+	if (LampTime >= LampLength && LampQueue.Num() > 0)
+	{
+		const int32 Waiting = LampQueue[0];
+		LampQueue.RemoveAt(0);
+		ShowLamp(Waiting);
+	}
+	if (!Frame.bValid || Frame.bHub)
 	{
 		return;
+	}
+
+	// Lumen ticks up to the real number.
+	{
+		const float Lumen = static_cast<float>(Frame.Lumen);
+		if (ShownLumen < 0.0f)
+		{
+			ShownLumen = Lumen;
+		}
+		ShownLumen = FMath::Lerp(ShownLumen, Lumen, 1.0f - FMath::Exp(-9.0f * DeltaTime));
+		if (FMath::Abs(ShownLumen - Lumen) < 1.0f)
+		{
+			ShownLumen = Lumen;
+		}
+		LumenPulse = FMath::Max(0.0f, LumenPulse - DeltaTime * 2.6f);
 	}
 
 	Light = Mix(Light, LightColor(Frame.Polarity), 1.0f - FMath::Exp(-14.0f * DeltaTime));
@@ -423,7 +546,7 @@ void SSparkHud::Advance(float DeltaTime)
 	if (bHints && HudIn > 0.0f)
 	{
 		const bool bCanSkill = Frame.Energy >= 1.0f;
-		const bool bSecondWeapon = (Frame.WeaponsOwned & (Frame.WeaponsOwned - 1)) != 0;
+		const bool bSecondWeapon = HasAbility(ESparkAbility::Scatter) || HasAbility(ESparkAbility::Lance);
 		int32 Slot = 0;
 		bool bAnyLeft = false;
 		for (int32 i = 0; i < NumHints; ++i)
@@ -433,9 +556,11 @@ void SSparkHud::Advance(float DeltaTime)
 				continue;
 			}
 			bAnyLeft = true;
-			// The skills wait for a charge to spend, the weapon row for a second weapon, the rest for a free place.
+			// A move the robot has no part for is not taught (it comes up once the part is found). The skills
+			// wait for a charge to spend, the weapon row for a second weapon, the rest for a free place.
 			const bool bSkill = i >= Hint_Nova && i <= Hint_Swarm;
-			const bool bRelevant = (!bSkill || bCanSkill) && (i != Hint_Weapon || bSecondWeapon);
+			const bool bHasPart = HintNeeds[i] < 0 || (Frame.Abilities & (1u << HintNeeds[i])) != 0;
+			const bool bRelevant = bHasPart && (!bSkill || bCanSkill) && (i != Hint_Weapon || bSecondWeapon);
 			if (HintShown[i] <= 0.0f && (!bRelevant || Slot >= HintRowsShown))
 			{
 				continue;
@@ -700,6 +825,7 @@ void SSparkHud::Advance(float DeltaTime)
 		FinalKills = FMath::Max(Frame.Kills, KillsSeen);
 		FinalBestCombo = FMath::Max(Frame.BestCombo, BestComboSeen);
 		FinalScore = Frame.Score;
+		FinalLumen = FMath::Max(Frame.LumenRun, 0);
 		ParSeconds = FMath::Max(ParMinimum, FMath::RoundToFloat(Frame.LevelWidth * ParSecondsPerCell / 5.0f) * 5.0f);
 	}
 	if (bFinished)
@@ -749,6 +875,11 @@ int32 SSparkHud::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeomet
 		return LayerId;
 	}
 
+	if (Frame.bHub)
+	{
+		return LayerId;   // the hub has its own screens
+	}
+
 	const FVector2f Screen = AllottedGeometry.GetLocalSize();
 	int32 Layer = LayerId;
 	// Glows and the vignette reach past the edges: keep them inside the viewport (matters in the editor).
@@ -757,8 +888,10 @@ int32 SSparkHud::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeomet
 		FPainter P(AllottedGeometry, OutDrawElements, LayerId, BoxBrush, Fonts, Tracking, Glyphs, GlyphScale);
 		PaintEdges(P, Screen);
 		PaintLive(P, Screen);
+		PaintLamp(P, Screen);
 		PaintNotice(P, Screen);
 		PaintMoment(P, Screen);
+		PaintAugment(P, Screen);
 		PaintTitle(P, Screen);
 		PaintFinish(P, Screen);
 		// The painter flushes its last batch when it goes out of scope, before the clip is popped.
@@ -797,6 +930,25 @@ void SSparkHud::PaintEdges(FPainter& P, const FVector2f& Screen) const
 	{
 		P.Vignette(Screen, Red, 0.75f * Hurt, 0.45f);
 		P.Box(FVector2f::ZeroVector, Screen, WithAlpha(Red, 0.05f * Hurt), 0.0f);
+	}
+	if (MirrorTime < MirrorLength)
+	{
+		// The mirror plate threw a hit back: a hard glint at the robot, gone in a blink.
+		const FVector2f At = Frame.PlayerScreen * Screen;
+		const float U = MirrorTime / MirrorLength;
+		const float Glint = 1.0f - U;
+		const float Out = EaseOut(U);
+		P.Glow(At, 70.0f + 130.0f * Out, FLinearColor::White, 0.5f * Glint * Live);
+		P.Ring(At, 28.0f + 80.0f * Out, 2.0f, White(0.9f * Glint * Live));
+		P.FadeLine(At, 50.0f + 220.0f * Out, 2.0f, White(Glint * Live));
+		for (int32 Side = -1; Side <= 1; Side += 2)
+		{
+			// Two slanted streaks, as on polished metal.
+			const FVector2f Slant(0.62f * Side, -0.78f);
+			const FVector2f Mid = At + FVector2f(Side * (16.0f + 30.0f * Out), 0.0f);
+			P.Line(Mid - Slant * (26.0f + 40.0f * Out), Mid, 1.5f, White(0.0f), White(0.85f * Glint * Live));
+			P.Line(Mid, Mid + Slant * (26.0f + 40.0f * Out), 1.5f, White(0.85f * Glint * Live), White(0.0f));
+		}
 	}
 	if (RespawnFlash > 0.002f)
 	{
@@ -857,6 +1009,8 @@ void SSparkHud::PaintLive(FPainter& P, const FVector2f& Screen) const
 			P.Text(TEXT("CELLS"), Font_Label, X + 20.0f * Frame.CellTotal + 6.0f, LineY + 49.0f, White(0.46f * A));
 		}
 	}
+
+	PaintLumen(P, A);
 
 	// --- chain, beside the robot: kills without touching the ground ---
 	if (ChainShow > 0.0f && ChainShown >= 2)
@@ -1075,22 +1229,36 @@ void SSparkHud::PaintCluster(FPainter& P, const FVector2f& Screen, float A) cons
 	const float Overdrive = FMath::Clamp(Frame.OverdriveLeft, 0.0f, 1.0f);
 	P.Glow(C + FVector2f(0.0f, 6.0f), 660.0f, 92.0f, FLinearColor::Black, 0.62f * A);
 
-	// --- dash ring between the two light pips ---
+	// What the robot carries decides what is here at all.
+	const bool bDash = HasAbility(ESparkAbility::Dash);
+	const bool bGrapple = HasAbility(ESparkAbility::Grapple);
+	const bool bSkills = HasAbility(ESparkAbility::Nova) || HasAbility(ESparkAbility::Overdrive) || HasAbility(ESparkAbility::Swarm);
+
+	// --- dash ring (with the fins) between the two light pips ---
 	{
-		P.Glow(C, 30.0f + 14.0f * DashFlash, Light, A * FMath::Min(0.42f * DashFill + 0.6f * DashFlash, 1.0f));
-		P.Ring(C, DashRadius, 1.5f, White(0.22f * A));
-		P.Ring(C, DashRadius, 1.5f, WithAlpha(Lt, 0.95f * A), 0.0f, DashFill);
-		P.Disc(C, 4.5f * DashFill + 3.0f * DashFlash, White(A * DashFill));
-		if (DashRipple < 1.0f)
+		if (bDash)
 		{
-			P.Ring(C, DashRadius + 24.0f * EaseOut(DashRipple), 1.2f, WithAlpha(Lt, 0.7f * A * (1.0f - DashRipple)));
+			P.Glow(C, 30.0f + 14.0f * DashFlash, Light, A * FMath::Min(0.42f * DashFill + 0.6f * DashFlash, 1.0f));
+			P.Ring(C, DashRadius, 1.5f, White(0.22f * A));
+			P.Ring(C, DashRadius, 1.5f, WithAlpha(Lt, 0.95f * A), 0.0f, DashFill);
+			P.Disc(C, 4.5f * DashFill + 3.0f * DashFlash, White(A * DashFill));
+			if (DashRipple < 1.0f)
+			{
+				P.Ring(C, DashRadius + 24.0f * EaseOut(DashRipple), 1.2f, WithAlpha(Lt, 0.7f * A * (1.0f - DashRipple)));
+			}
+		}
+		else
+		{
+			// A bare bulb: only its light, as a small spark between the pips.
+			P.Glow(C, 20.0f, Light, 0.5f * A);
+			P.Spark(C, 6.0f, White(0.9f * A));
 		}
 		for (int32 Side = -1; Side <= 1; Side += 2)
 		{
 			const FLinearColor& Pip = Side < 0 ? Cyan : Amber;
 			const bool bOn = (Side < 0) == (Frame.Polarity == ESparkPolarity::Cyan);
 			const FVector2f At = C + FVector2f(Side * PipOffset, 0.0f);
-			P.Line(C + FVector2f(Side * 21.0f, 0.0f), At - FVector2f(Side * 10.0f, 0.0f), 1.0f, White(0.26f * A), White(0.06f * A));
+			P.Line(C + FVector2f(Side * (bDash ? 21.0f : 12.0f), 0.0f), At - FVector2f(Side * 10.0f, 0.0f), 1.0f, White(0.26f * A), White(0.06f * A));
 			if (bOn)
 			{
 				P.Glow(At, 20.0f + 26.0f * SwitchBloom, Pip, A * (0.6f + 0.4f * SwitchBloom));
@@ -1107,7 +1275,8 @@ void SSparkHud::PaintCluster(FPainter& P, const FVector2f& Screen, float A) cons
 		}
 	}
 
-	// --- the grapple: an arc over the ring that closes as it recharges ---
+	// --- the grapple (with the tether): an arc over the ring that closes as it recharges ---
+	if (bGrapple)
 	{
 		const float Ready = 1.0f - FMath::Clamp(Frame.GrappleCooldown, 0.0f, 1.0f);
 		const bool bFull = Ready >= 0.999f;
@@ -1172,7 +1341,9 @@ void SSparkHud::PaintCluster(FPainter& P, const FVector2f& Screen, float A) cons
 			bLow ? WithAlpha(Mix(Red, FLinearColor::White, 0.45f), (0.6f + 0.4f * Pulse) * A) : White(0.46f * A), 0.5f);
 	}
 
-	// --- energy: the skill charges, right of the ring; each fills smoothly and flashes when it is ready ---
+	// --- energy: the skill charges, right of the ring (once there is a halo to spend them on); each fills
+	// smoothly and flashes when it is ready ---
+	if (bSkills)
 	{
 		const int32 Charges = FMath::Clamp(Frame.MaxEnergy, 0, MaxCharges);
 		for (int32 k = 0; k < Charges; ++k)
@@ -1204,17 +1375,28 @@ void SSparkHud::PaintCluster(FPainter& P, const FVector2f& Screen, float A) cons
 	// --- hairlines between the groups ---
 	for (int32 Side = -1; Side <= 1; Side += 2)
 	{
+		if (Side > 0 && !bSkills)
+		{
+			continue;
+		}
 		const FVector2f At = C + FVector2f(Side * GroupGap, 0.0f);
 		P.Line(At - FVector2f(0.0f, 16.0f), At, 1.0f, White(0.0f), White(0.2f * A));
 		P.Line(At, At + FVector2f(0.0f, 16.0f), 1.0f, White(0.2f * A), White(0.0f));
 	}
 
-	// --- skills, far right: lit when there is a charge to spend (each costs one) ---
+	// --- skills, far right: the halos the robot wears, lit when there is a charge to spend (each costs one) ---
 	{
+		static const ESparkAbility SkillAbility[3] = { ESparkAbility::Nova, ESparkAbility::Overdrive, ESparkAbility::Swarm };
 		const bool bCan = Frame.Energy >= 1.0f;
+		int32 Place = 0;
 		for (int32 i = 0; i < 3; ++i)
 		{
-			const FVector2f At = C + FVector2f(SlotStart + i * SlotPitch, -3.0f);
+			if (!HasAbility(SkillAbility[i]))
+			{
+				continue;
+			}
+			const FVector2f At = C + FVector2f(SlotStart + Place * SlotPitch, -3.0f);
+			++Place;
 			const float Flash = SkillFlash[i];
 			if (bCan || Flash > 0.0f)
 			{
@@ -1236,15 +1418,18 @@ void SSparkHud::PaintCluster(FPainter& P, const FVector2f& Screen, float A) cons
 		}
 	}
 
-	// --- weapons, far left: the ones found, the one in hand lit ---
+	// --- weapons, far left: the emitters the robot carries (the pulse always), the one in hand lit ---
+	const bool bCarried[3] = { true, HasAbility(ESparkAbility::Scatter), HasAbility(ESparkAbility::Lance) };
+	const int32 Carried = 1 + (bCarried[1] ? 1 : 0) + (bCarried[2] ? 1 : 0);
+	int32 WeaponPlace = 0;
 	for (int32 i = 0; i < 3; ++i)
 	{
-		const FVector2f At = C + FVector2f(-SlotStart - (2 - i) * SlotPitch, -3.0f);
-		if ((Frame.WeaponsOwned & (1 << i)) == 0)
+		if (!bCarried[i])
 		{
-			P.Ring(At, 2.5f, 1.0f, White(0.22f * A));   // not found yet
 			continue;
 		}
+		const FVector2f At = C + FVector2f(-SlotStart - (Carried - 1 - WeaponPlace) * SlotPitch, -3.0f);
+		++WeaponPlace;
 		const bool bInHand = i == Frame.Weapon;
 		const float Flash = bInHand ? WeaponFlash : 0.0f;
 		if (bInHand)
@@ -1453,7 +1638,7 @@ void SSparkHud::PaintHints(FPainter& P, const FVector2f& Screen, float Alpha) co
 
 void SSparkHud::PaintNotice(FPainter& P, const FVector2f& Screen) const
 {
-	if (NoticeTime >= NoticeLength || Notice.IsEmpty())
+	if (NoticeTime >= NoticeLength || Notice.IsEmpty() || FoundTime < AugmentLength)
 	{
 		return;
 	}
@@ -1479,6 +1664,10 @@ void SSparkHud::PaintMoment(FPainter& P, const FVector2f& Screen) const
 	if (MomentText.IsEmpty() || MomentKind < 0 || MomentKind >= Moment_Num || MomentTime >= MomentLength[MomentKind])
 	{
 		return;
+	}
+	if (MomentKind == Moment_Weapon && FoundTime < AugmentLength)
+	{
+		return;   // the found part says it
 	}
 	const float T = MomentTime;
 	const float Length = MomentLength[MomentKind];
@@ -1540,6 +1729,171 @@ void SSparkHud::PaintMoment(FPainter& P, const FVector2f& Screen) const
 		P.Ring(At, 34.0f, 1.0f, White(0.35f * Ag));
 		P.Ring(At, 34.0f + 40.0f * EaseOut(Ripple), 1.2f, WithAlpha(Lt, Ag * (1.0f - Ripple)));
 		WeaponGlyph(P, MomentWeapon, At, 2.2f, White(Ag));
+	}
+}
+
+void SSparkHud::PaintLumen(FPainter& P, float A) const
+{
+	// Beside the motes: what the run has earned so far, on top of what was in the purse.
+	const FLinearColor Gold = Srgb(LumenGold);
+	const float X = Margin + GaugeWidth + 40.0f;
+	const float Y = TopY;
+	const FVector2f Icon(X + 9.0f, Y + 20.0f);
+	P.Glow(FVector2f(X + 50.0f, Y + 30.0f), 150.0f, 90.0f, FLinearColor::Black, 0.45f * A);
+	P.Glow(Icon, 16.0f + 12.0f * LumenPulse, Gold, (0.5f + 0.5f * LumenPulse) * A);
+	P.Spark(Icon, 8.0f + 3.0f * LumenPulse, WithAlpha(Mix(Gold, FLinearColor::White, 0.7f), A), LumenPulse * 1.5f);
+	const float Width = P.Text(FString::FromInt(FMath::Max(FMath::RoundToInt(ShownLumen), 0)), Font_Timer, X + 26.0f, Y + 30.0f - 2.0f * LumenPulse,
+		WithAlpha(Mix(Gold, FLinearColor::White, 0.55f + 0.45f * LumenPulse), 0.95f * A));
+	if (LumenGain > 0 && LumenGainTime < LumenGainShow)
+	{
+		// "+25": rises a little and goes.
+		const float Rise = EaseOut(Phase(LumenGainTime, 0.0f, 0.35f));
+		const float Stay = 1.0f - Phase(LumenGainTime, LumenGainShow - 0.4f, 0.4f);
+		P.Text(FString::Printf(TEXT("+%d"), LumenGain), Font_Label, X + 36.0f + Width, Y + 30.0f - 6.0f * Rise, WithAlpha(Mix(Gold, FLinearColor::White, 0.3f), Stay * A));
+	}
+	P.Line(FVector2f(X, Y + 48.0f), FVector2f(X + 110.0f, Y + 48.0f), 1.0f, White(0.2f * A), White(0.05f * A));
+	P.Text(TEXT("LUMEN"), Font_Label, X, Y + 67.0f, White(0.46f * A));
+}
+
+void SSparkHud::PaintAugment(FPainter& P, const FVector2f& Screen) const
+{
+	// A part was found: the biggest moment the HUD has. The part itself in a ring that throws rays,
+	// its name slammed together, its line, how to use it, and whether it went straight on.
+	const TConstArrayView<FSparkAugment> Parts = SparkData::Augments();
+	if (FoundTime >= AugmentLength || !Parts.IsValidIndex(FoundAugment))
+	{
+		return;
+	}
+	const FSparkAugment& Part = Parts[FoundAugment];
+	const float T = FoundTime;
+	const float In = Phase(T, 0.0f, 0.16f);
+	const float Out = Phase(T, AugmentLength - 0.4f, 0.4f);
+	const float A = FMath::Min(In * 2.0f, 1.0f) * (1.0f - Out) * (bFinished ? 1.0f - Phase(SinceFinish, 0.0f, 0.4f) : 1.0f);
+	if (A <= 0.002f)
+	{
+		return;
+	}
+	const FLinearColor Ink = Srgb(0x030509);
+	const FLinearColor Lt = Mix(Light, FLinearColor::White, 0.45f);
+	const float CX = 0.5f * Screen.X;
+	const float Y0 = Screen.Y * AugmentY;
+	const float Flash = FMath::Exp(-6.0f * T);
+	const float Burst = EaseOut(Phase(T, 0.0f, 0.7f));
+	const FVector2f Icon(CX, Y0 - 164.0f);
+
+	P.Vignette(Screen, Light, 0.35f * Flash, 0.4f);
+	P.Glow(FVector2f(CX, Y0 - 30.0f), 760.0f, 300.0f, FLinearColor::Black, 0.72f * A);
+	P.Glow(FVector2f(CX, Y0 - 60.0f), 520.0f, 200.0f, Light, (0.10f + 0.3f * Flash) * A);
+
+	// The part, held up in a ring: rays leave it, a ring runs out, four arcs keep turning.
+	{
+		const float RayFade = 1.0f - Phase(T, 0.15f, 0.75f);
+		for (int32 j = 0; j < 20; ++j)
+		{
+			const float Angle = j / 20.0f * 2.0f * PI + 0.16f;
+			const FVector2f Dir(FMath::Cos(Angle), 0.8f * FMath::Sin(Angle));
+			const float From = 62.0f + 150.0f * Burst;
+			const float Reach = ((j % 2) != 0 ? 46.0f : 90.0f) * RayFade;
+			P.Line(Icon + Dir * From, Icon + Dir * (From + Reach), 1.5f, WithAlpha(Lt, 0.9f * A), WithAlpha(Lt, 0.0f));
+		}
+		P.Glow(Icon, 110.0f + 60.0f * Flash, Light, FMath::Min(0.45f + 0.5f * Flash, 1.0f) * A);
+		P.Ring(Icon, 52.0f + 130.0f * Burst, 1.5f, White((1.0f - Burst) * A));
+		P.Disc(Icon, 52.0f, WithAlpha(Mix(Ink, Light, 0.2f), 0.9f * A));
+		P.Ring(Icon, 52.0f, 1.5f, WithAlpha(Lt, A));
+		const float Turn = T * 0.12f;
+		for (int32 j = 0; j < 4; ++j)
+		{
+			P.Ring(Icon, 62.0f, 1.5f, WithAlpha(Lt, 0.9f * A), Turn + j * 0.25f + 0.03f, Turn + j * 0.25f + 0.15f);
+		}
+		SSparkWorkbench::DrawPart(P, Part.Id, Icon, 30.0f + 8.0f * Flash, 2.2f, WithAlpha(Mix(Light, FLinearColor::White, 0.85f), A));
+	}
+
+	// "AUGMENT FOUND", between two lines.
+	{
+		const float Half = 0.5f * P.Measure(TEXT("AUGMENT FOUND"), Font_Kicker) + 18.0f;
+		const float LineY = Y0 - 76.0f;
+		const float Reach = 120.0f * EaseOut(In);
+		P.Text(TEXT("AUGMENT FOUND"), Font_Kicker, CX, LineY + 0.5f * CapHeight(10.0f), WithAlpha(Lt, A * Phase(T, 0.05f, 0.2f)), 0.5f);
+		P.Line(FVector2f(CX - Half - Reach, LineY), FVector2f(CX - Half, LineY), 1.0f, WithAlpha(Light, 0.0f), WithAlpha(Light, 0.9f * A));
+		P.Line(FVector2f(CX + Half, LineY), FVector2f(CX + Half + Reach, LineY), 1.0f, WithAlpha(Light, 0.9f * A), WithAlpha(Light, 0.0f));
+	}
+
+	// Its name: the letters slam together, and a line of light runs out under it.
+	{
+		const float Spread = 34.0f * FMath::Square(1.0f - EaseOut(In)) + 14.0f * Out + 1.5f * FMath::Min(T, AugmentLength);
+		const float Half = 0.5f * P.Measure(Part.Name, Font_Moment, Spread) + 30.0f;
+		const FVector2f Mid(CX, Y0 + 26.0f);
+		P.Text(Part.Name, Font_Moment, CX, Y0, White(A), 0.5f, Spread);
+		P.FadeLine(Mid, (Half + 260.0f) * EaseOut(Phase(T, 0.0f, 0.5f)) + 900.0f * Flash, 1.5f, WithAlpha(Lt, A));
+		P.Glow(Mid, 16.0f, Light, 0.9f * A);
+		P.Spark(Mid, 6.0f, White(A), T * 0.6f);
+	}
+
+	// Its line, in the game's voice; then how to use it; then whether it is on the robot already.
+	P.Text(Part.Line, Font_Body, CX, Y0 + 66.0f, White(0.96f * A * Phase(T, 0.2f, 0.3f)), 0.5f);
+	{
+		const float Ad = A * Phase(T, 0.4f, 0.3f);
+		const float Width = P.Measure(Part.Detail, Font_Small) + 44.0f;
+		P.Box(FVector2f(CX - 0.5f * Width, Y0 + 88.0f), FVector2f(Width, 34.0f), WithAlpha(Mix(Ink, Light, 0.12f), 0.85f * Ad), 4.0f, WithAlpha(Lt, 0.55f * Ad), 1.0f);
+		P.Diamond(FVector2f(CX - 0.5f * Width + 14.0f, Y0 + 105.0f), 3.0f, WithAlpha(Lt, Ad), true);
+		P.Text(Part.Detail, Font_Small, CX + 6.0f, Y0 + 105.0f + 0.5f * CapHeight(11.5f), White(0.92f * Ad), 0.5f);
+	}
+	{
+		const bool bOn = FSparkProfile::Get().IsInstalled(Part.Id);
+		const float As = 0.9f * A * Phase(T, 0.6f, 0.3f);
+		P.Text(bOn ? TEXT("BOLTED ON") : TEXT("NO WATTS TO SPARE: IT WAITS ON THE WORKBENCH"), Font_Label, CX, Y0 + 152.0f,
+			WithAlpha(bOn ? Lt : Mix(Srgb(LumenGold), FLinearColor::White, 0.3f), As), 0.5f);
+	}
+}
+
+void SSparkHud::PaintLamp(FPainter& P, const FVector2f& Screen) const
+{
+	// A lamp speaks: who, and the line typed on, low on the screen but clear of the instrument.
+	if (LampTime >= LampLength || LampText.IsEmpty())
+	{
+		return;
+	}
+	const float A = Phase(LampTime, 0.0f, 0.2f) * (1.0f - Phase(LampTime, LampLength - 0.4f, 0.4f)) * (bFinished ? 1.0f - Phase(SinceFinish, 0.0f, 0.4f) : 1.0f);
+	if (A <= 0.002f)
+	{
+		return;
+	}
+	const FLinearColor Warm = Srgb(LampWarm);
+	TArray<FString> Lines;
+	WrapLine(P, LampText, Font_Body, FMath::Min(LampWidth, Screen.X - 2.0f * Margin - 80.0f), Lines);
+	float Widest = 0.0f;
+	for (const FString& Row : Lines)
+	{
+		Widest = FMath::Max(Widest, P.Measure(Row, Font_Body));
+	}
+	const float CX = 0.5f * Screen.X;
+	const float BaseY = Screen.Y - LampFromBottom - (Lines.Num() - 1) * LampPitch;
+	P.Glow(FVector2f(CX, BaseY + 0.5f * (Lines.Num() - 1) * LampPitch - 14.0f), 0.5f * Widest + 160.0f, 60.0f + Lines.Num() * 22.0f, FLinearColor::Black, 0.66f * A);
+
+	// The speaker, with a small lamp that flickers as it talks.
+	{
+		const float Half = 0.5f * P.Measure(LampSpeaker, Font_Label);
+		const float Flicker = 0.75f + 0.25f * FMath::Sin(HudTime * 23.0f) * FMath::Sin(HudTime * 7.3f);
+		const FVector2f Bulb(CX - Half - 16.0f, BaseY - 36.0f);
+		P.Glow(Bulb, 16.0f, Warm, 0.9f * A * Flicker);
+		P.Disc(Bulb, 3.0f, WithAlpha(Mix(Warm, FLinearColor::White, 0.5f), A * Flicker));
+		P.Text(LampSpeaker, Font_Label, CX + 4.0f, BaseY - 36.0f + 0.5f * CapHeight(8.0f), WithAlpha(Mix(Warm, FLinearColor::White, 0.2f), 0.9f * A), 0.5f);
+	}
+
+	// The line, a character at a time; a warm point where it is being written.
+	int32 Budget = FMath::FloorToInt(LampTime / LampTypeStep);
+	for (int32 i = 0; i < Lines.Num() && Budget > 0; ++i)
+	{
+		const FString& Row = Lines[i];
+		const int32 Shown = FMath::Min(Budget, Row.Len());
+		const float X = CX - 0.5f * P.Measure(Row, Font_Body);
+		const float Y = BaseY + i * LampPitch;
+		const float Width = P.Text(Row.Left(Shown), Font_Body, X, Y, White(0.96f * A));
+		if (Shown < Row.Len())
+		{
+			P.Glow(FVector2f(X + Width + 4.0f, Y - 6.0f), 10.0f, Warm, 0.9f * A);
+		}
+		Budget -= Row.Len() + 1;
 	}
 }
 
@@ -1692,10 +2046,37 @@ void SSparkHud::PaintFinish(FPainter& P, const FVector2f& Screen) const
 		}
 	}
 
-	// What now.
-	A = In(2.9f, 0.5f) * (0.78f + 0.22f * FMath::Sin(HudTime * 2.4f));
+	// What the run brought in: lumen, counting up, and what there is to spend now.
 	{
-		static const TCHAR* const Items[2][2] = { { TEXT("SPACE"), TEXT("NEXT LEVEL") }, { TEXT("F5"), TEXT("RUN AGAIN") } };
+		const FLinearColor Gold = Srgb(LumenGold);
+		const float Al = In(2.6f, 0.5f);
+		const FString Earned = FString::Printf(TEXT("+%d"), FMath::RoundToInt(FinalLumen * In(2.6f, 0.9f)));
+		const FString Purse = FString::Printf(TEXT("%d TO SPEND"), FMath::Max(Frame.Lumen, 0));
+		const float W1 = P.Measure(Earned, Font_Stat);
+		const float W2 = P.Measure(TEXT("LUMEN"), Font_Label);
+		const float W3 = P.Measure(Purse, Font_Label);
+		const float Y = CY + 262.0f;
+		const float LabelY = Y - 0.5f * (CapHeight(32.0f) - CapHeight(8.0f));
+		float X = CX - 0.5f * (32.0f + W1 + 14.0f + W2 + 44.0f + W3);
+		const FVector2f Icon(X + 10.0f, Y - 0.5f * CapHeight(32.0f));
+		const float Count = Phase(T, 2.6f, 0.9f);
+		const float Sparkle = Count < 1.0f ? 1.0f : FMath::Exp(-4.0f * (T - 3.5f));
+		P.Glow(FVector2f(CX, Icon.Y), 320.0f, 46.0f, Gold, (0.10f + 0.12f * Sparkle) * Al);
+		P.Glow(Icon, 20.0f + 12.0f * Sparkle, Gold, (0.6f + 0.4f * Sparkle) * Al);
+		P.Spark(Icon, 10.0f + 3.0f * Sparkle, WithAlpha(Mix(Gold, FLinearColor::White, 0.7f), Al), HudTime * 0.6f);
+		X += 32.0f;
+		P.Text(Earned, Font_Stat, X, Y, WithAlpha(Mix(Gold, FLinearColor::White, 0.5f + 0.5f * Sparkle), Al));
+		X += W1 + 14.0f;
+		P.Text(TEXT("LUMEN"), Font_Label, X, LabelY, WithAlpha(Mix(Gold, FLinearColor::White, 0.3f), 0.9f * Al));
+		X += W2 + 22.0f;
+		P.Diamond(FVector2f(X, LabelY - 0.5f * CapHeight(8.0f)), 2.5f, White(0.5f * Al), true);
+		P.Text(Purse, Font_Label, X + 22.0f, LabelY, White(0.5f * Al));
+	}
+
+	// What now.
+	A = In(3.2f, 0.5f) * (0.78f + 0.22f * FMath::Sin(HudTime * 2.4f));
+	{
+		static const TCHAR* const Items[2][2] = { { TEXT("SPACE"), TEXT("CONTINUE") }, { TEXT("F5"), TEXT("RUN AGAIN") } };
 		const float Gap = 56.0f;
 		float Widths[2];
 		for (int32 i = 0; i < 2; ++i)
@@ -1703,7 +2084,7 @@ void SSparkHud::PaintFinish(FPainter& P, const FVector2f& Screen) const
 			Widths[i] = KeyWidth(P, Items[i][0], false) + 12.0f + P.Measure(Items[i][1], Font_Prompt);
 		}
 		float X = CX - 0.5f * (Widths[0] + Widths[1] + Gap);
-		const float Y = CY + 290.0f;
+		const float Y = CY + 316.0f;
 		for (int32 i = 0; i < 2; ++i)
 		{
 			Key(P, Items[i][0], X, Y, false, A);
