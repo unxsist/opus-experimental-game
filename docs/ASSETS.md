@@ -28,3 +28,4 @@ local generation only.
 | Textures `metal_plate`, `metal_plate_02`, `rusty_metal_04`, `green_metal_rust`, `concrete_wall_006` | polyhaven.com (see `Spark/Art/polyhaven.json`) | CC0 | No | Imported by `Spark/Tools/Editor/build_materials.py` |
 | HUD typeface (Roboto) | Ships with Unreal Engine | Apache 2.0 | No | No copy in the project |
 | Music, ambience and robot sounds | Synthesized live in code (`SparkAudio`, `SparkAudioDsp.h`) | Ours | No | No audio files |
+| Story panels: 19 painted pictures for the level intros and the ending (`Spark/Art/Story/panels/T_Story_*.png`) | ChatGPT image model, painted from Blender renders of our own models as reference (`Spark/Art/Story/jobs/`) | Project-owned (generated) | Yes (AI-generated images; the owner's explicit choice) | Briefs in `Spark/Art/Story/story.json`, prompts as used in `Spark/Art/Story/jobs/prompts/`; imported by `Spark/Tools/Editor/import_story.py` |
