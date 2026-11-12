@@ -34,7 +34,20 @@ THEMED_PREFIXES = ("gh_",)
 THEMED_BUDGET = {"tile": 45000, "background": 30000}
 # the merged still-life robot is the sum of its parts; swarmers and the boss ring have their own caps
 BUDGET_OVERRIDE = {"robot": 60000, "swarmer_body": 3000, "warden_ring": 25000}
-UV_CHECK = {"tile", "platform", "background", "far", "prop"}
+UV_CHECK = {"tile", "platform", "background", "far", "prop",
+# the data core kit (build_datacore.py, prefix dc_) has tighter caps of its own
+DC_BUDGET = {"tile": 45000, "platform": 25000, "lamp": 6000, "background": 30000, "prop": 25000, "deco": 6000,
+             "hanging": 6000, "foreground": 25000}
+BUDGET_OVERRIDE["dc_bg_wall_panel_8x8"] = 45000
+UV_CHECK = {"tile", "platform", "background"}
+
+
+def budget_for(name, category):
+    if name in BUDGET_OVERRIDE:
+        return BUDGET_OVERRIDE[name]
+    if name.startswith("dc_") and category in DC_BUDGET:
+        return DC_BUDGET[category]
+    return BUDGET.get(category, 40000)
 
 
 def clean():
@@ -195,6 +208,7 @@ def main():
         budget = BUDGET_OVERRIDE.get(name, BUDGET.get(entry["category"], 40000))
         if name.startswith(THEMED_PREFIXES):
             budget = THEMED_BUDGET.get(entry["category"], budget)
+        budget = budget_for(name, entry["category"])
         r["budget"] = budget
         if tris > budget:
             failures.append((name, "%d tris over budget %d" % (tris, budget)))

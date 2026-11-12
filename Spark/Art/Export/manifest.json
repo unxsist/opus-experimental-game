@@ -17,6 +17,7 @@
     "Enemy_Shell",
     "Flower_Cool",
     "Flower_Warm",
+    "Glass_Black",
     "Glass_Dark",
     "Glass_Frost",
     "Hazard_Paint",
@@ -29,6 +30,9 @@
     "Metal_Bare",
     "Metal_Brass",
     "Moss",
+    "Neon_Cyan",
+    "Neon_Magenta",
+    "Neon_Violet",
     "Paint_White",
     "Robot_Shell",
     "Rubber_Black",
@@ -4360,6 +4364,414 @@
           ]
         ]
       }
+    },
+    "dc_hull_block_1x1": {
+      "file": "dc_hull_block_1x1.glb",
+      "category": "tile",
+      "size_m": [
+        1.0,
+        4.0,
+        1.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 966,
+      "material_slots": [
+        "Light_Panel",
+        "Neon_Cyan",
+        "Carbon",
+        "Glass_Black",
+        "Steel_Brushed",
+        "Rubber_Black",
+        "Emissive_Line"
+      ],
+      "notes": "Quiet filler: one black glass pane with an aluminium hairline, four small lights and a vent. Spans y -3..+1 exactly; nothing stands proud of the nominal box. Top: 0.5 m raised-floor tiles, an Emissive_Line channel at y 0.78..0.83 and an aluminium nosing.",
+      "tile_size_m": [
+        1,
+        4,
+        1
+      ],
+      "grid_cells": [
+        1,
+        1
+      ],
+      "counterpart": "hull_block_1x1"
+    },
+    "dc_hull_block_2x1": {
+      "file": "dc_hull_block_2x1.glb",
+      "category": "tile",
+      "size_m": [
+        2.0,
+        4.0,
+        1.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        2.0,
+        1.0,
+        1.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 2754,
+      "material_slots": [
+        "Glass_Black",
+        "Steel_Brushed",
+        "Neon_Violet",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Carbon",
+        "Emissive_Line",
+        "Rubber_Black"
+      ],
+      "notes": "Blade rack (16 slots in an 8.5 cm bay) beside a pane with drive bays and an Emissive_Line strip. Spans y -3..+1 exactly; nothing stands proud of the nominal box. Top: 0.5 m raised-floor tiles, an Emissive_Line channel at y 0.78..0.83 and an aluminium nosing.",
+      "tile_size_m": [
+        2,
+        4,
+        1
+      ],
+      "grid_cells": [
+        2,
+        1
+      ],
+      "counterpart": "hull_block_2x1"
+    },
+    "dc_hull_block_2x2_a": {
+      "file": "dc_hull_block_2x2_a.glb",
+      "category": "tile",
+      "size_m": [
+        2.0,
+        4.0,
+        2.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        2.0,
+        1.0,
+        2.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 3096,
+      "material_slots": [
+        "Steel_Brushed",
+        "Neon_Cyan",
+        "Light_Panel",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Carbon",
+        "Glass_Black",
+        "Rubber_Black",
+        "Emissive_Line"
+      ],
+      "notes": "Cabinet pair: two glass doors with handles, indicator matrices and foot vents, a Neon_Cyan seam in the meeting stile, Emissive_Line strips at the head. Spans y -3..+1 exactly; nothing stands proud of the nominal box. Top: 0.5 m raised-floor tiles, an Emissive_Line channel at y 0.78..0.83 and an aluminium nosing.",
+      "tile_size_m": [
+        2,
+        4,
+        2
+      ],
+      "grid_cells": [
+        2,
+        2
+      ],
+      "counterpart": "hull_block_2x2_a"
+    },
+    "dc_hull_block_2x2_b": {
+      "file": "dc_hull_block_2x2_b.glb",
+      "category": "tile",
+      "size_m": [
+        2.0,
+        4.0,
+        2.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        2.0,
+        1.0,
+        2.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 3340,
+      "material_slots": [
+        "Steel_Brushed",
+        "Glass_Black",
+        "Neon_Cyan",
+        "Neon_Violet",
+        "Light_Panel",
+        "Neon_Magenta",
+        "Carbon",
+        "Rubber_Black",
+        "Emissive_Line"
+      ],
+      "notes": "24 drive bays under an aluminium cooling grille, an Emissive_Line strip in the rail between. Spans y -3..+1 exactly; nothing stands proud of the nominal box. Top: 0.5 m raised-floor tiles, an Emissive_Line channel at y 0.78..0.83 and an aluminium nosing.",
+      "tile_size_m": [
+        2,
+        4,
+        2
+      ],
+      "grid_cells": [
+        2,
+        2
+      ],
+      "counterpart": "hull_block_2x2_b"
+    },
+    "dc_hull_block_4x1": {
+      "file": "dc_hull_block_4x1.glb",
+      "category": "tile",
+      "size_m": [
+        4.0,
+        4.0,
+        1.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        4.0,
+        1.0,
+        1.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 5144,
+      "material_slots": [
+        "Steel_Brushed",
+        "Glass_Black",
+        "Neon_Cyan",
+        "Light_Panel",
+        "Neon_Violet",
+        "Neon_Magenta",
+        "Glass_Dark",
+        "Carbon",
+        "Rubber_Black",
+        "Emissive_Line"
+      ],
+      "notes": "Cooling fins, a 19-slot blade rack under an Emissive_Line strip, a pane with a status panel and a Neon_Violet hairline. Spans y -3..+1 exactly; nothing stands proud of the nominal box. Top: 0.5 m raised-floor tiles, an Emissive_Line channel at y 0.78..0.83 and an aluminium nosing.",
+      "tile_size_m": [
+        4,
+        4,
+        1
+      ],
+      "grid_cells": [
+        4,
+        1
+      ],
+      "counterpart": "hull_block_4x1"
+    },
+    "dc_hull_block_4x2_a": {
+      "file": "dc_hull_block_4x2_a.glb",
+      "category": "tile",
+      "size_m": [
+        4.0,
+        4.0,
+        2.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        4.0,
+        1.0,
+        2.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 9958,
+      "material_slots": [
+        "Glass_Black",
+        "Steel_Brushed",
+        "Neon_Violet",
+        "Neon_Cyan",
+        "Light_Panel",
+        "Neon_Magenta",
+        "Emissive_Line",
+        "Glass_Dark",
+        "Carbon",
+        "Rubber_Black"
+      ],
+      "notes": "Set piece, the mainframe face: a 1.2 m status ring (Emissive_Line ring, three Neon_Magenta dashes, a lit pupil) in a sunken bay, two blade bays left, status panel and drives right, a Neon_Magenta seam. Spans y -3..+1 exactly; nothing stands proud of the nominal box. Top: 0.5 m raised-floor tiles, an Emissive_Line channel at y 0.78..0.83 and an aluminium nosing.",
+      "tile_size_m": [
+        4,
+        4,
+        2
+      ],
+      "grid_cells": [
+        4,
+        2
+      ],
+      "counterpart": "hull_block_4x2_a"
+    },
+    "dc_hull_block_4x2_b": {
+      "file": "dc_hull_block_4x2_b.glb",
+      "category": "tile",
+      "size_m": [
+        4.0,
+        4.0,
+        2.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        4.0,
+        1.0,
+        2.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 4902,
+      "material_slots": [
+        "Light_Panel",
+        "Steel_Brushed",
+        "Paint_White",
+        "Glass_Dark",
+        "Carbon",
+        "Chrome",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Glass_Black",
+        "Emissive_Line",
+        "Rubber_Black"
+      ],
+      "notes": "Set piece, the tape library: a 3.2 x 1.1 m window 0.42 m deep on three shelves of cartridges, lit from its head by a hidden Light_Panel bar, the picker on chrome rails; Emissive_Line sill, a Neon_Violet seam. Spans y -3..+1 exactly; nothing stands proud of the nominal box. Top: 0.5 m raised-floor tiles, an Emissive_Line channel at y 0.78..0.83 and an aluminium nosing.",
+      "tile_size_m": [
+        4,
+        4,
+        2
+      ],
+      "grid_cells": [
+        4,
+        2
+      ],
+      "counterpart": "hull_block_4x2_b"
+    },
+    "dc_hull_edge_cap": {
+      "file": "dc_hull_edge_cap.glb",
+      "category": "tile",
+      "size_m": [
+        0.16,
+        4.0,
+        1.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        0.16,
+        1.0,
+        1.0
+      ],
+      "origin": "contact plane x = 0 against the block side, y = 0, z = 0 (bottom)",
+      "triangles": 260,
+      "material_slots": [
+        "Carbon",
+        "Glass_Black",
+        "Steel_Brushed",
+        "Emissive_Line"
+      ],
+      "notes": "Glass pilaster for an exposed +X (right) block side: 0.16 m thick, 1 m tall, y -3..+1, stack in Z. An Emissive_Line seam up the front and one up the outer face.",
+      "tile_size_m": [
+        0.16,
+        4,
+        1
+      ],
+      "counterpart": "hull_edge_cap"
+    },
+    "dc_hull_edge_cap_l": {
+      "file": "dc_hull_edge_cap_l.glb",
+      "category": "tile",
+      "size_m": [
+        0.16,
+        4.0,
+        1.0
+      ],
+      "bounds_min": [
+        -0.16,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        -0.0,
+        1.0,
+        1.0
+      ],
+      "origin": "contact plane x = 0 against the block side, y = 0, z = 0 (bottom)",
+      "triangles": 260,
+      "material_slots": [
+        "Carbon",
+        "Glass_Black",
+        "Steel_Brushed",
+        "Emissive_Line"
+      ],
+      "notes": "Glass pilaster for an exposed -X (left) block side: 0.16 m thick, 1 m tall, y -3..+1, stack in Z. An Emissive_Line seam up the front and one up the outer face.",
+      "tile_size_m": [
+        0.16,
+        4,
+        1
+      ],
+      "counterpart": "hull_edge_cap_l"
+    },
+    "dc_hull_top_trim_1": {
+      "file": "dc_hull_top_trim_1.glb",
+      "category": "tile",
+      "size_m": [
+        1.0,
+        2.0,
+        0.26
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "bounds_max": [
+        1.0,
+        1.0,
+        0.26
+      ],
+      "origin": "x = 0 (left end), y = 0 (gameplay plane), z = 0 (sits on the block top)",
+      "triangles": 344,
+      "material_slots": [
+        "Carbon",
+        "Emissive_Line",
+        "Steel_Brushed",
+        "Rubber_Black",
+        "Light_Panel"
+      ],
+      "notes": "Raised-floor edge, 1 m wide, covers y -1..+1, deck 0.10 m above the block top: floor tiles, an Emissive_Line channel in the deck (y 0.78..0.84) and one along the aluminium fascia, one small marker light post per metre (at the x = 0 end, top at z = 0.26). Tiles in X.",
+      "tile_size_m": [
+        1,
+        2,
+        0.1
+      ],
+      "deck_height_m": 0.1,
+      "counterpart": "hull_top_trim_1"
     }
   },
   "coordinates": "All numbers here are GAME (Unreal) coordinates in meters. The .glb files are Y-mirrored on purpose: Unreal's glTF import maps UE.Y = -Blender.Y, so after import the meshes match these numbers (front faces toward +Y, the camera)."
