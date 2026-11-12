@@ -9,7 +9,8 @@
 //   cues.wav       every cue on its own, over silence (the times are in cues.txt)
 //   play.wav       a scripted two-minute run with everything on
 //   impulse.wav    the hall's answer to one hard landing
-//   stress.wav     everything at once, to prove the limiter holds the ceiling
+//   stress.wav     everything at once, to prove the limiter holds the ceiling (the game from 3 s, the fight
+//                  from 8 s, the screens and the story over the boss's music from 18 s)
 //   combat.wav     a scripted 60 s fight: Combat rising 0 -> 0.8, sustained fire, kills, explosions
 //                  (a five-barrel chain at 30 s), a bullet storm, a hurt, a Nova, 3 s of Overdrive, the arena clearing
 //   boss.wav       the boss: Combat 1.0, its entrance, two phases, low health, its fall
@@ -478,8 +479,35 @@ int main(int Argc, char** Argv)
 				Script.push_back(Cue(T, ECue::ArenaStart));
 			}
 		}
+		// The third part (from 18 s; the first 18 s are what they always were): the screens and the
+		// story at their worst, over the boss's music. Fanfares on fanfares, every panel, every part.
+		Script.push_back({ 18.0f, [](FProcessor&, FParams& P) { P = FParams(); P.Richness = 1.0f; P.Combat = 1.0f; P.Biome = 2.0f; P.Speed = 1.0f; } });
+		for (int i = 0; i < 40; ++i)
+		{
+			const float T = 18.5f + 0.1f * static_cast<float>(i);
+			Script.push_back(Cue(T, ECue::UiHover));
+			Script.push_back(Cue(T, ECue::UiPress));
+			Script.push_back(Cue(T, ECue::UiBack));
+			Script.push_back(Cue(T, ECue::UiOpen));
+			Script.push_back(Cue(T, ECue::UiDeny));
+			Script.push_back(Cue(T, ECue::UiBuy));
+			Script.push_back(Cue(T, ECue::PanelText));
+			Script.push_back(Cue(T, ECue::LumenGained, 50.0f));
+			Script.push_back(Cue(T, ECue::MirrorFlash, 0.0f, 1.0f));
+			Script.push_back(Cue(T, ECue::EnemyKilled, 2.0f));
+			Script.push_back(Cue(T, ECue::Explosion, 1.0f, 0.0f, 1.0f));
+			if (i % 4 == 0)
+			{
+				Script.push_back(Cue(T, ECue::AugmentFound));
+				Script.push_back(Cue(T, ECue::PanelIn, static_cast<float>(i / 4)));
+				Script.push_back(Cue(T, ECue::UiInstall));
+				Script.push_back(Cue(T, ECue::UiRemove));
+				Script.push_back(Cue(T, ECue::UiStart));
+				Script.push_back(Cue(T, ECue::LampLine, 200.0f));
+			}
+		}
 		std::stable_sort(Script.begin(), Script.end(), [](const FTimed& A, const FTimed& B) { return A.Time < B.Time; });
-		WriteWav(Dir + "/stress.wav", Render(Proc, Params, 18.0f, Script));
+		WriteWav(Dir + "/stress.wav", Render(Proc, Params, 28.0f, Script));
 	}
 	{
 		// A fight: an arena, three waves. Timeline (seconds):

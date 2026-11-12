@@ -3729,7 +3729,7 @@ namespace SparkDsp
 					const bool bLast = i == 3;
 					FBrassSpec Note;
 					Note.Freq = MidiToHz(RootMidi + Steps[i]);
-					Note.Amp = bLast ? 0.2f : 0.19f;
+					Note.Amp = bLast ? 0.2f : 0.42f;
 					Note.Attack = 0.022f;
 					Note.Hold = bLast ? 0.8f : 0.1f;
 					Note.Release = bLast ? 1.1f : 0.22f;
@@ -3764,7 +3764,7 @@ namespace SparkDsp
 				// The mechanism: a ratchet between the notes...
 				for (int32_t i = 0; i < 3; ++i)
 				{
-					FSweepSpec Click = NoiseSweep(0.2f, Filter_Band, 1900.0f + 350.0f * static_cast<float>(i), 1500.0f + 300.0f * static_cast<float>(i), 0.008f, 5.0f, 0.0f, 0.02f);
+					FSweepSpec Click = NoiseSweep(0.32f, Filter_Band, 1900.0f + 350.0f * static_cast<float>(i), 1500.0f + 300.0f * static_cast<float>(i), 0.008f, 5.0f, 0.0f, 0.02f);
 					Click.Attack = 0.0005f;
 					Click.Pan0 = Click.Pan1 = (i & 1) ? 0.3f : -0.3f;
 					Click.Send = 0.25f;
@@ -3816,7 +3816,7 @@ namespace SparkDsp
 					FBellSpec Drop;
 					Drop.Timbre = Timbre_Pure;
 					Drop.Freq = MidiToHz(RootMidi + 24.0f + ScaleSemis(bAmber, 2 + LumenStep + i));
-					Drop.Amp = 0.024f - 0.003f * static_cast<float>(i);
+					Drop.Amp = 0.034f - 0.004f * static_cast<float>(i);
 					Drop.Decay = 0.16f;
 					Drop.Attack = 0.002f;
 					Drop.Pan = UiRandom.Range(-0.45f, 0.45f);
@@ -3961,7 +3961,7 @@ namespace SparkDsp
 			case ECue::UiDeny:
 			{
 				// No: two blunt, low notes, stepping down.
-				FSweepSpec Buzz = ToneSweep(0.1f, MidiToHz(RootMidi - 12.0f), MidiToHz(RootMidi - 12.0f), 0.05f, 0.05f, 0.035f, 1.0f);
+				FSweepSpec Buzz = ToneSweep(0.07f, MidiToHz(RootMidi - 12.0f), MidiToHz(RootMidi - 12.0f), 0.05f, 0.05f, 0.035f, 1.0f);
 				Buzz.Attack = 0.004f;
 				Buzz.Send = 0.12f;
 				Play(Buzz);
@@ -3982,7 +3982,7 @@ namespace SparkDsp
 					// Unbolted: the ratchet backing off, the part coming free, its power running down.
 					for (int32_t i = 0; i < 2; ++i)
 					{
-						FSweepSpec Click = NoiseSweep(0.17f, Filter_Band, 2300.0f - 400.0f * static_cast<float>(i), 1800.0f - 300.0f * static_cast<float>(i), 0.008f, 5.0f, 0.0f, 0.018f);
+						FSweepSpec Click = NoiseSweep(0.32f, Filter_Band, 2300.0f - 400.0f * static_cast<float>(i), 1800.0f - 300.0f * static_cast<float>(i), 0.008f, 5.0f, 0.0f, 0.018f);
 						Click.Attack = 0.0005f;
 						Click.Send = 0.15f;
 						Play(Click, 0.065f * static_cast<float>(i));
@@ -4006,19 +4006,19 @@ namespace SparkDsp
 				for (int32_t i = 0; i < 5; ++i)
 				{
 					const float Freq = 1700.0f + 280.0f * static_cast<float>(i);
-					FSweepSpec Click = NoiseSweep(0.2f + 0.02f * static_cast<float>(i), Filter_Band, Freq, Freq * 0.8f, 0.008f, 5.0f, 0.0f, 0.018f);
+					FSweepSpec Click = NoiseSweep(0.4f + 0.04f * static_cast<float>(i), Filter_Band, Freq, Freq * 0.8f, 0.008f, 5.0f, 0.0f, 0.018f);
 					Click.Attack = 0.0005f;
 					Click.Pan0 = Click.Pan1 = (i & 1) ? 0.18f : -0.18f;
 					Click.Send = 0.15f;
 					Play(Click, Clicks[i]);
 				}
-				FSweepSpec Clunk = ToneSweep(0.36f, 190.0f, 62.0f, 0.05f, 0.012f, 0.16f, 0.3f);
+				FSweepSpec Clunk = ToneSweep(0.27f, 190.0f, 62.0f, 0.05f, 0.012f, 0.16f, 0.3f);
 				Clunk.Noise = 0.2f;
 				Clunk.Filter = Filter_Low;
 				Clunk.Q = 0.8f;
 				Clunk.Send = 0.18f;
 				Play(Clunk, 0.3f);
-				FSweepSpec Seat = NoiseSweep(0.22f, Filter_Band, 1400.0f, 650.0f, 0.03f, 1.2f, 0.004f, 0.06f);
+				FSweepSpec Seat = NoiseSweep(0.18f, Filter_Band, 1400.0f, 650.0f, 0.03f, 1.2f, 0.004f, 0.06f);
 				Seat.Send = 0.2f;
 				Play(Seat, 0.3f);
 				FSweepSpec Power = ToneSweep(0.085f, MidiToHz(RootMidi - 12.0f), MidiToHz(RootMidi), 0.5f, 0.16f, 0.4f, 0.8f);
@@ -4094,16 +4094,16 @@ namespace SparkDsp
 				static const float Tops[4] = { 19.0f, 14.0f, 19.0f, 16.0f };
 				const float Bass = RootMidi - 24.0f + Roots[Which];
 				const float Land = MidiToHz(Bass - (Which == 2 ? 0.0f : 12.0f));    // D1, D1, A1, G1
-				FSweepSpec Boom = ToneSweep(0.42f, Land * 3.0f, Land, 0.22f, 0.07f, Which == 1 ? 1.5f : 1.2f, 0.4f);
+				FSweepSpec Boom = ToneSweep(0.27f, Land * 3.0f, Land, 0.22f, 0.07f, Which == 1 ? 1.5f : 1.2f, 0.4f);
 				Boom.Attack = 0.004f;
 				Boom.Send = 0.4f;
 				Boom.Echo = 0.2f;
 				Play(Boom);
-				FSweepSpec Crack = NoiseSweep(0.2f, Filter_Band, 1500.0f + 200.0f * static_cast<float>(Which), 480.0f, 0.07f, 0.9f, 0.008f, 0.16f);
+				FSweepSpec Crack = NoiseSweep(0.14f, Filter_Band, 1500.0f + 200.0f * static_cast<float>(Which), 480.0f, 0.07f, 0.9f, 0.008f, 0.16f);
 				Crack.Send = 0.45f;
 				Crack.Echo = 0.3f;
 				Play(Crack);
-				FSweepSpec Wash = NoiseSweep(0.2f, Filter_Band, 1000.0f, 190.0f, 0.5f, 0.7f, 0.04f, 0.9f);
+				FSweepSpec Wash = NoiseSweep(0.14f, Filter_Band, 1000.0f, 190.0f, 0.5f, 0.7f, 0.04f, 0.9f);
 				Wash.Pan0 = (Which & 1) ? 0.3f : -0.3f;
 				Wash.Pan1 = -Wash.Pan0;
 				Wash.Send = 0.55f;
@@ -4115,7 +4115,7 @@ namespace SparkDsp
 				Chord.Freq[1] = MidiToHz(Bass + 7.0f);
 				Chord.Freq[2] = MidiToHz(Bass + 12.0f);
 				Chord.Freq[3] = MidiToHz(Bass + Tops[Which]);
-				Chord.Amp = 0.042f;
+				Chord.Amp = 0.03f;
 				Chord.Attack = 0.03f;
 				Chord.Hold = 0.3f;
 				Chord.Release = 2.4f;
@@ -4130,7 +4130,7 @@ namespace SparkDsp
 				{
 					Ring.Timbre = Timbre_Beam;
 					Ring.Freq = MidiToHz(RootMidi - 24.0f);
-					Ring.Amp = 0.085f;
+					Ring.Amp = 0.06f;
 					Ring.Decay = 2.6f;
 					Play(Ring);
 				}
@@ -4138,7 +4138,7 @@ namespace SparkDsp
 				{
 					Ring.Timbre = Timbre_Plate;
 					Ring.Freq = MidiToHz(RootMidi - 17.0f);
-					Ring.Amp = 0.06f;
+					Ring.Amp = 0.045f;
 					Ring.Decay = 1.6f;
 					Ring.Pan = -0.3f;
 					Play(Ring);
@@ -4147,12 +4147,12 @@ namespace SparkDsp
 				{
 					Ring.Timbre = Timbre_Warm;
 					Ring.Freq = MidiToHz(RootMidi + 7.0f);
-					Ring.Amp = 0.06f;
+					Ring.Amp = 0.045f;
 					Ring.Decay = 1.8f;
 					Ring.Pan = 0.25f;
 					Play(Ring, 0.05f);
 					Ring.Freq = MidiToHz(RootMidi + 14.0f);
-					Ring.Amp = 0.045f;
+					Ring.Amp = 0.034f;
 					Ring.Pan = -0.25f;
 					Play(Ring, 0.17f);
 				}
@@ -4186,29 +4186,29 @@ namespace SparkDsp
 				{
 					Chord.Freq[i] = MidiToHz(RootMidi + Notes[i]);
 				}
-				Chord.Amp = 0.04f;
+				Chord.Amp = 0.03f;
 				Chord.Attack = 0.85f;
 				Chord.Hold = 0.3f;
 				Chord.Release = 1.7f;
 				Chord.Bright = 0.75f;
 				Chord.Send = 0.65f;
 				Play(Chord);
-				FSweepSpec Rush = NoiseSweep(0.2f, Filter_Band, 300.0f, 5200.0f, 0.95f, 1.6f, 0.04f, 0.12f);
+				FSweepSpec Rush = NoiseSweep(0.14f, Filter_Band, 300.0f, 5200.0f, 0.95f, 1.6f, 0.04f, 0.12f);
 				Rush.Curve = 1.3f;
 				Rush.Attack = 0.9f;
 				Rush.Send = 0.4f;
 				Play(Rush);
-				FSweepSpec Rise = ToneSweep(0.08f, MidiToHz(RootMidi - 12.0f), MidiToHz(RootMidi), 0.95f, 0.05f, 0.1f, 0.5f);
+				FSweepSpec Rise = ToneSweep(0.06f, MidiToHz(RootMidi - 12.0f), MidiToHz(RootMidi), 0.95f, 0.05f, 0.1f, 0.5f);
 				Rise.Curve = 1.3f;
 				Rise.Attack = 0.85f;
 				Rise.Send = 0.4f;
 				Play(Rise);
 				const float Then = 0.98f;
-				FSweepSpec Blow = ToneSweep(0.4f, 150.0f, 44.0f, 0.09f, 0.02f, 0.6f, 0.3f);
+				FSweepSpec Blow = ToneSweep(0.26f, 150.0f, 44.0f, 0.09f, 0.02f, 0.6f, 0.3f);
 				Blow.Send = 0.35f;
 				Blow.Echo = 0.2f;
 				Play(Blow, Then);
-				FSweepSpec Snap = NoiseSweep(0.2f, Filter_Band, 2200.0f, 900.0f, 0.04f, 1.0f, 0.005f, 0.1f);
+				FSweepSpec Snap = NoiseSweep(0.14f, Filter_Band, 2200.0f, 900.0f, 0.04f, 1.0f, 0.005f, 0.1f);
 				Snap.Echo = 0.3f;
 				Play(Snap, Then);
 				static const float Ring[3] = { 12.0f, 19.0f, 24.0f };
@@ -4217,7 +4217,7 @@ namespace SparkDsp
 					FBellSpec Glass;
 					Glass.Timbre = Timbre_Glass;
 					Glass.Freq = MidiToHz(RootMidi + Ring[i]);
-					Glass.Amp = 0.075f - 0.012f * static_cast<float>(i);
+					Glass.Amp = 0.055f - 0.009f * static_cast<float>(i);
 					Glass.Decay = 1.6f;
 					Glass.Pan = -0.4f + 0.4f * static_cast<float>(i);
 					Glass.Send = 0.7f;
@@ -4605,7 +4605,7 @@ namespace SparkDsp
 						FBellSpec Blip;
 						Blip.Timbre = Timbre_Pure;
 						Blip.Freq = MidiToHz(RootMidi + (Pick < 0.5f ? 12.0f : (Pick < 0.78f ? 14.0f : 7.0f)));
-						Blip.Amp = 0.014f;
+						Blip.Amp = 0.02f;
 						Blip.Decay = 0.055f;
 						Blip.Attack = 0.004f;
 						Blip.Send = 0.15f;
@@ -4934,17 +4934,17 @@ namespace SparkDsp
 		//   workshop     (the hub) a warm hum on A and D, a fan, now and then metal ticking as it cools
 		// Everything tonal uses D, E and A only: the notes the minor and the major scale share.
 
-		static constexpr float WindGain = 0.085f;
-		static constexpr float DataHumGain = 0.0052f;
-		static constexpr float DataPipLevel = 0.014f;
+		static constexpr float WindGain = 0.115f;
+		static constexpr float DataHumGain = 0.0105f;
+		static constexpr float DataPipLevel = 0.02f;
 		static constexpr float DataStepsPerSecond = 9.0f;
 		static constexpr float CleanHushGain = 0.034f;
 		static constexpr float CleanToneGain = 0.00045f;
-		static constexpr float WorkHumGain = 0.0048f;
+		static constexpr float WorkHumGain = 0.009f;
 
 		void ControlPlaces(float Dt)
 		{
-			static const float BedScale[Place_Num] = { 1.0f, 0.3f, 0.35f, 0.1f, 0.5f };
+			static const float BedScale[Place_Num] = { 1.0f, 0.2f, 0.35f, 0.1f, 0.5f };
 			static const float AirScale[Place_Num] = { 1.0f, 0.5f, 0.2f, 0.0f, 0.45f };
 			const int32_t Now = Params.Hub > 0.5f ? static_cast<int32_t>(Place_Hub) : static_cast<int32_t>(Clamp(Params.Biome + 0.5f, 0.0f, 3.5f));
 			if (!bPlaceSet)
@@ -4979,7 +4979,7 @@ namespace SparkDsp
 					WindHigh[i].Set(SampleRate, 3800.0f + 2500.0f * WindWander[1 - i].Value, 0.9f);
 				}
 				Whistle.Set(SampleRate, 1700.0f + 1300.0f * WhistleWander.Value, 16.0f);
-				WindLevel = 0.25f + 0.75f * Gust * Gust;
+				WindLevel = 0.2f + 0.8f * Smoothstep(1.5f * Gust - 0.25f);     // it comes and goes in gusts
 				WhistleLevel = Smoothstep((Gust - 0.5f) / 0.3f);
 			}
 			if (Place == Place_Glass)
@@ -4993,7 +4993,7 @@ namespace SparkDsp
 					float When = 0.0f;
 					for (int32_t i = 0; i < Drops; ++i)
 					{
-						Drip(PlaceRandom.Range(0.5f, 1.0f) * (i == 0 ? 1.0f : 0.6f), When);
+						Drip(PlaceRandom.Range(0.9f, 1.6f) * (i == 0 ? 1.0f : 0.6f), When);
 						When += PlaceRandom.Range(0.12f, 0.3f);
 					}
 				}
@@ -5012,7 +5012,7 @@ namespace SparkDsp
 					Tink.Bus = Bus_Ambience;
 					Tink.Timbre = Timbre_Glass;
 					Tink.Freq = PlaceRandom.Range(1500.0f, 3200.0f);
-					Tink.Amp = PlaceRandom.Range(0.005f, 0.011f);
+					Tink.Amp = PlaceRandom.Range(0.008f, 0.016f);
 					Tink.Decay = PlaceRandom.Range(0.5f, 1.2f);
 					Tink.Attack = 0.001f;
 					Tink.Pan = PlaceRandom.Range(-0.85f, 0.85f);
@@ -5080,13 +5080,13 @@ namespace SparkDsp
 					const int32_t From = PlaceRandom.Int(3);
 					const int32_t To = (From + 1 + PlaceRandom.Int(2)) % 3;
 					const float Octave = 12.0f + 12.0f * static_cast<float>(PlaceRandom.Int(2));
-					FSweepSpec Far = ToneSweep(0.0065f, MidiToHz(RootMidi + Octave + Tones[From]), MidiToHz(RootMidi + Octave + Tones[To]), 2.6f, 1.2f, 2.2f, 0.12f);
+					FSweepSpec Far = ToneSweep(0.005f, MidiToHz(RootMidi + Octave + Tones[From]), MidiToHz(RootMidi + Octave + Tones[To]), 2.6f, 1.2f, 2.2f, 0.12f);
 					Far.Bus = Bus_Ambience;
 					Far.Curve = 1.6f;
 					Far.Attack = 1.3f;
 					Far.Pan0 = PlaceRandom.Range(-0.8f, 0.8f);
 					Far.Pan1 = -0.5f * Far.Pan0;
-					Far.Send = 4.0f;
+					Far.Send = 2.5f;
 					Far.Echo = 0.6f;
 					Play(Far);
 				}
@@ -5131,7 +5131,7 @@ namespace SparkDsp
 			const int32_t Count = 2 + PlaceRandom.Int(4);
 			const float Pan = PlaceRandom.Range(-0.85f, 0.85f);
 			const float Base = PlaceRandom.Range(2900.0f, 4600.0f);
-			const float Level = PlaceRandom.Range(0.006f, 0.012f);
+			const float Level = PlaceRandom.Range(0.016f, 0.03f);
 			const bool bUp = PlaceRandom.Unipolar() < 0.6f;
 			float When = 0.0f;
 			for (int32_t i = 0; i < Count; ++i)
@@ -5160,7 +5160,7 @@ namespace SparkDsp
 					const float Pink = WindPink[i].Process(WindNoise[i].Bipolar());
 					WindBand[i].Process(Pink);
 					WindHigh[i].Process(Pink);
-					Wind[i] = (WindBand[i].Band + 0.35f * WindHigh[i].Band) * WindLevel;
+					Wind[i] = (WindBand[i].Band + 0.5f * WindHigh[i].Band) * WindLevel;
 					Mid += 0.5f * Pink;
 				}
 				// The whistle: air finding a gap, only when it gusts.
@@ -5240,7 +5240,7 @@ namespace SparkDsp
 					+ 0.35f * SinTurn(P1) + 0.4f * SinTurn(Frac(2.0f * P1)) + 0.12f * SinTurn(Frac(4.0f * P1));
 				WorkBand.Process(WorkPink.Process(WorkNoise.Bipolar()));
 				const float Gain = PlaceGain[Place_Hub];
-				const float Fan = 0.028f * WorkBand.Band * Gain;
+				const float Fan = 0.045f * WorkBand.Band * Gain;
 				const float Bed = WorkHumGain * WorkTrem * Hum * Gain;
 				Bus.DryL += Bed + Fan;
 				Bus.DryR += 0.92f * Bed + 0.9f * Fan;
@@ -5477,7 +5477,7 @@ namespace SparkDsp
 		static constexpr float HubRichness = 0.6f;
 		static constexpr float HubPadLift = 0.35f;      // the pad is the main thing here: a little more of it
 		static constexpr float HubBeatSeconds = 1.25f;  // 48 beats a minute
-		static constexpr float HubPulseLevel = 0.085f;
+		static constexpr float HubPulseLevel = 0.1f;
 
 		void ControlHub(float Dt)
 		{
@@ -5498,7 +5498,7 @@ namespace SparkDsp
 			const float Root = MidiToHz(RootMidi - 24.0f + static_cast<float>(ChordRoot));     // D2, G2 or A1
 			HubPulse.Trigger(Level, SampleRate, Root, 0.12f * Root, 0.95f, 0.06f, 1.4f);
 			// An octave up, so the pulse is still there on small speakers.
-			HubPulseHigh.Trigger(0.35f * Level, SampleRate, 2.0f * Root, 0.0f, 0.5f, 0.05f, 1.2f);
+			HubPulseHigh.Trigger(0.8f * Level, SampleRate, 2.0f * Root, 0.0f, 0.45f, 0.05f, 1.2f);
 			if ((HubBeat & 7) == 6)
 			{
 				FBellSpec Answer;
