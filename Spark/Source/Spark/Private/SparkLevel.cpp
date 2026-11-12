@@ -768,7 +768,7 @@ void ASparkLevel::BuildBackdrop()
 	// The wall behind the path, set well back so the walkways stand free of it: the same machinery,
 	// two and a half times the size, with tall openings into the deep.
 	auto IsOpening = [](float X) { return FMath::Fmod(FMath::Abs(X) / 500.0f + 2.0f, 8.0f) < 2.0f; };
-	if (bPlace && HasKit(TEXT("bg_wall_panel_8x8")))
+	if (Spark::Biome() != 0 && Spark::KitMesh(TEXT("bg_wall_panel_8x8")) != Spark::KitMesh(TEXT("bg_wall_panel_8x8"), false))
 	{
 		// The place's own wall: eight-meter panels, doubled, with the same tall openings.
 		const float S = 2.0f;
@@ -809,7 +809,7 @@ void ASparkLevel::BuildBackdrop()
 		for (TPair<FName, TArray<FTransform>>& Pair : Placed)
 		{
 			// A second instancer per tile so the wall can differ from the walkways later if needed.
-			if (UStaticMesh* Mesh = Spark::KitMesh(*Pair.Key.ToString()))
+			if (UStaticMesh* Mesh = Spark::KitMesh(*Pair.Key.ToString(), false))
 			{
 				UInstancedStaticMeshComponent* Wall = NewObject<UInstancedStaticMeshComponent>(this);
 				Wall->SetStaticMesh(Mesh);

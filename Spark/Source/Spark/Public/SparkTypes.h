@@ -43,6 +43,8 @@ namespace Spark
 		float SkyGlow = 0.0f;
 		FLinearColor Lamp = FLinearColor(1.0f, 0.68f, 0.38f);   // the lamps along the walkways
 		float Bloom = 1.1f;
+		float BloomThreshold = -1.0f;    // the dark blooms everything; a bright place only lets real light bloom
+		float RobotHaze = 2.0f;          // how much the robot's own light hangs in the air
 		float Vignette = 0.5f;
 		float ShaftCandelas = 9000.0f;
 		float FightDim = 1.0f;           // how much of the key and fill light is left while the gates are shut
@@ -52,38 +54,38 @@ namespace Spark
 		FPalette P;
 		switch (Biome())
 		{
-		case 1:  // The Glasshouse: noon under glass. Warm sun, sky-blue fill, pale haze.
-			P.Moon = FLinearColor(1.0f, 0.93f, 0.78f); P.MoonLux = 24.0f;
-			P.Fog = FLinearColor(0.20f, 0.30f, 0.40f); P.FogDensity = 0.022f; P.FogAlbedo = FColor(240, 244, 248);
-			P.Shaft = FLinearColor(1.0f, 0.86f, 0.55f); P.ShaftCandelas = 14000.0f;
-			P.Fill = FLinearColor(0.72f, 0.86f, 1.0f); P.FillLux = 4.0f;
-			P.Sky = FLinearColor(0.50f, 0.74f, 1.0f); P.SkyGlow = 5.0f;
+		case 1:  // The Glasshouse: noon outside, soft green shade inside, gold through the gaps.
+			P.Moon = FLinearColor(1.0f, 0.93f, 0.78f); P.MoonLux = 9.0f;
+			P.Fog = FLinearColor(0.060f, 0.100f, 0.105f); P.FogDensity = 0.03f; P.FogAlbedo = FColor(232, 242, 236);
+			P.Shaft = FLinearColor(1.0f, 0.86f, 0.55f); P.ShaftCandelas = 16000.0f;
+			P.Fill = FLinearColor(0.62f, 0.82f, 0.90f); P.FillLux = 1.1f;
+			P.Sky = FLinearColor(0.50f, 0.74f, 1.0f); P.SkyGlow = 6.0f;
 			P.Lamp = FLinearColor(1.0f, 0.90f, 0.72f);
-			P.Bloom = 0.75f; P.Vignette = 0.32f; P.FightDim = 0.32f;
+			P.Bloom = 0.8f; P.BloomThreshold = 0.9f; P.RobotHaze = 0.6f; P.Vignette = 0.4f; P.FightDim = 0.45f;
 			break;
 		case 2:  // The Data Core: black glass, violet dusk, magenta through the gaps.
 			P.Moon = FLinearColor(0.50f, 0.34f, 1.0f); P.MoonLux = 7.0f;
-			P.Fog = FLinearColor(0.030f, 0.012f, 0.070f); P.FogDensity = 0.05f; P.FogAlbedo = FColor(215, 200, 245);
+			P.Fog = FLinearColor(0.030f, 0.012f, 0.070f); P.FogDensity = 0.045f; P.FogAlbedo = FColor(215, 200, 245);
 			P.Shaft = FLinearColor(1.0f, 0.22f, 0.78f); P.ShaftCandelas = 9000.0f;
-			P.Fill = FLinearColor(0.30f, 0.26f, 0.75f); P.FillLux = 0.7f;
+			P.Fill = FLinearColor(0.30f, 0.26f, 0.75f); P.FillLux = 0.5f;
 			P.Lamp = FLinearColor(0.35f, 0.95f, 1.0f);
-			P.Bloom = 1.35f; P.Vignette = 0.5f; P.FightDim = 0.7f;
+			P.Bloom = 1.2f; P.RobotHaze = 0.9f; P.Vignette = 0.5f; P.FightDim = 0.7f;
 			break;
-		case 3:  // The Cleanroom: white, even, shadowless. It goes dark when the Warden wakes.
-			P.Moon = FLinearColor(0.96f, 0.98f, 1.0f); P.MoonLux = 20.0f;
-			P.Fog = FLinearColor(0.30f, 0.32f, 0.35f); P.FogDensity = 0.018f; P.FogAlbedo = FColor(245, 246, 248);
+		case 3:  // The Cleanroom: white, even, cold. It goes dark when the Warden wakes.
+			P.Moon = FLinearColor(0.96f, 0.98f, 1.0f); P.MoonLux = 8.0f;
+			P.Fog = FLinearColor(0.085f, 0.095f, 0.11f); P.FogDensity = 0.02f; P.FogAlbedo = FColor(245, 246, 248);
 			P.Shaft = FLinearColor(0.90f, 0.97f, 1.0f); P.ShaftCandelas = 10000.0f;
-			P.Fill = FLinearColor(0.95f, 0.97f, 1.0f); P.FillLux = 5.0f;
+			P.Fill = FLinearColor(0.90f, 0.95f, 1.0f); P.FillLux = 1.6f;
 			P.Sky = FLinearColor(0.92f, 0.96f, 1.0f); P.SkyGlow = 3.5f;
 			P.Lamp = FLinearColor(0.85f, 0.95f, 1.0f);
-			P.Bloom = 0.65f; P.Vignette = 0.28f; P.FightDim = 0.12f;
+			P.Bloom = 0.7f; P.BloomThreshold = 0.9f; P.RobotHaze = 0.4f; P.Vignette = 0.3f; P.FightDim = 0.12f;
 			break;
 		case 4:  // The workshop: a dark room, warm work lights, a cool edge from the door.
 			P.Moon = FLinearColor(0.50f, 0.66f, 1.0f); P.MoonLux = 3.0f;
 			P.Fog = FLinearColor(0.012f, 0.011f, 0.014f); P.FogDensity = 0.012f; P.FogAlbedo = FColor(235, 225, 215);
 			P.Shaft = FLinearColor(1.0f, 0.72f, 0.42f);
 			P.Lamp = FLinearColor(1.0f, 0.74f, 0.46f);
-			P.Bloom = 0.9f; P.Vignette = 0.55f;
+			P.Bloom = 0.9f; P.RobotHaze = 0.25f; P.Vignette = 0.55f;
 			break;
 		default: // The Sump: cold blue, the dark the game began in.
 			P.Moon = FLinearColor(0.45f, 0.62f, 1.0f);
@@ -96,5 +98,6 @@ namespace Spark
 
 	UStaticMesh* Shape(const TCHAR* Name);
 	UMaterialInterface* Material(const TCHAR* Name);
-	UStaticMesh* KitMesh(const TCHAR* Name);
+	/** A kit mesh by name; the place's own version of it ("gh_" + name) when there is one and bThemed is set. */
+	UStaticMesh* KitMesh(const TCHAR* Name, bool bThemed = true);
 }

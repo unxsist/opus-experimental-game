@@ -80,7 +80,7 @@ void ASparkEnvironment::BeginPlay()
 	S.bOverride_AutoExposureMaxBrightness = true; S.AutoExposureMaxBrightness = Ev;
 	S.bOverride_AutoExposureBias = true; S.AutoExposureBias = 0.0f;
 	S.bOverride_BloomIntensity = true; S.BloomIntensity = Palette.Bloom;
-	S.bOverride_BloomThreshold = true; S.BloomThreshold = -1.0f;
+	S.bOverride_BloomThreshold = true; S.BloomThreshold = Palette.BloomThreshold;
 	S.bOverride_VignetteIntensity = true; S.VignetteIntensity = Palette.Vignette;
 	S.bOverride_SceneFringeIntensity = true; S.SceneFringeIntensity = 0.35f;
 	S.bOverride_FilmGrainIntensity = true; S.FilmGrainIntensity = 0.0f;

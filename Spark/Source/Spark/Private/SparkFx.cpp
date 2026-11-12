@@ -53,7 +53,7 @@ UMaterialInterface* Spark::Material(const TCHAR* Name)
 	return LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("%s.%s"), *Path, Name));
 }
 
-UStaticMesh* Spark::KitMesh(const TCHAR* Name)
+UStaticMesh* Spark::KitMesh(const TCHAR* Name, bool bThemed)
 {
 	// Looked up many times; the answer never changes while the game runs.
 	static TMap<FString, TWeakObjectPtr<UStaticMesh>> Known;
@@ -73,7 +73,7 @@ UStaticMesh* Spark::KitMesh(const TCHAR* Name)
 	};
 	// The place's own version of the piece first ("gh_lamp_post"), then the dark-hall original.
 	const TCHAR* Prefix = BiomePrefix();
-	if (Prefix[0] != 0)
+	if (bThemed && Prefix[0] != 0)
 	{
 		if (UStaticMesh* Themed = Find(FString(Prefix) + Name))
 		{

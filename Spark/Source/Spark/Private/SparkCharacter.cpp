@@ -196,11 +196,11 @@ void ASparkCharacter::BeginPlay()
 		// On the stand: no gravity, no input, nothing to fight.
 		GetCharacterMovement()->SetMovementMode(MOVE_None);
 		GetCharacterMovement()->GravityScale = 0.0f;
-		CoreLight->SetVolumetricScatteringIntensity(0.25f);
 		CoreLight->SetAttenuationRadius(900.0f);
 		SetActorLocation(GetActorLocation() + FVector(0.0f, 0.0f, 52.0f));
 		bIntro = false;
 	}
+	CoreLight->SetVolumetricScatteringIntensity(Spark::Palette().RobotHaze);
 	SparkMPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_Spark.MPC_Spark"));
 	ApplyPolarity(false);
 	CameraDistance = Tune::CameraDistance;
