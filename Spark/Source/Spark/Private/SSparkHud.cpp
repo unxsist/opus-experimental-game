@@ -120,10 +120,26 @@ void SSparkHud::Construct(const FArguments& InArgs)
 {
 	SetVisibility(EVisibility::HitTestInvisible);
 
-	const auto Set = [this](EFont Font, const ANSICHAR* Typeface, float Size, float Track)
+	SetupFonts(Fonts, Tracking);
+
+	Light = LightColor(ESparkPolarity::Cyan);
+	DeathColor = Light;
+	bFirstRun = RunsStarted == 0;
+	bHints = false;
+	for (int32 i = 0; i < NumHints; ++i)
 	{
-		Fonts[Font] = FCoreStyle::GetDefaultFontStyle(Typeface, Size);
-		Tracking[Font] = Track;
+		bHintDone[i] = HintsSeen[i];
+		bHints |= !bHintDone[i];
+	}
+	++RunsStarted;
+}
+
+void SSparkHud::SetupFonts(FSlateFontInfo* OutFonts, float* OutTracking)
+{
+	const auto Set = [OutFonts, OutTracking](EFont Font, const ANSICHAR* Typeface, float Size, float Track)
+	{
+		OutFonts[Font] = FCoreStyle::GetDefaultFontStyle(Typeface, Size);
+		OutTracking[Font] = Track;
 	};
 	//  font              face       pt     tracking (em/1000)
 	Set(Font_Title,      "Light",   80.0f, 520.0f);
@@ -144,17 +160,11 @@ void SSparkHud::Construct(const FArguments& InArgs)
 	Set(Font_Tiny,       "Bold",    7.5f,  240.0f);
 	Set(Font_Combo,      "Light",   44.0f, 0.0f);
 	Set(Font_Moment,     "Light",   50.0f, 380.0f);
-
-	Light = LightColor(ESparkPolarity::Cyan);
-	DeathColor = Light;
-	bFirstRun = RunsStarted == 0;
-	bHints = false;
-	for (int32 i = 0; i < NumHints; ++i)
-	{
-		bHintDone[i] = HintsSeen[i];
-		bHints |= !bHintDone[i];
-	}
-	++RunsStarted;
+	Set(Font_Tab,        "Light",   22.0f, 420.0f);
+	Set(Font_Name,       "Light",   27.0f, 260.0f);
+	Set(Font_Body,       "Regular", 15.0f, 10.0f);
+	Set(Font_Small,      "Regular", 11.5f, 20.0f);
+	Set(Font_Caption,    "Bold",    25.0f, 40.0f);
 }
 
 FVector2D SSparkHud::ComputeDesiredSize(float LayoutScaleMultiplier) const

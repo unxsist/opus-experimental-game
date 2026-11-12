@@ -1,0 +1,576 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+/* Roboto as shipped with the engine: copy Engine/Content/Slate/Fonts/Roboto-{Light,Regular,Medium,Bold}.ttf next to this file. */
+@font-face { font-family: RLight; src: url(Roboto-Light.ttf); }
+@font-face { font-family: RRegular; src: url(Roboto-Regular.ttf); }
+@font-face { font-family: RMedium; src: url(Roboto-Medium.ttf); }
+@font-face { font-family: RBold; src: url(Roboto-Bold.ttf); }
+html,body { margin:0; background:#000; overflow:hidden; }
+canvas { display:block; }
+</style></head><body><canvas id="c"></canvas>
+<script>
+// Canvas copy of the paint code of SSparkWorkbench and SSparkIntro (same layout math, same names).
+// ?view=augments|filament|respec|intro|card  &sel=<index>  &t=<seconds>  &w=&h=  &pad=1  &deny=1  &fresh=1
+const q = new URLSearchParams(location.search);
+const PW = +(q.get('w') || 1920), PH = +(q.get('h') || 1080);
+const Scale = Math.min(PH / 1080, PW / 1920 * 16 / 9 >= PH / 1080 ? PH / 1080 : PW / 1920);
+const W = PW / Scale, H = PH / Scale;
+const view = q.get('view') || 'augments';
+const T = +(q.get('t') || 9.3);
+const cv = document.getElementById('c'); cv.width = PW; cv.height = PH;
+const g = cv.getContext('2d');
+
+const Cyan = [0x2c, 0xc6, 0xff], Amber = [0xff, 0x8a, 0x2a], WhiteC = [255, 255, 255], BlackC = [0, 0, 0];
+const Red = [0xff, 0x3b, 0x30], Violet = [0xc0, 0x8c, 0xff], Gold = [0xff, 0xc4, 0x6b], Ink = [3, 5, 9];
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const css = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(0, Math.min(1, a))})`;
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const phase = (t, s, d) => clamp01((t - s) / d);
+const eo = t => 1 - Math.pow(1 - t, 3), smooth = t => t * t * (3 - 2 * t);
+
+// ---- painter (as in hud_mock.html) ----
+const Fonts = { Light: 'RLight', Regular: 'RRegular', Medium: 'RMedium', Bold: 'RBold' };
+const P = {
+  px(size) { return size * 96 / 72; },
+  setFont(f) { g.font = `${P.px(f.size) * Scale}px ${Fonts[f.face]}`; },
+  measure(str, f, spread = 0) { P.setFont(f); let w = 0; const tr = f.track / 1000 * P.px(f.size) + spread; for (let i = 0; i < str.length; i++) { w += g.measureText(str[i]).width / Scale; if (i < str.length - 1) w += tr; } return w; },
+  text(str, f, x, baseline, col, a, align = 0, spread = 0) {
+    const w = P.measure(str, f, spread); if (a <= 0.002) return w; P.setFont(f);
+    let pen = x - w * align; const tr = f.track / 1000 * P.px(f.size) + spread;
+    g.fillStyle = css(col, a); g.textBaseline = 'alphabetic';
+    for (let i = 0; i < str.length; i++) { g.fillText(str[i], Math.round(pen * Scale), Math.round(baseline * Scale)); pen += g.measureText(str[i]).width / Scale + tr; }
+    return w;
+  },
+  glow(x, y, r, col, a) { if (a <= 0.002) return; const rg = g.createRadialGradient(x * Scale, y * Scale, 0, x * Scale, y * Scale, r * Scale);
+    [[0, 1], [0.12, 0.72], [0.3, 0.36], [0.55, 0.12], [0.8, 0.03], [1, 0]].forEach(s => rg.addColorStop(s[0], css(col, a * s[1])));
+    g.fillStyle = rg; g.beginPath(); g.ellipse(x * Scale, y * Scale, r * Scale, r * Scale, 0, 0, 7); g.fill(); },
+  glowE(x, y, rx, ry, col, a) { g.save(); g.translate(x * Scale, y * Scale); g.scale(1, ry / rx); g.translate(-x * Scale, -y * Scale); P.glow(x, y, rx, col, a); g.restore(); },
+  disc(x, y, r, col, a) { if (a <= 0.002) return; g.fillStyle = css(col, a); g.beginPath(); g.arc(x * Scale, y * Scale, r * Scale, 0, 7); g.fill(); },
+  ring(x, y, r, th, col, a, a0 = 0, a1 = 1) { if (a <= 0.002 || a1 <= a0) return; g.strokeStyle = css(col, a); g.lineWidth = th * Scale; g.beginPath(); g.arc(x * Scale, y * Scale, r * Scale, -Math.PI / 2 + a0 * 2 * Math.PI, -Math.PI / 2 + a1 * 2 * Math.PI); g.stroke(); },
+  line(x0, y0, x1, y1, th, col, a0, a1, colB) { const px = Math.max(Math.round(th * Scale), 1), snap = v => (Math.round(v * Scale - px / 2) + px / 2) / Scale;
+    if (Math.abs(y1 - y0) < 1e-3) y0 = y1 = snap(y0); else if (Math.abs(x1 - x0) < 1e-3) x0 = x1 = snap(x0);
+    const lg = g.createLinearGradient(x0 * Scale, y0 * Scale, x1 * Scale, y1 * Scale); lg.addColorStop(0, css(col, a0)); lg.addColorStop(1, css(colB || col, a1)); g.strokeStyle = lg; g.lineWidth = th * Scale; g.beginPath(); g.moveTo(x0 * Scale, y0 * Scale); g.lineTo(x1 * Scale, y1 * Scale); g.stroke(); },
+  fadeLine(cx, y, half, th, col, a) { if (half <= 0.2) return; P.line(cx - half, y, cx, y, th, col, 0, a); P.line(cx, y, cx + half, y, th, col, a, 0); },
+  diamond(x, y, r, col, a, filled, th = 1.25) { g.beginPath(); g.moveTo(x * Scale, (y - r) * Scale); g.lineTo((x + r) * Scale, y * Scale); g.lineTo(x * Scale, (y + r) * Scale); g.lineTo((x - r) * Scale, y * Scale); g.closePath();
+    if (filled) { g.fillStyle = css(col, a); g.fill(); } else { g.strokeStyle = css(col, a); g.lineWidth = th * Scale; g.stroke(); } },
+  spark(x, y, r, col, a, rot = 0) { g.save(); g.translate(x * Scale, y * Scale); g.rotate(rot); g.fillStyle = css(col, a); const w = r * 0.2 * Scale, R = r * Scale;
+    g.beginPath(); g.moveTo(0, -R); g.lineTo(w, 0); g.lineTo(0, R); g.lineTo(-w, 0); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(-R * 0.7, 0); g.lineTo(0, w); g.lineTo(R * 0.7, 0); g.lineTo(0, -w); g.closePath(); g.fill(); g.restore(); },
+  rect(x, y, w, h, col, a) { g.fillStyle = css(col, a); g.fillRect(x * Scale, y * Scale, w * Scale, h * Scale); },
+  // A quad with a color per corner pair (left, right): the painter's Poly with four colors.
+  gradX(x0, x1, y0, y1, col, a0, a1) { const lg = g.createLinearGradient(x0 * Scale, 0, x1 * Scale, 0); lg.addColorStop(0, css(col, a0)); lg.addColorStop(1, css(col, a1)); g.fillStyle = lg; g.fillRect(x0 * Scale, y0 * Scale, (x1 - x0) * Scale, (y1 - y0) * Scale); },
+  gradY(x0, x1, y0, y1, col, a0, a1) { const lg = g.createLinearGradient(0, y0 * Scale, 0, y1 * Scale); lg.addColorStop(0, css(col, a0)); lg.addColorStop(1, css(col, a1)); g.fillStyle = lg; g.fillRect(x0 * Scale, y0 * Scale, (x1 - x0) * Scale, (y1 - y0) * Scale); },
+  poly(pts, col, a) { if (a <= 0.002) return; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0] * Scale, p[1] * Scale) : g.moveTo(p[0] * Scale, p[1] * Scale)); g.closePath(); g.fillStyle = css(col, a); g.fill(); },
+  cell(x, y, hw, hh, sl, col, a) { P.poly([[x - hw + sl, y - hh], [x + hw + sl, y - hh], [x + hw - sl, y + hh], [x - hw - sl, y + hh]], col, a); },
+  cellOutline(x, y, hw, hh, sl, col, a, th = 1) { const p = [[x - hw + sl, y - hh], [x + hw + sl, y - hh], [x + hw - sl, y + hh], [x - hw - sl, y + hh]]; for (let i = 0; i < 4; i++) P.line(p[i][0], p[i][1], p[(i + 1) % 4][0], p[(i + 1) % 4][1], th, col, a, a); },
+  box(x, y, w, h, radius, fillCol, fillA, lineCol = WhiteC, lineA = 0, lineW = 1) { g.beginPath(); g.roundRect(x * Scale, y * Scale, w * Scale, h * Scale, radius * Scale); if (fillA > 0.002) { g.fillStyle = css(fillCol, fillA); g.fill(); } if (lineA > 0.002) { g.strokeStyle = css(lineCol, lineA); g.lineWidth = lineW * Scale; g.stroke(); } },
+  vignette(col, a, inner) { const rg = g.createRadialGradient(PW / 2, PH / 2, Math.hypot(PW, PH) / 2 * inner, PW / 2, PH / 2, Math.hypot(PW, PH) / 2); rg.addColorStop(0, css(col, 0)); rg.addColorStop(0.55, css(col, a * 0.3)); rg.addColorStop(1, css(col, a)); g.fillStyle = rg; g.fillRect(0, 0, PW, PH); },
+};
+const F = {
+  Label: { face: 'Bold', size: 8, track: 460 }, Key: { face: 'Medium', size: 10, track: 80 }, Kicker: { face: 'Bold', size: 10, track: 700 },
+  Count: { face: 'Light', size: 30, track: 20 }, CountTotal: { face: 'Regular', size: 13, track: 40 }, Notice: { face: 'Medium', size: 12, track: 640 },
+  Tiny: { face: 'Bold', size: 7.5, track: 240 }, Prompt: { face: 'Bold', size: 9, track: 420 }, Moment: { face: 'Light', size: 50, track: 380 },
+  Hero: { face: 'Light', size: 92, track: 10 }, Timer: { face: 'Light', size: 22, track: 30 }, Sub: { face: 'Regular', size: 11, track: 620 },
+  // the screens' own
+  Tab: { face: 'Light', size: 22, track: 420 }, Name: { face: 'Light', size: 27, track: 260 }, Body: { face: 'Regular', size: 15, track: 10 },
+  Small: { face: 'Regular', size: 11.5, track: 20 }, Caption: { face: 'Bold', size: 25, track: 40 },
+};
+const capH = size => size * 96 / 72 * 0.711;
+const keyW = (label, round) => round ? 24 : Math.max(26, P.measure(label, F.Key) + 18);
+function key(label, x, cy, round, a) { const w = keyW(label, round); P.box(x, cy - 12, w, 24, round ? 12 : 5, [8, 12, 18], a * 0.4, WhiteC, a * 0.5, 1); P.text(label, F.Key, x + w / 2, cy + capH(F.Key.size) / 2, WhiteC, a * 0.92, 0.5); return w; }
+function wrap(str, f, maxW) { const out = []; for (const para of str.split('\n')) { let line = ''; for (const word of para.split(' ')) { const tryLine = line ? line + ' ' + word : word; if (line && P.measure(tryLine, f) > maxW) { out.push(line); line = word; } else line = tryLine; } out.push(line); } return out; }
+
+// ---- the tables (SparkProfile.cpp) ----
+const KindNames = ['CORE', 'PLATING', 'LIMBS', 'EMITTERS', 'HALOS'];
+const Levels = [['THE SUMP', 'Where dead machines are thrown. You woke up here.'], ['THE GLASSHOUSE', "The machine's garden. It kept growing after the lights went out."], ['THE DATA CORE', 'Every thought the machine ever had. Still running. Still angry.'], ['THE CLEANROOM', 'White. Silent. Guarded.']];
+const A = (id, kind, name, line, detail, watts, level, budget = 0, health = 0) => ({ id, kind, name, line, detail, watts, level, budget, health });
+const Augments = [
+  A('core_pilot', 0, 'PILOT LIGHT', 'The spark you woke up with. Small. Stubborn. Yours.', 'Powers 6 watts of augments.', 0, 0, 6),
+  A('core_arc', 0, 'ARC CORE', 'Ripped out of a dynamo that had not turned in a century. It turns now.', 'Powers 9 watts of augments.', 0, 3, 9),
+  A('plate_scrap', 1, 'SCRAP PLATE', "Somebody else's armor. They are not using it.", '+1 health cell.', 1, 1, 0, 1),
+  A('plate_bulwark', 1, 'BULWARK PLATE', 'Furnace doors, cut to fit. Nothing gets in. Nothing hurries, either.', '+3 health cells. The dash recharges slower.', 3, 2, 0, 3),
+  A('plate_mirror', 1, 'MIRROR PLATE', 'Polished until the bolts can see themselves coming.', '+1 health cell. Every few seconds a hit bounces straight back instead.', 2, 3, 0, 1),
+  A('limb_fins', 2, 'THRUSTER FINS', 'Two burners off a courier drone. Point. Vanish. Arrive through someone.', 'Dash (Shift) through enemies and cracked walls. Slide (S while running).', 0, 1),
+  A('limb_cutter', 2, 'CUTTER ARM', 'A maintenance arm that has found a worse trade.', 'Blade (right mouse). Three cuts, the third is the big one. Cuts shields, sends bolts back.', 0, 1),
+  A('limb_rotor', 2, 'LIFT ROTOR', 'It used to keep a gardener drone above the flowers. Now it keeps you above everything.', 'Jump again in the air (Space).', 0, 2),
+  A('limb_vanes', 2, 'GLIDE VANES', 'Glass feathers. Falling is now optional.', 'Hold jump while falling to glide.', 0, 2),
+  A('limb_tether', 2, 'TETHER SPOOL', 'A line of hard light. Whatever it touches, you are about to be there.', 'Grapple (Q) to walls, ceilings and enemies. Jump to let go early.', 0, 3),
+  A('emit_pulse', 3, 'PULSE EMITTER', 'It was a welding torch. You have improved its aim.', 'Fast single bolts. Key 1.', 0, 0),
+  A('emit_scatter', 3, 'SCATTER EMITTER', 'Seven bolts and a kick like a furnace door. Aim down. Thank it later.', 'A wide blast that throws you back. Key 2.', 2, 1),
+  A('emit_lance', 3, 'LANCE EMITTER', 'Hold. Wait. Let go. Everything on that line stops being a problem.', 'Charge and release: pierces everything. Key 3.', 2, 3),
+  A('halo_nova', 4, 'NOVA HALO', 'A ring of capacitors that has been waiting to say one very loud word.', 'Nova (F): a shockwave that clears the bolts around you. One charge.', 2, 2),
+  A('halo_overdrive', 4, 'OVERDRIVE COIL', "The machine's clock, stolen. The world can wait.", 'Overdrive (R): the world slows, you do not. One charge.', 2, 3),
+  A('halo_swarm', 4, 'SWARM RACK', 'Twelve small lights with one opinion about your enemies.', 'Swarm (C): twelve homing darts. One charge.', 2, 4),
+];
+const N = (id, branch, tier, name, line, cost) => ({ id, branch, tier, name, line, cost });
+const Nodes = [
+  N('beam_1', 0, 0, 'HOT FILAMENT', 'Guns fire 15% faster.', 100), N('beam_2', 0, 1, 'DENSE LIGHT', 'Bolts hit 25% harder.', 200), N('beam_3', 0, 2, 'PIERCING PULSE', 'Pulse bolts go through the first thing they hit.', 300),
+  N('beam_4', 0, 3, 'WIDE SCATTER', 'The scatter emitter throws nine bolts instead of seven.', 300), N('beam_5', 0, 4, 'QUICK CHARGE', 'The lance charges 40% faster.', 350), N('beam_6', 0, 5, 'REFRACTION', 'Everything you kill splits into two darts that go looking for a friend.', 600),
+  N('edge_1', 1, 0, 'LIGHT FEET', 'The dash recharges 25% faster.', 100), N('edge_2', 1, 1, 'LONG EDGE', 'The blade reaches 20% further.', 200), N('edge_3', 1, 2, 'SECOND WIND', 'One more jump in the air.', 300),
+  N('edge_4', 1, 3, 'WHETTED', 'The blade cuts 50% deeper.', 300), N('edge_5', 1, 4, 'GHOST STEP', 'Nothing can hurt you for a moment after a dash.', 350), N('edge_6', 1, 5, 'AFTERBURN', 'The dash leaves the air on fire behind you.', 600),
+  N('glow_1', 2, 0, 'THICK GLASS', '+1 health cell.', 150), N('glow_2', 2, 1, 'DEEP WELL', '+1 skill charge.', 200), N('glow_3', 2, 2, 'GREEDY LIGHT', 'Swallowed bolts and kills charge your skills twice as fast.', 250),
+  N('glow_4', 2, 3, 'THICKER GLASS', '+1 health cell.', 350), N('glow_5', 2, 4, 'OVERCLOCK', '+2 watts for augments.', 400), N('glow_6', 2, 5, 'RETURN TO SENDER', 'Every bolt you swallow goes straight back where it came from.', 600),
+];
+const BranchNames = ['BEAM', 'EDGE', 'GLOW'];
+const BranchLines = ['Guns. More of everything that leaves the barrel.', 'Blade and movement. Faster, closer, meaner.', 'Your light itself. Tougher glass, deeper charge, stolen fire.'];
+const BranchColors = [Cyan, Amber, Violet];
+
+// ---- the part drawings: line art in a unit square, shared with the C++ (Tools/Hud/glyphs_to_cpp.js writes the table) ----
+// L x0 y0 x1 y1 (line) · R cx cy r (ring) · D cx cy r (disc) · A cx cy r from to (arc, turns from the top)
+const Glyphs = {
+  core_pilot: [['R', 0, -0.18, 0.46], ['D', 0, -0.18, 0.15], ['L', -0.24, 0.4, 0.24, 0.4], ['L', -0.17, 0.6, 0.17, 0.6], ['L', -0.24, 0.4, -0.17, 0.6], ['L', 0.24, 0.4, 0.17, 0.6]],
+  core_arc: [['D', 0, 0, 0.2], ['R', 0, 0, 0.46], ['A', 0, 0, 0.84, 0.06, 0.4], ['A', 0, 0, 0.84, 0.56, 0.9], ['L', 0, -0.46, 0, -0.84], ['L', 0, 0.46, 0, 0.84]],
+  plate_scrap: [['L', -0.6, -0.55, 0.6, -0.55], ['L', -0.6, -0.55, -0.6, 0.1], ['L', 0.6, -0.55, 0.6, 0.1], ['L', -0.6, 0.1, 0, 0.72], ['L', 0.6, 0.1, 0, 0.72], ['L', -0.15, -0.55, 0.1, -0.1], ['L', 0.1, -0.1, -0.12, 0.2]],
+  plate_bulwark: [['L', -0.66, -0.6, 0.66, -0.6], ['L', -0.66, -0.6, -0.66, 0.12], ['L', 0.66, -0.6, 0.66, 0.12], ['L', -0.66, 0.12, 0, 0.8], ['L', 0.66, 0.12, 0, 0.8], ['L', -0.4, -0.36, 0.4, -0.36], ['L', -0.4, -0.36, -0.4, 0.04], ['L', 0.4, -0.36, 0.4, 0.04], ['L', -0.4, 0.04, 0, 0.44], ['L', 0.4, 0.04, 0, 0.44]],
+  plate_mirror: [['L', -0.6, -0.55, 0.6, -0.55], ['L', -0.6, -0.55, -0.6, 0.1], ['L', 0.6, -0.55, 0.6, 0.1], ['L', -0.6, 0.1, 0, 0.72], ['L', 0.6, 0.1, 0, 0.72], ['L', -0.32, 0.02, 0.2, -0.4], ['L', -0.1, 0.3, 0.38, -0.1]],
+  limb_fins: [['L', -0.72, 0.55, -0.2, -0.65], ['L', -0.2, -0.65, -0.1, 0.55], ['L', -0.72, 0.55, -0.1, 0.55], ['L', 0.72, 0.55, 0.2, -0.65], ['L', 0.2, -0.65, 0.1, 0.55], ['L', 0.72, 0.55, 0.1, 0.55]],
+  limb_cutter: [['L', -0.5, 0.62, 0.55, -0.66], ['L', 0.55, -0.66, 0.74, -0.36], ['L', 0.74, -0.36, -0.3, 0.74], ['L', -0.72, 0.3, -0.24, 0.78], ['L', -0.5, 0.62, -0.3, 0.74]],
+  limb_rotor: [['L', -0.84, -0.34, 0, -0.22], ['L', 0, -0.22, 0.84, -0.34], ['L', 0, -0.22, 0, 0.5], ['L', -0.28, 0.5, 0.28, 0.5], ['D', 0, -0.22, 0.11], ['A', 0, -0.22, 0.5, 0.82, 1.18]],
+  limb_vanes: [['L', 0, 0.66, -0.74, -0.36], ['L', 0, 0.66, -0.28, -0.7], ['L', 0, 0.66, 0.28, -0.7], ['L', 0, 0.66, 0.74, -0.36], ['L', -0.74, -0.36, -0.28, -0.7], ['L', 0.74, -0.36, 0.28, -0.7]],
+  limb_tether: [['R', -0.32, 0.32, 0.36], ['D', -0.32, 0.32, 0.11], ['L', -0.06, 0.06, 0.62, -0.62], ['L', 0.62, -0.62, 0.32, -0.62], ['L', 0.62, -0.62, 0.62, -0.32]],
+  emit_pulse: [['L', -0.76, 0, 0.12, 0], ['D', 0.48, 0, 0.2], ['R', 0.48, 0, 0.36]],
+  emit_scatter: [['L', -0.74, 0, 0.56, -0.54], ['L', -0.74, 0, 0.68, 0], ['L', -0.74, 0, 0.56, 0.54], ['D', 0.56, -0.54, 0.11], ['D', 0.68, 0, 0.11], ['D', 0.56, 0.54, 0.11]],
+  emit_lance: [['L', -0.84, 0, 0.46, 0], ['L', -0.34, -0.32, -0.34, 0.32], ['L', 0.46, 0, 0.66, -0.2], ['L', 0.66, -0.2, 0.88, 0], ['L', 0.88, 0, 0.66, 0.2], ['L', 0.66, 0.2, 0.46, 0]],
+  halo_nova: [['D', 0, 0, 0.16], ['R', 0, 0, 0.46], ['R', 0, 0, 0.82]],
+  halo_overdrive: [['R', 0, 0, 0.72], ['L', 0, 0, 0, -0.46], ['L', 0, 0, 0.32, 0.18], ['D', 0, 0, 0.1], ['A', 0, 0, 0.92, 0.02, 0.2]],
+  halo_swarm: [['L', 0, -0.72, 0, -0.2], ['L', -0.2, -0.46, 0.2, -0.46], ['L', -0.5, 0.1, -0.5, 0.62], ['L', -0.7, 0.36, -0.3, 0.36], ['L', 0.5, 0.1, 0.5, 0.62], ['L', 0.3, 0.36, 0.7, 0.36]],
+};
+function partGlyph(id, x, y, s, th, col, a) {
+  for (const op of Glyphs[id]) {
+    if (op[0] === 'L') P.line(x + op[1] * s, y + op[2] * s, x + op[3] * s, y + op[4] * s, th, col, a, a);
+    else if (op[0] === 'R') P.ring(x + op[1] * s, y + op[2] * s, op[3] * s, th, col, a);
+    else if (op[0] === 'D') P.disc(x + op[1] * s, y + op[2] * s, op[3] * s, col, a);
+    else P.ring(x + op[1] * s, y + op[2] * s, op[3] * s, th, col, a, op[4], op[5]);
+  }
+}
+
+// ---- state: a profile part-way through the game, and the widget's members ----
+const fresh = q.get('fresh') === '1';
+const Profile = fresh ? { cleared: 0, lumen: 0, owned: ['core_pilot', 'emit_pulse'], installed: ['core_pilot', 'emit_pulse'], nodes: [], unseen: [] } : {
+  cleared: 2, lumen: 340,
+  owned: ['core_pilot', 'emit_pulse', 'plate_scrap', 'limb_fins', 'limb_cutter', 'emit_scatter', 'plate_bulwark', 'limb_rotor', 'limb_vanes', 'halo_nova'],
+  installed: ['core_pilot', 'emit_pulse', 'plate_scrap', 'limb_fins', 'limb_cutter', 'limb_rotor', 'limb_vanes', 'emit_scatter', 'halo_nova'],
+  nodes: ['beam_1', 'beam_2', 'edge_1', 'glow_1'], unseen: ['plate_bulwark', 'limb_vanes'],
+};
+const owns = id => Profile.owned.includes(id), installed = id => Profile.installed.includes(id), hasNode = id => Profile.nodes.includes(id);
+const find = id => Augments.find(a => a.id === id);
+const wattBudget = () => Math.max(...Profile.installed.map(id => find(id).budget)) + (hasNode('glow_5') ? 2 : 0);
+const wattsUsed = () => Profile.installed.reduce((s, id) => s + find(id).watts, 0);
+function canInstall(id) { const a = find(id); if (!owns(id)) return 'NOT FOUND YET'; if (installed(id)) return 'INSTALLED';
+  let used = wattsUsed(), budget = wattBudget(); for (const o of Profile.installed) { const b = find(o); if (b.kind === a.kind && a.kind <= 1) { used -= b.watts; budget -= b.budget; } } budget += a.budget;
+  if (used + a.watts > budget) { const s = used + a.watts - budget; return `NEEDS ${s} MORE WATT${s === 1 ? '' : 'S'}`; } return null; }
+const canRemove = id => installed(id) && find(id).kind !== 2 && find(id).kind !== 0 && id !== 'emit_pulse';
+function canBuy(id) { const n = Nodes.find(o => o.id === id); if (hasNode(id)) return 'LIT'; const below = Nodes.find(o => o.branch === n.branch && o.tier === n.tier - 1); if (below && !hasNode(below.id)) return 'NEEDS ' + below.name; if (Profile.lumen < n.cost) return `${n.cost - Profile.lumen} LUMEN SHORT`; return null; }
+function stats() { const s = { health: 3, energy: 2, air: 0, perks: [] }; for (const id of Profile.installed) s.health += find(id).health;
+  if (installed('limb_rotor')) s.air = 1; if (hasNode('edge_3') && s.air) s.air++; if (hasNode('glow_1')) s.health++; if (hasNode('glow_4')) s.health++; if (hasNode('glow_2')) s.energy++;
+  if (hasNode('beam_1')) s.perks.push('FIRE RATE +15%'); if (hasNode('beam_2')) s.perks.push('BOLTS +25%'); if (hasNode('beam_3')) s.perks.push('PIERCE'); if (hasNode('edge_1')) s.perks.push('QUICK DASH'); if (installed('plate_mirror')) s.perks.push('MIRROR');
+  return s; }
+
+const S = {
+  tab: view === 'filament' || view === 'respec' ? 1 : 0,
+  sel: +(q.get('sel') || (view === 'filament' || view === 'respec' ? 2 : 3)),   // index into Augments or Nodes
+  focus: q.get('focus') || 'body',   // body | play | back | respec | tab0 | tab1
+  pad: q.get('pad') === '1', deny: q.get('deny') === '1' ? 0.12 : 9, time: T, open: T, confirm: view === 'respec', shownLumen: Profile.lumen,
+};
+const Light = Cyan, Lt = mix(Cyan, WhiteC, 0.45);
+
+// ---- layout (Slate units on a 1920x1080 reference) ----
+const Margin = 56, PanelWidth = 1058;
+const X1 = W - Margin, X0 = X1 - PanelWidth, XD = X0 + 580, DetailW = X1 - XD;
+const BodyTop = 214, BodyBottom = 852, RowPitch = 127, SocketPitch = 104, SocketR = 26;
+const RobotX = 0.28, RobotY = 0.55;
+const KindAnchor = [[70, -40], [84, 34], [100, 96], [116, -4], [58, -136]];   // where a callout ends, from the robot's middle
+const socketAt = index => { const a = Augments[index]; let col = 0; for (let i = 0; i < index; i++) if (Augments[i].kind === a.kind) col++; return [X0 + 46 + col * SocketPitch, BodyTop + a.kind * RowPitch + 59]; };
+const BranchX = b => X0 + 50 + b * 175, TierY = t => 770 - t * 82, CoreAt = [X0 + 225, 838];
+
+// ---- faux hub: the robot on its stand ----
+function scene() {
+  const bg = g.createLinearGradient(0, 0, 0, PH); bg.addColorStop(0, '#06090e'); bg.addColorStop(1, '#0b1018'); g.fillStyle = bg; g.fillRect(0, 0, PW, PH);
+  const rx = W * RobotX, ry = H * RobotY;
+  for (let i = 0; i < 12; i++) P.rect(i * 190 + 30, 0, 26, H, [10, 14, 20], 1);
+  P.glowE(rx, ry - 60, 620, 520, Cyan, 0.22); P.glowE(W * 0.7, H * 0.3, 700, 400, [255, 180, 120], 0.10);
+  P.rect(0, ry + 240, W, H, [9, 12, 18], 1); P.rect(rx - 150, ry + 216, 300, 26, [20, 27, 38], 1); P.rect(rx - 110, ry + 196, 220, 22, [26, 34, 48], 1);
+  P.glow(rx, ry - 120, 210, Cyan, 0.75); P.disc(rx, ry - 120, 62, [215, 245, 255], 1); P.box(rx - 44, ry - 62, 88, 30, 6, [40, 52, 70], 1);
+  P.box(rx - 70, ry - 30, 140, 150, 26, [30, 40, 56], 1); P.box(rx - 96, ry - 10, 22, 96, 10, [36, 47, 64], 1); P.box(rx + 74, ry - 10, 22, 96, 10, [36, 47, 64], 1);
+  P.box(rx - 46, ry + 118, 30, 80, 8, [26, 34, 48], 1); P.box(rx + 16, ry + 118, 30, 80, 8, [26, 34, 48], 1); P.box(rx + 96, ry + 10, 74, 24, 8, [44, 58, 78], 1);
+}
+
+// ---- the workbench ----
+function paintBackdrop(A) {
+  // The projection: the dark it is thrown on, and the two rays from the bulb to its edge.
+  P.gradX(X0 - 260, X0 - 20, 0, H, Ink, 0, 0.86 * A); P.rect(X0 - 20, 0, W - X0 + 20, H, Ink, 0.86 * A);
+  P.gradY(X0 - 260, W, 0, 150, BlackC, 0.5 * A, 0); P.gradY(X0 - 260, W, H - 150, H, BlackC, 0, 0.5 * A);
+  const bulb = [W * RobotX + 34, H * RobotY - 150];
+  P.line(bulb[0], bulb[1], X0 - 34, 44, 1, Light, 0, 0.16 * A); P.line(bulb[0], bulb[1], X0 - 34, H - 44, 1, Light, 0, 0.16 * A);
+  P.line(X0 - 34, 44, X0 - 34, H - 44, 1, Light, 0.34 * A, 0.34 * A);
+  for (let i = 0; i <= 20; i++) { const y = 44 + (H - 88) * i / 20, big = i % 5 === 0; P.line(X0 - 34, y, X0 - 34 + (big ? 10 : 5), y, 1, Light, (big ? 0.6 : 0.3) * A, 0); }
+  P.glowE(X0 + 240, 120, 520, 200, Light, 0.05 * A);
+}
+
+function paintHeader(A) {
+  P.spark(X0 + 6, 62, 7, WhiteC, A, S.time * 0.35); P.glow(X0 + 6, 62, 14, Light, 0.8 * A);
+  P.text('WORKBENCH', F.Kicker, X0 + 24, 62 + capH(10) / 2, Lt, A);
+  // tabs
+  let x = X0;
+  for (let i = 0; i < 2; i++) {
+    const name = i === 0 ? 'AUGMENTS' : 'FILAMENT', on = S.tab === i, hot = S.focus === 'tab' + i;
+    const w = P.text(name, F.Tab, x, 122, WhiteC, (on ? 1 : hot ? 0.75 : 0.38) * A);
+    if (on) { P.glowE(x + w / 2, 136, w * 0.7, 26, Light, 0.5 * A); P.line(x, 136, x + w, 136, 2, Lt, A, A); P.diamond(x + w, 136, 3, WhiteC, A, true); }
+    else P.line(x, 136, x + w, 136, 1, WhiteC, 0.16 * A, 0.16 * A);
+    x += w + 54;
+  }
+  key(S.pad ? 'LB' : 'Q', x - 14, 112, false, 0.8 * A); key(S.pad ? 'RB' : 'E', x - 14 + keyW(S.pad ? 'LB' : 'Q', false) + 6, 112, false, 0.8 * A);
+  // lumen, top right
+  const pulse = 0, num = String(Math.round(S.shownLumen));
+  const w = P.measure(num, F.Count);
+  P.text(num, F.Count, X1, 112, mix(Gold, WhiteC, 0.55), A, 1);
+  P.glow(X1 - w - 24, 100, 24 + 14 * pulse, Gold, 0.55 * A); P.spark(X1 - w - 24, 100, 11, mix(Gold, WhiteC, 0.7), A);
+  P.line(X1 - 168, 130, X1, 130, 1, WhiteC, 0.05 * A, 0.2 * A); P.text('LUMEN', F.Label, X1, 149, WhiteC, 0.46 * A, 1);
+}
+
+// What the selected part would do to the watts: [used now, used then, budget now, budget then].
+function wattPreview() {
+  const used = wattsUsed(), budget = wattBudget();
+  if (S.tab !== 0 || S.focus !== 'body') return [used, used, budget, budget];
+  const a = Augments[S.sel]; if (!owns(a.id)) return [used, used, budget, budget];
+  if (installed(a.id)) return canRemove(a.id) ? [used, used - a.watts, budget, budget] : [used, used, budget, budget];
+  let u = used, b = budget; for (const o of Profile.installed) { const p = find(o); if (p.kind === a.kind && a.kind <= 1) { u -= p.watts; b -= p.budget; } }
+  return [used, u + a.watts, budget, b + a.budget];
+}
+
+function paintWatts(A) {
+  const [used, then, budget, budgetThen] = wattPreview();
+  const y = 172, pitch = 31, x0 = X0 + 96, pulse = 0.5 + 0.5 * Math.sin(S.time * 7);
+  P.text('WATTS', F.Label, X0, y + capH(8) / 2, WhiteC, 0.6 * A);
+  const cells = Math.max(budget, budgetThen, then, used);
+  for (let i = 0; i < cells; i++) {
+    const cx = x0 + i * pitch, inNow = i < used, inThen = i < then, over = i >= budgetThen;
+    if (inNow && inThen) { P.glow(cx, y, 16, over ? Red : Light, 0.5 * A); P.cell(cx, y, 10.5, 7.5, -3.5, over ? mix(Red, WhiteC, 0.2) : mix(Light, WhiteC, 0.75), 0.97 * A); }
+    else if (inThen) { const c = over ? Red : Light; P.glow(cx, y, 14 + 8 * pulse, c, (0.35 + 0.5 * pulse) * A); P.cell(cx, y, 10.5, 7.5, -3.5, mix(c, WhiteC, over ? 0.15 : 0.5), (0.35 + 0.6 * pulse) * A); P.cellOutline(cx, y, 10.5, 7.5, -3.5, mix(c, WhiteC, 0.5), A); }
+    else if (inNow) { P.cell(cx, y, 10.5, 7.5, -3.5, WhiteC, (0.12 + 0.3 * pulse) * A); P.cellOutline(cx, y, 10.5, 7.5, -3.5, WhiteC, (0.5 + 0.4 * pulse) * A); }
+    else if (i >= budget) { P.cellOutline(cx, y, 10.5, 7.5, -3.5, Lt, (0.4 + 0.5 * pulse) * A); }   // a bigger core would add these
+    else P.cellOutline(cx, y, 10.5, 7.5, -3.5, over ? Red : WhiteC, (over ? 0.5 : 0.26) * A);
+  }
+  let x = x0 + cells * pitch + 6;
+  x += P.text(String(used), F.Timer, x, y + capH(22) / 2, WhiteC, 0.96 * A) + 6;
+  x += P.text('/ ' + budget, F.CountTotal, x, y + capH(22) / 2, WhiteC, 0.5 * A) + 22;
+  if (then !== used || budgetThen !== budget) {
+    const over = then > budgetThen, c = over ? mix(Red, WhiteC, 0.3) : Lt;
+    P.diamond(x, y, 3, c, A, true); x += 14;
+    const msg = over ? `OVER BY ${then - budgetThen}` : budgetThen !== budget ? `${then} / ${budgetThen} AFTER` : then > used ? `+${then - used}   ${then} / ${budget} AFTER` : `FREES ${used - then}`;
+    P.text(msg, F.Label, x, y + capH(8) / 2, c, A);
+  }
+  P.line(X0, 198, X1, 198, 1, WhiteC, 0.22 * A, 0.04 * A);
+}
+
+function paintAugments(A) {
+  for (let k = 0; k < 5; k++) {
+    const top = BodyTop + k * RowPitch, Ak = A * eo(phase(S.open, 0.1 + k * 0.05, 0.4));
+    const n = Augments.filter(a => a.kind === k), have = n.filter(a => owns(a.id)).length;
+    P.text(KindNames[k], F.Label, X0, top + 14, Lt, 0.85 * Ak);
+    P.text(`${have} / ${n.length}`, F.Tiny, X0 + 520, top + 14, WhiteC, 0.4 * Ak, 1);
+    P.line(X0, top + 22, X0 + 520, top + 22, 1, WhiteC, 0.2 * Ak, 0.03 * Ak);
+  }
+  Augments.forEach((a, index) => {
+    const [x, y] = socketAt(index), Ak = A * eo(phase(S.open, 0.1 + a.kind * 0.05 + 0.02 * index, 0.4));
+    const own = owns(a.id), on = installed(a.id), sel = S.tab === 0 && S.focus === 'body' && S.sel === index, isNew = Profile.unseen.includes(a.id);
+    const breath = 0.5 + 0.5 * Math.sin(S.time * 2.1 + index);
+    if (sel) {
+      // the bracket: two arcs turning slowly, and the callout to the robot
+      P.glow(x, y, 60, Light, (on ? 0.5 : 0.3) * Ak);
+      const turn = S.time * 0.08;
+      for (let j = 0; j < 4; j++) P.ring(x, y, SocketR + 9, 1.5, Lt, Ak, turn + j * 0.25 + 0.03, turn + j * 0.25 + 0.16);
+    }
+    if (on) { P.glow(x, y, 40 + 4 * breath, Light, (0.42 + 0.08 * breath) * Ak); P.disc(x, y, SocketR, mix(Ink, Light, 0.16), 0.9 * Ak); P.ring(x, y, SocketR, 1.5, Lt, Ak); }
+    else if (own) { P.disc(x, y, SocketR, Ink, 0.6 * Ak); P.ring(x, y, SocketR, 1, WhiteC, 0.42 * Ak); }
+    else { for (let j = 0; j < 12; j++) P.ring(x, y, SocketR, 1, WhiteC, 0.2 * Ak, j / 12, j / 12 + 0.045); }
+    partGlyph(a.id, x, y, 15, on ? 1.6 : 1.3, on ? mix(Light, WhiteC, 0.82) : WhiteC, (on ? 1 : own ? 0.62 : 0.13) * Ak);
+    // watts, as pips under the socket's right shoulder
+    if (own && a.watts > 0) for (let j = 0; j < a.watts; j++) P.cell(x + SocketR + 10, y - 17 + j * 7.5, 5.5, 2.4, -1.4, on ? mix(Light, WhiteC, 0.6) : WhiteC, (on ? 0.95 : 0.45) * Ak);
+    const words = own ? a.name.split(' ') : ['???'];
+    words.forEach((word, j) => P.text(word, F.Tiny, x, y + SocketR + 19 + j * 13, WhiteC, (sel ? 1 : on ? 0.85 : own ? 0.55 : 0.3) * Ak, 0.5));
+    if (isNew) { const pulse = 0.5 + 0.5 * Math.sin(S.time * 6); P.glow(x - SocketR + 2, y - SocketR + 2, 16 + 6 * pulse, Amber, 0.8 * Ak);
+      const w = P.measure('NEW', F.Tiny) + 10; P.box(x - SocketR - w / 2 + 2, y - SocketR - 6, w, 15, 3, mix(Amber, WhiteC, 0.15), Ak); P.text('NEW', F.Tiny, x - SocketR + 2, y - SocketR + 1.5 + capH(7.5) / 2, Ink, Ak, 0.5); }
+  });
+  // the callout: from the selected part to where it sits on the robot
+  if (S.tab === 0 && S.focus === 'body' && owns(Augments[S.sel].id)) {
+    const a = Augments[S.sel], [x, y] = socketAt(S.sel), on = installed(a.id);
+    const railY = BodyTop + a.kind * RowPitch + 22, end = [W * RobotX + KindAnchor[a.kind][0], H * RobotY + KindAnchor[a.kind][1]], elbow = [X0 - 34, railY];   // along the row's own rail, clear of the sockets beside it
+    const al = (on ? 0.9 : 0.45) * A, grow = eo(phase(S.time % 1000, 0, 0.3));
+    P.line(x, railY, elbow[0], elbow[1], 1, Lt, al, al); P.diamond(x, railY, 3, WhiteC, al, true); P.line(elbow[0], elbow[1], end[0], end[1], 1, Lt, al, al * 0.8);
+    P.diamond(elbow[0], elbow[1], 3, WhiteC, al, true);
+    P.glow(end[0], end[1], 22, Light, 0.7 * al); P.ring(end[0], end[1], 7 + 3 * Math.sin(S.time * 4), 1.2, Lt, al); P.disc(end[0], end[1], 2, WhiteC, al);
+  }
+}
+
+// The specimen stage at the top of the detail column: rings, ticks, and the thing itself.
+function paintStage(cx, cy, col, A, lit) {
+  P.glow(cx, cy, 130, col, (lit ? 0.3 : 0.1) * A);
+  P.ring(cx, cy, 74, 1, WhiteC, 0.22 * A); P.ring(cx, cy, 88, 1, WhiteC, 0.08 * A);
+  const turn = S.time * 0.03;
+  P.ring(cx, cy, 81, 1.5, mix(col, WhiteC, 0.4), 0.9 * A, turn, turn + 0.14); P.ring(cx, cy, 81, 1.5, mix(col, WhiteC, 0.4), 0.9 * A, turn + 0.5, turn + 0.64);
+  for (let j = 0; j < 24; j++) { const an = j / 24 * 2 * Math.PI, c = Math.cos(an), s = Math.sin(an), r0 = j % 6 === 0 ? 92 : 95; P.line(cx + c * r0, cy + s * r0, cx + c * 100, cy + s * 100, 1, WhiteC, 0.3 * A, 0.3 * A); }
+}
+function readout(x, y, label, value, col, A) { P.text(label, F.Label, x, y, WhiteC, 0.46 * A); P.text(value, F.Prompt, x, y + 19, col, A); }
+
+function actionButton(y, label, state, A, keyLabel, cost = 0, hint = '') {
+  // state: 0 passive text, 1 can press, 2 denied
+  const x = XD, w = DetailW, h = 52;
+  if (state === 0) { P.line(x, y, x + w, y, 1, WhiteC, 0.2 * A, 0.03 * A); P.text(label, F.Prompt, x, y + 30, WhiteC, 0.5 * A); return; }
+  const shake = state === 2 ? Math.sin(S.deny * 70) * 7 * Math.exp(-9 * S.deny) : 0, flash = state === 2 ? Math.exp(-5 * S.deny) : 0;
+  const c = state === 2 ? Red : Light, pulse = 0.5 + 0.5 * Math.sin(S.time * 3.2);
+  P.glowE(x + w / 2 + shake, y + h / 2, w * 0.62, 60, c, (state === 2 ? 0.2 + 0.5 * flash : 0.2 + 0.1 * pulse) * A);
+  P.box(x + shake, y, w, h, 4, mix(Ink, c, state === 2 ? 0.2 + 0.3 * flash : 0.18), 0.92 * A, mix(c, WhiteC, 0.4), (state === 2 ? 0.9 : 0.75 + 0.25 * pulse) * A, 1.5);
+  if (state === 1) { const kw = key(keyLabel, x + 16 + shake, y + h / 2, S.pad, A); P.text(label, F.Notice, x + 16 + kw + 16, y + h / 2 + capH(12) / 2, WhiteC, A);
+    if (cost > 0) { const cw = P.text(String(cost), F.Timer, x + w - 18, y + h / 2 + capH(22) / 2, mix(Gold, WhiteC, 0.55), A, 1); P.glow(x + w - 18 - cw - 16, y + h / 2, 18, Gold, 0.6 * A); P.spark(x + w - 18 - cw - 16, y + h / 2, 8, mix(Gold, WhiteC, 0.7), A); }
+    else for (let j = 0; j < 3; j++) { const cx = x + w - 28 - j * 12 + 4 * pulse; P.line(cx - 5, y + h / 2 - 6, cx, y + h / 2, 1.5, Lt, (0.9 - j * 0.28) * A, (0.9 - j * 0.28) * A); P.line(cx, y + h / 2, cx - 5, y + h / 2 + 6, 1.5, Lt, (0.9 - j * 0.28) * A, (0.9 - j * 0.28) * A); } }
+  else { P.diamond(x + 24 + shake, y + h / 2, 5, mix(Red, WhiteC, 0.5), A, false, 1.5); P.text(label, F.Notice, x + 44 + shake, y + h / 2 + capH(12) / 2, mix(Red, WhiteC, 0.55), A); }
+  if (hint) P.text(hint, F.Small, x, y - 16, WhiteC, 0.55 * A);
+}
+
+function paintAugmentDetail(A) {
+  const a = Augments[S.sel], own = owns(a.id), on = installed(a.id);
+  const cx = XD + 104, cy = BodyTop + 112;
+  paintStage(cx, cy, Light, A, on);
+  if (!own) for (let j = 0; j < 3; j++) P.text('?', F.Name, cx + (j - 1) * 30, cy + capH(27) / 2, WhiteC, 0.5 * A, 0.5);
+  partGlyph(a.id, cx, cy, 44, on ? 2.2 : 1.8, on ? mix(Light, WhiteC, 0.85) : WhiteC, (on ? 1 : own ? 0.7 : 0.08) * A);
+  const rx = XD + 236;
+  readout(rx, BodyTop + 50, 'STATUS', !own ? 'NOT FOUND' : on ? 'INSTALLED' : 'ON THE BENCH', !own ? WhiteC : on ? Lt : mix(Gold, WhiteC, 0.3), (own ? 1 : 0.5) * A);
+  readout(rx, BodyTop + 108, 'FOUND IN', a.level > 0 ? Levels[a.level - 1][0] : 'YOU, FROM THE START', WhiteC, 0.9 * A);
+  if (own) {
+    P.text('DRAW', F.Label, rx, BodyTop + 166, WhiteC, 0.46 * A);
+    if (a.kind === 0) P.text(`POWERS ${a.budget} WATTS`, F.Prompt, rx, BodyTop + 185, Lt, A);
+    else if (a.watts === 0) P.text('NONE', F.Prompt, rx, BodyTop + 185, WhiteC, 0.9 * A);
+    else { for (let j = 0; j < a.watts; j++) P.cell(rx + 9 + j * 24, BodyTop + 181, 8.5, 6, -2.8, mix(Light, WhiteC, 0.7), A); P.text(`${a.watts} WATT${a.watts === 1 ? '' : 'S'}`, F.Prompt, rx + a.watts * 24 + 10, BodyTop + 185, WhiteC, 0.9 * A); }
+  }
+  let y = BodyTop + 270;
+  P.text(KindNames[a.kind], F.Kicker, XD, y, Lt, A);
+  y += 46; P.text(own ? a.name : '? ? ?', F.Name, XD, y, WhiteC, (own ? 1 : 0.6) * A);
+  y += 22; P.line(XD, y, XD + DetailW, y, 1, Lt, 0.9 * A, 0); P.diamond(XD, y, 3, WhiteC, A, true);
+  y += 44;
+  if (own) {
+    for (const line of wrap(a.line, F.Body, DetailW)) { P.text(line, F.Body, XD, y, WhiteC, 0.95 * A); y += 29; }
+    y += 10;
+    for (const line of wrap(a.detail, F.Small, DetailW)) { P.text(line, F.Small, XD, y, WhiteC, 0.62 * A); y += 22; }
+  } else P.text(`FOUND IN ${Levels[a.level - 1][0]}`, F.Notice, XD, y, WhiteC, 0.7 * A);
+  const by = BodyBottom - 58;
+  if (!own) actionButton(by, 'STILL OUT THERE', 0, A);
+  else if (on) canRemove(a.id) ? actionButton(by, 'REMOVE', 1, A, S.pad ? 'A' : 'ENTER') : actionButton(by, a.kind === 2 ? 'BOLTED ON FOR GOOD' : a.kind === 0 ? 'THE CORE STAYS IN' : 'ALWAYS ON', 0, A);
+  else { const why = canInstall(a.id); const other = a.kind <= 1 ? Profile.installed.map(find).find(b => b.kind === a.kind) : null;
+    why ? actionButton(by, why, 2, A, '', 0, 'Pull something else off, or find a bigger core.') : actionButton(by, other ? `SWAP FOR ${other.name}` : 'INSTALL', 1, A, S.pad ? 'A' : 'ENTER'); }
+}
+
+// A coiled wire between two points: a lamp's filament.
+function coil(ax, ay, bx, by, turns, amp, th, col, a, t0 = 0, t1 = 1) {
+  const dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len, steps = Math.max(8, Math.round(turns * 10));
+  let px = 0, py = 0;
+  for (let i = 0; i <= steps; i++) { const s = i / steps, off = Math.sin(s * turns * 2 * Math.PI) * amp * Math.min(1, 5 * s, 5 * (1 - s));
+    const x = ax + dx * s + nx * off, y = ay + dy * s + ny * off; if (i > 0 && s > t0 && (i - 1) / steps < t1) P.line(px, py, x, y, th, col, a, a); px = x; py = y; }
+}
+function paintFilament(A) {
+  const cx = CoreAt[0], cy = CoreAt[1];
+  // the glass: a faint bulb around the tree
+  P.glowE(cx, 560, 330, 300, Light, 0.05 * A);
+  const total = Profile.nodes.length, heat = total / 18;
+  for (let b = 0; b < 3; b++) {
+    const col = BranchColors[b], bx = BranchX(b), list = Nodes.filter(n => n.branch === b), lit = list.filter(n => hasNode(n.id)).length;
+    const Ab = A * eo(phase(S.open, 0.1 + b * 0.08, 0.5));
+    // header
+    P.text(BranchNames[b], F.Notice, bx - 14, 290, mix(col, WhiteC, 0.35), Ab);
+    P.text(`${lit} / 6`, F.Tiny, bx - 14, 308, WhiteC, 0.45 * Ab);
+    // the support wire from the core, then the coil from node to node
+    const foot = [bx, TierY(0) + 44];
+    const stemLit = lit > 0;
+    P.line(cx + (b - 1) * 10, cy - 8, foot[0], foot[1], stemLit ? 1.5 : 1, stemLit ? mix(col, WhiteC, 0.4) : WhiteC, (stemLit ? 0.9 : 0.2) * Ab, (stemLit ? 0.9 : 0.2) * Ab);
+    for (let t = 0; t < 6; t++) {
+      const ay = t === 0 ? foot[1] : TierY(t - 1) - 17, by = TierY(t) + 17, on = t < lit;
+      if (on) { coil(bx, ay, bx, by, 4, 5, 5, col, 0.22 * Ab); coil(bx, ay, bx, by, 4, 5, 2, mix(col, WhiteC, 0.35), Ab); coil(bx, ay, bx, by, 4, 5, 1, WhiteC, 0.75 * Ab); }
+      else coil(bx, ay, bx, by, 4, 5, 1, WhiteC, (t === lit ? 0.4 : 0.16) * Ab);
+    }
+    // the current: a bright bead climbing the lit wire
+    if (lit > 0) { const top = TierY(lit - 1), u = (S.time * 0.45 + b * 0.37) % 1, y = lerp(foot[1], top, u); P.glow(bx, y, 18, col, 0.9 * Ab * Math.sin(u * Math.PI)); P.disc(bx, y, 2, WhiteC, Ab * Math.sin(u * Math.PI)); }
+    list.forEach(n => {
+      const index = Nodes.indexOf(n), y = TierY(n.tier), on = hasNode(n.id), why = on ? null : canBuy(n.id), next = n.tier === lit, sel = S.tab === 1 && S.focus === 'body' && S.sel === index;
+      const pulse = 0.5 + 0.5 * Math.sin(S.time * 3.4 + b);
+      if (sel) { P.glow(bx, y, 54, col, 0.45 * Ab); const turn = S.time * 0.08; for (let j = 0; j < 4; j++) P.ring(bx, y, 24, 1.5, mix(col, WhiteC, 0.5), Ab, turn + j * 0.25 + 0.03, turn + j * 0.25 + 0.16); }
+      if (on) { P.glow(bx, y, 34, col, 0.75 * Ab); P.disc(bx, y, 13, mix(col, WhiteC, 0.25), Ab); P.disc(bx, y, 6.5, WhiteC, Ab); P.ring(bx, y, 15, 1.5, mix(col, WhiteC, 0.6), Ab); }
+      else if (next) { const can = !why; P.glow(bx, y, 24 + 8 * pulse, col, (can ? 0.3 + 0.35 * pulse : 0.16) * Ab); P.disc(bx, y, 14, Ink, 0.85 * Ab); P.ring(bx, y, 15, 1.5, mix(col, WhiteC, 0.3), (can ? 0.7 + 0.3 * pulse : 0.6) * Ab); P.diamond(bx, y, 4, mix(col, WhiteC, 0.5), (can ? 1 : 0.5) * Ab, can); }
+      else { P.disc(bx, y, 10, Ink, 0.8 * Ab); P.ring(bx, y, 10, 1, WhiteC, 0.3 * Ab); }
+      if (n.tier === 5) { P.ring(bx, y, 20, 1, mix(col, WhiteC, 0.3), (on ? 0.9 : 0.4) * Ab, 0.07, 0.43); P.ring(bx, y, 20, 1, mix(col, WhiteC, 0.3), (on ? 0.9 : 0.4) * Ab, 0.57, 0.93); }
+      P.text(n.name, F.Tiny, bx + 30, y - 1, WhiteC, (sel ? 1 : on ? 0.9 : next ? 0.72 : 0.38) * Ab);
+      if (on) P.text('LIT', F.Tiny, bx + 30, y + 13, mix(col, WhiteC, 0.4), 0.8 * Ab);
+      else { P.spark(bx + 34, y + 9.5, 4.5, mix(Gold, WhiteC, 0.5), (next ? 0.9 : 0.4) * Ab); P.text(String(n.cost), F.Tiny, bx + 43, y + 13, mix(Gold, WhiteC, 0.4), (next ? 0.9 : 0.4) * Ab); }
+    });
+  }
+  // the core: where the three wires start; hotter the more is lit
+  P.glow(cx, cy, 70 + 50 * heat, mix(Light, WhiteC, 0.3), (0.5 + 0.4 * heat) * A); P.disc(cx, cy, 9, WhiteC, A); P.ring(cx, cy, 16, 1.5, Lt, A); P.ring(cx, cy, 24, 1, WhiteC, 0.25 * A);
+  P.text(`${total} / 18 LIT`, F.Tiny, cx + 40, cy + 4, WhiteC, 0.5 * A);
+}
+
+function paintNodeDetail(A) {
+  const n = Nodes[S.sel], col = BranchColors[n.branch], on = hasNode(n.id), why = on ? null : canBuy(n.id);
+  const cx = XD + 104, cy = BodyTop + 112;
+  paintStage(cx, cy, col, A, on);
+  // the node itself: a filament loop per tier it sits on
+  for (let j = 0; j <= n.tier; j++) P.ring(cx, cy, 10 + j * 9, on ? 2 : 1.3, on ? mix(col, WhiteC, 0.5) : WhiteC, (on ? 1 - j * 0.1 : 0.5 - j * 0.05) * A, 0.06 + j * 0.035, 0.94 - j * 0.035);
+  P.disc(cx, cy, 5, on ? WhiteC : mix(col, WhiteC, 0.4), (on ? 1 : 0.7) * A); if (on) P.glow(cx, cy, 60, col, 0.8 * A);
+  const rx = XD + 236;
+  readout(rx, BodyTop + 50, 'STATUS', on ? 'LIT' : why ? 'DARK' : 'READY TO LIGHT', on ? mix(col, WhiteC, 0.45) : why ? WhiteC : mix(Gold, WhiteC, 0.3), (on || !why ? 1 : 0.6) * A);
+  readout(rx, BodyTop + 108, 'BRANCH', `${BranchNames[n.branch]}  ${n.tier + 1} / 6`, mix(col, WhiteC, 0.45), A);
+  P.text('COST', F.Label, rx, BodyTop + 166, WhiteC, 0.46 * A);
+  P.spark(rx + 7, BodyTop + 180, 6.5, mix(Gold, WhiteC, 0.6), A); P.text(`${n.cost} LUMEN`, F.Prompt, rx + 20, BodyTop + 185, mix(Gold, WhiteC, 0.5), A);
+  let y = BodyTop + 270;
+  P.text(BranchNames[n.branch], F.Kicker, XD, y, mix(col, WhiteC, 0.45), A);
+  y += 46; P.text(n.name, F.Name, XD, y, WhiteC, A);
+  y += 22; P.line(XD, y, XD + DetailW, y, 1, mix(col, WhiteC, 0.45), 0.9 * A, 0); P.diamond(XD, y, 3, WhiteC, A, true);
+  y += 44;
+  for (const line of wrap(n.line, F.Body, DetailW)) { P.text(line, F.Body, XD, y, WhiteC, 0.95 * A); y += 29; }
+  y += 10;
+  for (const line of wrap(BranchLines[n.branch], F.Small, DetailW)) { P.text(line, F.Small, XD, y, WhiteC, 0.62 * A); y += 22; }
+  const by = BodyBottom - 58;
+  if (on) actionButton(by, 'ALREADY BURNING', 0, A); else if (why) actionButton(by, why, 2, A); else actionButton(by, 'LIGHT IT', 1, A, S.pad ? 'A' : 'ENTER', n.cost);
+}
+
+function paintSummary(A) {
+  const st = stats(), top = 872, cy = 912, labelY = 946;
+  P.line(X0, top, X1, top, 1, WhiteC, 0.22 * A, 0.04 * A);
+  P.text('THE BUILD', F.Label, X0, top - 8, Lt, 0 * A);
+  let x = X0;
+  const split = () => { x += 26; P.line(x, cy - 22, x, cy, 1, WhiteC, 0, 0.2 * A); P.line(x, cy, x, cy + 22, 1, WhiteC, 0.2 * A, 0); x += 26; };
+  // health
+  for (let i = 0; i < st.health; i++) { P.glow(x + 11 + i * 25, cy, 15, Light, 0.45 * A); P.cell(x + 11 + i * 25, cy, 9, 7, -3.2, mix(Light, WhiteC, 0.82), 0.97 * A); }
+  P.text('HEALTH', F.Label, x, labelY, WhiteC, 0.46 * A); x += Math.max(st.health * 25, 70);
+  split();
+  for (let i = 0; i < st.energy; i++) { P.glow(x + 17 + i * 40, cy, 20, Violet, 0.45 * A); P.cell(x + 17 + i * 40, cy, 16, 5.5, 2.5, mix(Violet, WhiteC, 0.5), 0.97 * A); }
+  P.text('CHARGES', F.Label, x, labelY, WhiteC, 0.46 * A); x += Math.max(st.energy * 40, 80);
+  split();
+  { const w = P.text(String(wattsUsed()), F.Timer, x, cy + capH(22) / 2, WhiteC, 0.96 * A); P.text('/ ' + wattBudget(), F.CountTotal, x + w + 6, cy + capH(22) / 2, WhiteC, 0.5 * A); P.text('WATTS', F.Label, x, labelY, WhiteC, 0.46 * A); x += 76; }
+  split();
+  { if (st.air === 0) P.text('-', F.Timer, x, cy + capH(22) / 2, WhiteC, 0.4 * A);
+    for (let i = 0; i < st.air; i++) { const ax = x + 9 + i * 24; P.line(ax - 8, cy + 5, ax, cy - 5, 1.6, Lt, A, A); P.line(ax, cy - 5, ax + 8, cy + 5, 1.6, Lt, A, A); P.line(ax - 8, cy + 12, ax, cy + 2, 1.2, Lt, 0.5 * A, 0.5 * A); P.line(ax, cy + 2, ax + 8, cy + 12, 1.2, Lt, 0.5 * A, 0.5 * A); }
+    P.text('AIR JUMPS', F.Label, x, labelY, WhiteC, 0.46 * A); x += 88; }
+  split();
+  // perks: tags, wrapped over two rows
+  { const x0 = x; let row = 0, px = x0;
+    if (!st.perks.length) P.text('NO PERKS YET', F.Tiny, x0, cy + 4, WhiteC, 0.35 * A);
+    for (const perk of st.perks) { const w = P.measure(perk, F.Tiny) + 20; if (px + w > X1 && row < 1) { row++; px = x0; }
+      const ty = cy - 11 + row * 22; P.box(px, ty - 9, w, 18, 3, mix(Ink, Light, 0.14), 0.85 * A, Lt, 0.5 * A, 1); P.text(perk, F.Tiny, px + 10, ty + capH(7.5) / 2, WhiteC, 0.92 * A); px += w + 8; }
+    P.text('PERKS', F.Label, x0, labelY, WhiteC, 0.46 * A); }
+}
+
+function footButton(x, y, w, label, keyLabel, hot, primary, A, alignRight) {
+  const h = 46, c = primary ? Light : WhiteC, pulse = 0.5 + 0.5 * Math.sin(S.time * 3.2);
+  const x0 = alignRight ? x - w : x;
+  if (primary || hot) P.glowE(x0 + w / 2, y, w * 0.6, 54, Light, (hot ? 0.34 : 0.14 + 0.06 * pulse) * A);
+  P.box(x0, y - h / 2, w, h, 4, mix(Ink, Light, hot ? 0.3 : primary ? 0.14 : 0.04), 0.9 * A, mix(c, WhiteC, 0.4), (hot ? 1 : primary ? 0.6 : 0.26) * A, hot ? 1.5 : 1);
+  const kw = key(keyLabel, x0 + 14, y, S.pad, (hot || primary ? 1 : 0.7) * A);
+  P.text(label, F.Notice, x0 + 14 + kw + 14, y + capH(12) / 2, WhiteC, (hot || primary ? 1 : 0.7) * A);
+  if (primary) for (let j = 0; j < 3; j++) { const cx = x0 + w - 26 - j * 12 + 4 * pulse, al = (0.9 - j * 0.28) * A; P.line(cx - 5, y - 6, cx, y, 1.5, Lt, al, al); P.line(cx, y, cx - 5, y + 6, 1.5, Lt, al, al); }
+}
+const footW = (label, keyLabel, primary) => 14 + keyW(keyLabel, S.pad) + 14 + P.measure(label, F.Notice) + (primary ? 70 : 22);
+function paintFooter(A) {
+  const y = 1004, next = Levels[Math.min(Profile.cleared, Levels.length - 1)][0];
+  let x = X0;
+  footButton(x, y, footW('BACK', S.pad ? 'B' : 'ESC'), 'BACK', S.pad ? 'B' : 'ESC', S.focus === 'back', false, A); x += footW('BACK', S.pad ? 'B' : 'ESC') + 14;
+  if (S.tab === 1) footButton(x, y, footW('RESPEC', S.pad ? 'X' : 'R'), 'RESPEC', S.pad ? 'X' : 'R', S.focus === 'respec', false, A);
+  const label = 'PLAY NEXT: ' + next;
+  footButton(X1, y, footW(label, S.pad ? 'Y' : 'P', true), label, S.pad ? 'Y' : 'P', S.focus === 'play', true, A, true);
+}
+
+function paintConfirm(A) {
+  // Over the tree: everything else dims.
+  P.rect(X0 - 20, 0, W - X0 + 20, H, Ink, 0.72 * A);
+  const cx = (X0 + X1) / 2, cy = 520, w = 620, h = 300, back = Profile.nodes.reduce((s, id) => s + Nodes.find(n => n.id === id).cost, 0);
+  P.glowE(cx, cy, 520, 260, Amber, 0.16 * A);
+  P.box(cx - w / 2, cy - h / 2, w, h, 6, mix(Ink, Amber, 0.06), 0.96 * A, mix(Amber, WhiteC, 0.3), 0.7 * A, 1.5);
+  P.text('RESPEC', F.Kicker, cx, cy - 96, mix(Amber, WhiteC, 0.45), A, 0.5);
+  P.text('LET IT ALL GO DARK?', F.Name, cx, cy - 44, WhiteC, A, 0.5);
+  P.fadeLine(cx, cy - 22, 240, 1, mix(Amber, WhiteC, 0.4), 0.9 * A);
+  P.text(`Every node goes out. ${back} lumen comes back to you.`, F.Body, cx, cy + 18, WhiteC, 0.9 * A, 0.5);
+  const yes = S.focus !== 'no';
+  const bw = 250;
+  for (let i = 0; i < 2; i++) { const hot = (i === 0) === yes, x = cx + (i === 0 ? -bw - 12 : 12), c = i === 0 ? Amber : WhiteC, label = i === 0 ? 'BURN IT DOWN' : 'KEEP IT';
+    if (hot) P.glowE(x + bw / 2, cy + 92, bw * 0.6, 50, c, 0.3 * A);
+    P.box(x, cy + 68, bw, 48, 4, mix(Ink, c, hot ? 0.28 : 0.05), 0.92 * A, mix(c, WhiteC, 0.4), (hot ? 1 : 0.3) * A, hot ? 1.5 : 1);
+    P.text(label, F.Notice, x + bw / 2, cy + 92 + capH(12) / 2, WhiteC, (hot ? 1 : 0.6) * A, 0.5); }
+}
+
+function paintWorkbench() {
+  const A = smooth(phase(S.open, 0, 0.35));
+  paintBackdrop(A); paintHeader(A); paintWatts(A);
+  if (S.tab === 0) { paintAugments(A); paintAugmentDetail(A); } else { paintFilament(A); paintNodeDetail(A); }
+  paintSummary(A); paintFooter(A);
+  if (S.confirm) paintConfirm(1);
+}
+
+// ---- the intro: a motion comic ----
+const IntroPanel = { text: q.get('text') || 'In the dark at the bottom of the machine,\nsomething small was still warm.', seconds: 6, panX: 0.02, panY: 0, zoom: 1.06 };
+function fauxPanel(u) {
+  // stands in for the painted panel: any picture, cropped to fill, drifting
+  const z = lerp(1.0, IntroPanel.zoom, u) * 1.04, ox = IntroPanel.panX * u * W, oy = IntroPanel.panY * u * H;
+  g.save(); g.translate(PW / 2 + ox * Scale, PH / 2 + oy * Scale); g.scale(z, z); g.translate(-PW / 2, -PH / 2);
+  const bg = g.createLinearGradient(0, 0, PW, PH); bg.addColorStop(0, '#0a1420'); bg.addColorStop(0.5, '#1b2a3c'); bg.addColorStop(1, '#05080d'); g.fillStyle = bg; g.fillRect(-100, -100, PW + 200, PH + 200);
+  P.glowE(W * 0.62, H * 0.52, 520, 420, Cyan, 0.5); P.disc(W * 0.62, H * 0.52, 26, [220, 246, 255], 1);
+  for (let i = 0; i < 14; i++) P.poly([[i * 160 - 80, H], [i * 160 + 20, H * (0.5 + 0.3 * Math.sin(i * 2.3))], [i * 160 + 110, H]], [6, 9, 14], 1);
+  g.restore();
+}
+function paintIntro() {
+  const t = T, panels = 4, index = 1, bar = Math.round(H * 0.105);
+  const hasArt = q.get('noart') !== '1';
+  if (hasArt) fauxPanel(clamp01(t / IntroPanel.seconds));
+  else { P.gradY(0, W, 0, H, [6, 10, 16], 1, 1); P.gradY(0, W, 0, H, Cyan, 0.02, 0.10); P.glowE(W * 0.5, H * 0.45, 700, 380, Cyan, 0.10); }
+  // the cut: a hard white frame that is gone in a blink, then the picture
+  const cut = Math.exp(-14 * t); P.rect(0, 0, W, H, WhiteC, 0.85 * cut);
+  P.vignette(BlackC, 0.6, 0.45);
+  // letterbox
+  P.rect(0, 0, W, bar, BlackC, 1); P.rect(0, H - bar, W, bar, BlackC, 1);
+  P.line(0, bar, W, bar, 1, WhiteC, 0.16, 0.16); P.line(0, H - bar, W, H - bar, 1, WhiteC, 0.16, 0.16);
+  // caption: line by line, word by word, on a dark band that grows with it
+  const lines = []; for (const para of IntroPanel.text.split('\n')) lines.push(...wrap(para, F.Caption, W - 2 * 220));
+  const pitch = 48, baseY = H - bar - 64 - (lines.length - 1) * pitch;
+  P.gradY(0, W, baseY - 150, H - bar, BlackC, 0, 0.82);
+  let wordIndex = 0; const perWord = 0.11, start = 0.45;
+  lines.forEach((line, li) => {
+    const y = baseY + li * pitch, total = P.measure(line, F.Caption); let x = W / 2 - total / 2;
+    for (const word of line.split(' ')) {
+      const wt = phase(t, start + wordIndex * perWord, 0.22), a = eo(wt);
+      P.text(word, F.Caption, x, y + 10 * (1 - a), BlackC, 0.7 * a); // shadow pass sits 2 px lower in the port
+      P.text(word, F.Caption, x, y - 2 + 10 * (1 - a), WhiteC, a);
+      if (wt > 0 && wt < 1) P.glowE(x + P.measure(word, F.Caption) / 2, y - 12, 80, 30, Cyan, 0.35 * (1 - wt));
+      x += P.measure(word + ' ', F.Caption) + F.Caption.track / 1000 * P.px(F.Caption.size); wordIndex++;
+    }
+  });
+  const done = phase(t, start + wordIndex * perWord, 0.3);
+  P.fadeLine(W / 2, baseY + (lines.length - 1) * pitch + 26, 180 * eo(done), 1, Lt, 0.9 * done); P.spark(W / 2, baseY + (lines.length - 1) * pitch + 26, 5, WhiteC, done, t * 0.35);
+  // counter (top left, in the bar) and prompts (bottom right, in the bar)
+  P.text('THE SUMP', F.Kicker, Margin, bar / 2 + capH(10) / 2, Lt, 0.9);
+  for (let i = 0; i < panels; i++) { const x = W / 2 + (i - (panels - 1) / 2) * 34, on = i === index, seen = i < index;
+    P.line(x - 13, bar / 2, x + 13, bar / 2, 2, WhiteC, on || seen ? 0.9 : 0.22, on || seen ? 0.9 : 0.22);
+    if (on) { P.glowE(x, bar / 2, 26, 10, Cyan, 0.8); } }
+  P.text(`0${index + 1} / 0${panels}`, F.Label, W - Margin, bar / 2 + capH(8) / 2, WhiteC, 0.6, 1);
+  // time left on this panel: a hairline along the bottom bar's edge
+  P.line(0, H - bar, W * clamp01(t / IntroPanel.seconds), H - bar, 2, Lt, 0.2, 0.95);
+  let x = W - Margin; const cy = H - bar / 2;
+  x -= P.measure('SKIP', F.Prompt); P.text('SKIP', F.Prompt, x, cy + capH(9) / 2, WhiteC, 0.6); x -= keyW('ESC', false) + 10; key('ESC', x, cy, false, 0.8);
+  x -= 34 + P.measure('NEXT', F.Prompt); P.text('NEXT', F.Prompt, x, cy + capH(9) / 2, WhiteC, 0.8); x -= keyW('SPACE', false) + 10; key('SPACE', x, cy, false, 1);
+}
+function paintCard() {
+  // before the first panel: the level's number, name and tagline
+  const t = T, level = 2, name = Levels[level][0], tag = Levels[level][1], cx = W / 2, cy = H * 0.5;
+  P.rect(0, 0, W, H, [2, 3, 6], 1); P.glowE(cx, cy - 20, 760, 300, Cyan, 0.10); P.vignette(BlackC, 0.7, 0.3);
+  const a = eo(phase(t, 0.15, 0.5)), spread = 30 * Math.pow(1 - eo(phase(t, 0.15, 0.7)), 2);
+  P.text(`0${level + 1}`, F.Hero, cx, cy - 86, Lt, 0.9 * a, 0.5);
+  P.text('LEVEL', F.Kicker, cx, cy - 196, WhiteC, 0.5 * a, 0.5);
+  P.text(name, F.Moment, cx, cy + 14, WhiteC, a, 0.5, spread);
+  const half = 0.5 * P.measure(name, F.Moment, spread) + 30, reach = 60 + 300 * eo(phase(t, 0.2, 0.6)), ly = cy + 14 - capH(50) / 2;
+  P.line(cx - half - reach, ly, cx - half, ly, 1.5, Lt, 0, a); P.line(cx + half, ly, cx + half + reach, ly, 1.5, Lt, a, 0); P.diamond(cx - half, ly, 3.5, WhiteC, a, true); P.diamond(cx + half, ly, 3.5, WhiteC, a, true);
+  P.text(tag, F.Body, cx, cy + 66, WhiteC, 0.8 * eo(phase(t, 0.6, 0.5)), 0.5);
+}
+
+document.fonts.load('10px RLight').then(() => Promise.all(['RRegular', 'RMedium', 'RBold'].map(f => document.fonts.load('10px ' + f)))).then(() => {
+  if (view === 'intro') paintIntro(); else if (view === 'card') paintCard(); else { scene(); paintWorkbench(); }
+  document.title = 'done';
+});
+</script></body></html>
