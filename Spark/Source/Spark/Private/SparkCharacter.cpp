@@ -196,6 +196,8 @@ void ASparkCharacter::BeginPlay()
 		// On the stand: no gravity, no input, nothing to fight.
 		GetCharacterMovement()->SetMovementMode(MOVE_None);
 		GetCharacterMovement()->GravityScale = 0.0f;
+		CoreLight->SetVolumetricScatteringIntensity(0.25f);
+		CoreLight->SetAttenuationRadius(900.0f);
 		SetActorLocation(GetActorLocation() + FVector(0.0f, 0.0f, 52.0f));
 		bIntro = false;
 	}
@@ -940,8 +942,9 @@ void ASparkCharacter::UpdateVisual(float DeltaTime)
 	}
 
 	const float Pulse = 1.0f + 0.06f * FMath::Sin(Clock * 6.0f) + 2.5f * Flash;
-	CoreLight->SetIntensity(Tune::CoreCandelas * Pulse);
-	FillLight->SetIntensity(Tune::FillCandelas * (1.0f + Flash));
+	// In the workshop the robot is lit by the work lights; its own glow is an accent, not the sun.
+	CoreLight->SetIntensity(Tune::CoreCandelas * Pulse * (bHub ? 0.16f : 1.0f));
+	FillLight->SetIntensity(Tune::FillCandelas * (1.0f + Flash) * (bHub ? 0.0f : 1.0f));
 	if (GlowMid)
 	{
 		GlowMid->SetScalarParameterValue(TEXT("Intensity"), (bDashAvailable ? 9.0f : 2.0f) * Pulse);
