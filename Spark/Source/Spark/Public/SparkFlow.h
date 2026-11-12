@@ -29,6 +29,8 @@ struct SPARK_API FSparkFlow
 
 	static ESparkScreen Screen();
 	static bool IsHub();
+	/** The Intro screen is showing the ending (after the last level) instead of a level's intro. */
+	static bool IsEnding();
 	/** Which level the intro, the results and "play" are about (0-based). */
 	static int32 Level();
 

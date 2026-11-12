@@ -107,7 +107,7 @@ void SSparkIntro::Restart()
 	LinesCued = 0;
 
 	// The pictures: loaded here, kept alive by the strong pointers until the next intro.
-	const TConstArrayView<FSparkPanel> Panels = SparkStory::Intro(ShownLevel);
+	const TConstArrayView<FSparkPanel> Panels = (FSparkFlow::IsEnding() ? SparkStory::Ending() : SparkStory::Intro(ShownLevel));
 	Art.Reset();
 	for (const FSparkPanel& Panel : Panels)
 	{
@@ -129,7 +129,7 @@ void SSparkIntro::Restart()
 
 void SSparkIntro::BeginPanel(int32 Index)
 {
-	const TConstArrayView<FSparkPanel> Panels = SparkStory::Intro(ShownLevel);
+	const TConstArrayView<FSparkPanel> Panels = (FSparkFlow::IsEnding() ? SparkStory::Ending() : SparkStory::Intro(ShownLevel));
 	if (!Panels.IsValidIndex(Index))
 	{
 		Finish();
@@ -312,7 +312,7 @@ int32 SSparkIntro::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeom
 		return LayerId;
 	}
 	const FVector2f Screen = AllottedGeometry.GetLocalSize();
-	const TConstArrayView<FSparkPanel> Panels = SparkStory::Intro(ShownLevel);
+	const TConstArrayView<FSparkPanel> Panels = (FSparkFlow::IsEnding() ? SparkStory::Ending() : SparkStory::Intro(ShownLevel));
 	const float Bar = FMath::RoundToFloat(Screen.Y * SparkIntroUi::BarHeight);
 	int32 Layer = LayerId;
 	// The picture is bigger than the screen, and so are some glows: keep them inside the viewport.
@@ -403,12 +403,13 @@ void SSparkIntro::PaintCard(FPainter& P, const FVector2f& Screen) const
 	const float A = EaseOut(Phase(T, 0.15f, 0.5f)) * Leave;
 	const float Settle = EaseOut(Phase(T, 0.15f, 0.7f));
 	const float Spread = 30.0f * FMath::Square(1.0f - Settle) + 3.0f * T;
-	const FString Name = Levels[ShownLevel].Name;
+	const bool bEnding = FSparkFlow::IsEnding();
+	const FString Name = bEnding ? FString(TEXT("THE LANTERN")) : FString(Levels[ShownLevel].Name);
 
 	P.Glow(FVector2f(CX, CY - 20.0f), 760.0f, 300.0f, Cy, 0.10f * A);
 	P.Vignette(Screen, FLinearColor::Black, 0.7f, 0.3f);
-	P.Text(TEXT("LEVEL"), Font_Kicker, CX, CY - 196.0f, White(0.5f * A), 0.5f);
-	P.Text(FString::Printf(TEXT("%02d"), ShownLevel + 1), Font_Hero, CX, CY - 86.0f, WithAlpha(Lt, 0.9f * A), 0.5f);
+	P.Text(bEnding ? TEXT("THE END OF") : TEXT("LEVEL"), Font_Kicker, CX, CY - 196.0f, White(0.5f * A), 0.5f);
+	P.Text(bEnding ? FString(TEXT("I")) : FString::Printf(TEXT("%02d"), ShownLevel + 1), Font_Hero, CX, CY - 86.0f, WithAlpha(Lt, 0.9f * A), 0.5f);
 	P.Text(Name, Font_Moment, CX, CY + 14.0f, White(A), 0.5f, Spread);
 	const float Half = 0.5f * P.Measure(Name, Font_Moment, Spread) + 30.0f;
 	const float Reach = 60.0f + 300.0f * EaseOut(Phase(T, 0.2f, 0.6f)) + 20.0f * T;
@@ -419,7 +420,7 @@ void SSparkIntro::PaintCard(FPainter& P, const FVector2f& Screen) const
 	P.Line(Right, Right + FVector2f(Reach, 0.0f), 1.5f, WithAlpha(Lt, A), WithAlpha(Lt, 0.0f));
 	P.Diamond(Left, 3.5f, White(A), true);
 	P.Diamond(Right, 3.5f, White(A), true);
-	P.Text(Levels[ShownLevel].Tagline, Font_Body, CX, CY + 66.0f, White(0.8f * EaseOut(Phase(T, 0.6f, 0.5f)) * Leave), 0.5f);
+	P.Text(bEnding ? TEXT("Chapter one. What the Warden was guarding.") : Levels[ShownLevel].Tagline, Font_Body, CX, CY + 66.0f, White(0.8f * EaseOut(Phase(T, 0.6f, 0.5f)) * Leave), 0.5f);
 }
 
 void SSparkIntro::PaintBackdrop(FPainter& P, const FVector2f& Screen, const FLinearColor& Tint) const
@@ -437,7 +438,7 @@ void SSparkIntro::PaintBackdrop(FPainter& P, const FVector2f& Screen, const FLin
 
 void SSparkIntro::PaintCaption(FPainter& P, const FVector2f& Screen, float Bar, const FLinearColor& Tint) const
 {
-	const TConstArrayView<FSparkPanel> Panels = SparkStory::Intro(ShownLevel);
+	const TConstArrayView<FSparkPanel> Panels = (FSparkFlow::IsEnding() ? SparkStory::Ending() : SparkStory::Intro(ShownLevel));
 	if (!Panels.IsValidIndex(Stage) || !Panels[Stage].Text || Panels[Stage].Text[0] == 0)
 	{
 		return;
@@ -504,7 +505,7 @@ void SSparkIntro::PaintCaption(FPainter& P, const FVector2f& Screen, float Bar, 
 void SSparkIntro::PaintFrame(FPainter& P, const FVector2f& Screen, float Bar, const FLinearColor& Tint) const
 {
 	// In the bars: the level's name, a dash per panel, "02 / 04", the time left as a hairline, the prompts.
-	const TConstArrayView<FSparkPanel> Panels = SparkStory::Intro(ShownLevel);
+	const TConstArrayView<FSparkPanel> Panels = (FSparkFlow::IsEnding() ? SparkStory::Ending() : SparkStory::Intro(ShownLevel));
 	const TConstArrayView<FSparkLevelInfo> Levels = SparkData::Levels();
 	const FLinearColor Lt = Mix(Srgb(SparkIntroUi::CyanHex), FLinearColor::White, 0.45f);
 	const FLinearColor Soft = Mix(Tint, FLinearColor::White, 0.45f);
@@ -513,7 +514,7 @@ void SSparkIntro::PaintFrame(FPainter& P, const FVector2f& Screen, float Bar, co
 	const int32 Count = Panels.Num();
 	if (Levels.IsValidIndex(ShownLevel))
 	{
-		P.Text(Levels[ShownLevel].Name, Font_Kicker, SparkIntroUi::Edge, BarMidY + 0.5f * CapHeight(10.0f), WithAlpha(Lt, 0.9f));
+		P.Text(FSparkFlow::IsEnding() ? TEXT("THE LANTERN") : Levels[ShownLevel].Name, Font_Kicker, SparkIntroUi::Edge, BarMidY + 0.5f * CapHeight(10.0f), WithAlpha(Lt, 0.9f));
 	}
 	for (int32 i = 0; i < Count; ++i)
 	{

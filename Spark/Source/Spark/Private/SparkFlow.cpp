@@ -18,6 +18,7 @@ namespace
 	ESparkScreen Before = ESparkScreen::MainMenu;     // where Back() goes from settings
 	ESparkScreen OpenInHub = ESparkScreen::Title;     // which screen the hub opens with
 	bool bHub = true;
+	bool bEnding = false;
 	int32 LevelIdx = 0;
 	TWeakObjectPtr<UWorld> World;
 
@@ -39,6 +40,7 @@ namespace
 
 ESparkScreen FSparkFlow::Screen() { return Current; }
 bool FSparkFlow::IsHub() { return bHub; }
+bool FSparkFlow::IsEnding() { return bEnding; }
 int32 FSparkFlow::Level() { return LevelIdx; }
 
 FSparkFlow::FOnScreen& FSparkFlow::OnScreen()
@@ -69,7 +71,8 @@ void FSparkFlow::Bind(UWorld* InWorld, bool bStartInLevel, int32 InLevel)
 		FString Name;
 		if (FParse::Value(FCommandLine::Get(), TEXT("screen="), Name))
 		{
-			OpenInHub = Name == TEXT("menu") ? ESparkScreen::MainMenu : (Name == TEXT("levels") ? ESparkScreen::LevelSelect : (Name == TEXT("workbench") ? ESparkScreen::Workbench
+			bEnding = Name == TEXT("ending");
+			OpenInHub = bEnding ? ESparkScreen::Intro : Name == TEXT("menu") ? ESparkScreen::MainMenu : (Name == TEXT("levels") ? ESparkScreen::LevelSelect : (Name == TEXT("workbench") ? ESparkScreen::Workbench
 				: (Name == TEXT("settings") ? ESparkScreen::Settings : (Name == TEXT("intro") ? ESparkScreen::Intro : ESparkScreen::Title))));
 		}
 	}
@@ -111,7 +114,7 @@ void FSparkFlow::Back()
 	case ESparkScreen::MainMenu: Show(ESparkScreen::Title); break;
 	case ESparkScreen::LevelSelect:
 	case ESparkScreen::Workbench:
-	case ESparkScreen::Intro: Show(ESparkScreen::MainMenu); break;
+	case ESparkScreen::Intro: bEnding = false; Show(ESparkScreen::MainMenu); break;
 	default: break;
 	}
 }
@@ -140,6 +143,13 @@ void FSparkFlow::PlayLevel(int32 LevelIndex)
 
 void FSparkFlow::StartLevelNow()
 {
+	if (bEnding)
+	{
+		// The ending has been told: back to the menu, with everything still there to play again.
+		bEnding = false;
+		Show(ESparkScreen::MainMenu);
+		return;
+	}
 	FSparkProfile::Get().MarkIntroSeen(LevelIdx);
 	bHub = false;
 	Spark::LevelIndex = LevelIdx;
@@ -179,6 +189,13 @@ void FSparkFlow::ToHub(ESparkScreen Open)
 
 void FSparkFlow::NextAfterResults()
 {
+	// The last level: the ending first.
+	if (!bHub && LevelIdx == SparkData::Levels().Num() - 1 && SparkStory::Ending().Num() > 0)
+	{
+		bEnding = true;
+		ToHub(ESparkScreen::Intro);
+		return;
+	}
 	// New parts to look at, or lumen to spend: to the workbench. Otherwise the menu.
 	const FSparkProfile& Profile = FSparkProfile::Get();
 	ToHub(Profile.Unseen.Num() > 0 || Profile.Lumen >= 100 ? ESparkScreen::Workbench : ESparkScreen::MainMenu);
