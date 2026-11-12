@@ -821,9 +821,8 @@ void ASparkCharacter::UpdateCamera(float DeltaTime)
 	// Lead the view up or down when the robot travels that way for a while.
 	const float VelZ = bDead ? 0.0f : static_cast<float>(GetCharacterMovement()->Velocity.Z);
 	LookUp = FMath::FInterpTo(LookUp, FMath::Clamp(VelZ * 0.2f, -260.0f, 280.0f), DeltaTime, 1.8f);
-	// With a pointer in play the view leans a little toward where the robot aims.
-	const FVector AimLead = bMouseAim && !bAutopilot ? FVector(FMath::Clamp(static_cast<float>(AimPoint.X - P.X) * 0.14f, -190.0f, 190.0f), 0.0f, FMath::Clamp(static_cast<float>(AimPoint.Z - P.Z) * 0.1f, -110.0f, 110.0f)) : FVector::ZeroVector;
-	FVector Target = P + AimLead + FVector(LookAhead * Zoom, 0.0f, (130.0f + LookUp) * Zoom);
+	// The view never follows the pointer: a camera that drifts under the mouse makes aiming feel like steering a boat.
+	FVector Target = P + FVector(LookAhead * Zoom, 0.0f, (130.0f + LookUp) * Zoom);
 	// Locked in an arena: frame the room, not just the robot.
 	FBox Room;
 	const bool bRoom = ChaseLevel && ChaseLevel->GetActiveArena(Room) && !bDead;

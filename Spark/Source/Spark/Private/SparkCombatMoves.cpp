@@ -21,7 +21,7 @@ namespace Kit
 {
 	// Feel. Units: cm, seconds, hit points.
 	constexpr float PulseInterval = 0.105f;
-	constexpr float PulseSpeed = 3400.0f;
+	constexpr float PulseSpeed = 5600.0f;
 	constexpr float ScatterInterval = 0.42f;
 	constexpr int32 ScatterPellets = 7;
 	constexpr float ScatterSpread = 0.25f;     // radians to each side
@@ -794,7 +794,7 @@ void ASparkCharacter::UpdateCombatVisual(float DeltaTime)
 	const FRotator AimRot = FRotationMatrix::MakeFromX(AimDir).Rotator();
 	const FVector OrbAt = P + AimDir * (64.0f - 20.0f * Recoil) + FVector(0.0f, 46.0f, 10.0f + FMath::Sin(Clock * 4.0f) * 3.0f);
 	GunOrb->SetVisibility(bShown && !bFinished);
-	GunOrb->SetWorldLocationAndRotation(FMath::VInterpTo(GunOrb->GetComponentLocation(), OrbAt, DeltaTime, 34.0f), AimRot);
+	GunOrb->SetWorldLocationAndRotation(OrbAt, AimRot);   // snapped, not eased: the gun is where the hand is
 	GunOrb->SetWorldScale3D(FVector(Spark::KitMesh(TEXT("gun_orb")) ? 1.5f : 0.2f) * (1.0f + 0.25f * FMath::Min(MuzzleFlash, 1.0f) + 0.3f * LanceCharge));
 	MuzzleLight->SetWorldLocation(P + AimDir * 90.0f + FVector(0, 120.0f, 0));
 	MuzzleLight->SetLightColor(Hot);
