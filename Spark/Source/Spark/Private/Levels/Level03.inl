@@ -98,7 +98,7 @@ TEXT(R"LEVEL(
 ;say 6 4 1
 ;give 28 4 limb_tether
 ;say 25 4 2
-;arena 8 32 14 22 zzzzzzzzzzzzzzww|wwwwvvvvvvMMMMMM|TXXzzzzzzzzvvvvMM
+;arena 8 32 14 22 Tzzzzzzzzzzzzzzww|TTwwwwvvvvvvMMMMMM|TTXXzzzzzzzzvvvvMM
 ;give 5 14 emit_lance
 ;say 9 27 5
 ;give 7 37 halo_overdrive

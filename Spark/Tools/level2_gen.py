@@ -158,6 +158,6 @@ put(130, T3, "&")
 put(104, T3, "C")
 g.say(102, T3, 6)
 
-g.arena(110, 140, T3, T3 + 12, ["zzzzzzzzzzzzww", "MMMMvvvvvvzzzzww", "XTzzzzzzzzMMMvvv"])
+g.arena(110, 140, T3, T3 + 12, ["zzzzzzzzzzzzwwt", "TMMMMvvvvvvzzzzww", "XTTzzzzzzzzMMMvvv"])
 rows = g.write(2, "level2_gen.py")
 print("\n".join(rows))

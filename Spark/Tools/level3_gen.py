@@ -49,7 +49,7 @@ g.row(17, 23, Z2 + 3, "-")
 g.put(11, Z2, "&")
 g.put(29, Z2, "&")
 g.put(20, Z2 + 4, "&")
-g.arena(8, 32, Z2, Z2 + 8, ["zzzzzzzzzzzzzzww", "wwwwvvvvvvMMMMMM", "TXXzzzzzzzzvvvvMM"])
+g.arena(8, 32, Z2, Z2 + 8, ["Tzzzzzzzzzzzzzzww", "TTwwwwvvvvvvMMMMMM", "TTXXzzzzzzzzvvvvMM"])
 g.give(5, Z2, "emit_lance")        # the prize
 g.fill(2, Z2, 3, Z2 + 12, "f")     # an updraft through the ceiling into the old tower
 g.fill(2, Z2 + 13, 5, Z2 + 16, ">")

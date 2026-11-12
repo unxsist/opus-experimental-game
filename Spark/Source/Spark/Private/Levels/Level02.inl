@@ -56,5 +56,5 @@ TEXT(R"LEVEL(
 ;say 342 29 8
 ;say 44 13 3
 ;say 102 27 6
-;arena 110 140 27 39 zzzzzzzzzzzzww|MMMMvvvvvvzzzzww|XTzzzzzzzzMMMvvv
+;arena 110 140 27 39 zzzzzzzzzzzzwwt|TMMMMvvvvvvzzzzww|XTTzzzzzzzzMMMvvv
 )LEVEL")
