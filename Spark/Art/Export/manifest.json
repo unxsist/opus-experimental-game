@@ -1529,6 +1529,174 @@
       ],
       "deck_height_m": 0.1
     },
+    "gh_platform_grate_2": {
+      "file": "gh_platform_grate_2.glb",
+      "category": "platform",
+      "size_m": [
+        2.0,
+        2.014,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.007,
+        -0.3
+      ],
+      "bounds_max": [
+        2.0,
+        1.007,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 9124,
+      "material_slots": [
+        "Paint_White",
+        "Metal_Brass",
+        "Metal_Bare"
+      ],
+      "notes": "Garden walkway 2 m wide, 2 m deep (y -1..+1), 0.3 m below z = 0: white slats, white fascia beams with brass rivets, brass brackets with ball finials, brass irrigation line with drippers underneath. Brass hanger lugs with 48 mm eyes at the four corners rise to z = +0.15 (same points as platform_grate_2).",
+      "tile_size_m": [
+        2,
+        2,
+        0.3
+      ],
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            1.8599999999999999,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            1.8599999999999999,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
+    },
+    "gh_platform_grate_3": {
+      "file": "gh_platform_grate_3.glb",
+      "category": "platform",
+      "size_m": [
+        3.0,
+        2.014,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.007,
+        -0.3
+      ],
+      "bounds_max": [
+        3.0,
+        1.007,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 12388,
+      "material_slots": [
+        "Paint_White",
+        "Metal_Brass",
+        "Metal_Bare"
+      ],
+      "notes": "Garden walkway 3 m wide, 2 m deep (y -1..+1), 0.3 m below z = 0: white slats, white fascia beams with brass rivets, brass brackets with ball finials, brass irrigation line with drippers underneath. Brass hanger lugs with 48 mm eyes at the four corners rise to z = +0.15 (same points as platform_grate_3).",
+      "tile_size_m": [
+        3,
+        2,
+        0.3
+      ],
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            2.86,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            2.86,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
+    },
+    "gh_platform_grate_4": {
+      "file": "gh_platform_grate_4.glb",
+      "category": "platform",
+      "size_m": [
+        4.0,
+        2.014,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.007,
+        -0.3
+      ],
+      "bounds_max": [
+        4.0,
+        1.007,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 15652,
+      "material_slots": [
+        "Paint_White",
+        "Metal_Brass",
+        "Metal_Bare"
+      ],
+      "notes": "Garden walkway 4 m wide, 2 m deep (y -1..+1), 0.3 m below z = 0: white slats, white fascia beams with brass rivets, brass brackets with ball finials, brass irrigation line with drippers underneath. Brass hanger lugs with 48 mm eyes at the four corners rise to z = +0.15 (same points as platform_grate_4).",
+      "tile_size_m": [
+        4,
+        2,
+        0.3
+      ],
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            3.86,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            3.86,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
+    },
     "girder_4": {
       "file": "girder_4.glb",
       "category": "structure",
