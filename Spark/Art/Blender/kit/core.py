@@ -56,6 +56,13 @@ MATERIALS = {
     "Carbon": ((0.085, 0.085, 0.095), 0.45, 0.3, {}),
     "Enamel_Red": ((0.72, 0.10, 0.08), 0.28, 0.2, {}),
     "Chrome": ((0.95, 0.95, 0.96), 0.07, 1.0, {}),
+    # Themed-level slots (build_glasshouse.py and the other level kits). The colors are the sRGB
+    # equivalents of the engine's kit materials (Spark/Tools/Editor/build_materials.py).
+    "Soil": ((0.25, 0.21, 0.17), 0.95, 0.0, {}),
+    "Leaf_Lush": ((0.30, 0.53, 0.25), 0.45, 0.0, {}),
+    "Flower_Warm": ((0.93, 0.51, 0.35), 0.50, 0.0, {}),
+    "Flower_Cool": ((0.70, 0.58, 0.95), 0.50, 0.0, {}),
+    "Light_Panel": ((1.00, 0.98, 0.94), 0.4, 0.0, {"emit": 5.0}),
 }
 
 

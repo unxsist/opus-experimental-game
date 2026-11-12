@@ -15,6 +15,8 @@
     "Emissive_Line",
     "Enamel_Red",
     "Enemy_Shell",
+    "Flower_Cool",
+    "Flower_Warm",
     "Glass_Dark",
     "Glass_Frost",
     "Hazard_Paint",
@@ -22,12 +24,15 @@
     "Hull_Green",
     "Hull_Rust",
     "Leaf_Fern",
+    "Leaf_Lush",
+    "Light_Panel",
     "Metal_Bare",
     "Metal_Brass",
     "Moss",
     "Paint_White",
     "Robot_Shell",
     "Rubber_Black",
+    "Soil",
     "Steel_Brushed",
     "Vine"
   ],
@@ -3755,6 +3760,606 @@
         1.85,
         1.95
       ]
+    },
+    "gh_hull_block_1x1": {
+      "file": "gh_hull_block_1x1.glb",
+      "category": "tile",
+      "size_m": [
+        1.015,
+        4.009,
+        1.014
+      ],
+      "bounds_min": [
+        -0.007,
+        -3.0,
+        -0.007
+      ],
+      "bounds_max": [
+        1.007,
+        1.009,
+        1.007
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 4312,
+      "material_slots": [
+        "Metal_Bare",
+        "Metal_Brass",
+        "Paint_White",
+        "Rubber_Black",
+        "Concrete",
+        "Hull_Green"
+      ],
+      "notes": "Quiet filler: board-and-batten panel with a brass bed label. White steel box with a brass nosing on the walkable front edge and paving slabs set in the top. Spans y -3..+1; rivets stand up to 1 cm proud of the nominal box. Counterpart of hull_block_1x1.",
+      "tile_size_m": [
+        1,
+        4,
+        1
+      ],
+      "grid_cells": [
+        1,
+        1
+      ]
+    },
+    "gh_hull_block_2x1": {
+      "file": "gh_hull_block_2x1.glb",
+      "category": "tile",
+      "size_m": [
+        2.015,
+        4.009,
+        1.014
+      ],
+      "bounds_min": [
+        -0.007,
+        -3.0,
+        -0.007
+      ],
+      "bounds_max": [
+        2.007,
+        1.009,
+        1.007
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 8312,
+      "material_slots": [
+        "Metal_Bare",
+        "Metal_Brass",
+        "Paint_White",
+        "Soil",
+        "Vine",
+        "Moss",
+        "Leaf_Fern",
+        "Rubber_Black",
+        "Concrete",
+        "Hull_Green"
+      ],
+      "notes": "Brass louvre vent and a root window: soil, roots and a fern behind brass bars. White steel box with a brass nosing on the walkable front edge and paving slabs set in the top. Spans y -3..+1; rivets stand up to 1 cm proud of the nominal box. Counterpart of hull_block_2x1.",
+      "tile_size_m": [
+        2,
+        4,
+        1
+      ],
+      "grid_cells": [
+        2,
+        1
+      ]
+    },
+    "gh_hull_block_2x2_a": {
+      "file": "gh_hull_block_2x2_a.glb",
+      "category": "tile",
+      "size_m": [
+        2.015,
+        4.009,
+        2.014
+      ],
+      "bounds_min": [
+        -0.007,
+        -3.0,
+        -0.007
+      ],
+      "bounds_max": [
+        2.007,
+        1.009,
+        2.007
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 9707,
+      "material_slots": [
+        "Metal_Bare",
+        "Metal_Brass",
+        "Soil",
+        "Paint_White",
+        "Glass_Frost",
+        "Leaf_Lush",
+        "Flower_Warm",
+        "Light_Panel",
+        "Moss",
+        "Concrete",
+        "Hull_Green"
+      ],
+      "notes": "Cold-frame door: nine-pane frosted sash over a soil bed, two panes gone with leaves and flowers coming through, Light_Panel strip above. White steel box with a brass nosing on the walkable front edge and paving slabs set in the top. Spans y -3..+1; rivets stand up to 1 cm proud of the nominal box. Counterpart of hull_block_2x2_a.",
+      "tile_size_m": [
+        2,
+        4,
+        2
+      ],
+      "grid_cells": [
+        2,
+        2
+      ]
+    },
+    "gh_hull_block_2x2_b": {
+      "file": "gh_hull_block_2x2_b.glb",
+      "category": "tile",
+      "size_m": [
+        2.015,
+        4.009,
+        2.014
+      ],
+      "bounds_min": [
+        -0.007,
+        -3.0,
+        -0.007
+      ],
+      "bounds_max": [
+        2.007,
+        1.009,
+        2.007
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 18800,
+      "material_slots": [
+        "Metal_Bare",
+        "Metal_Brass",
+        "Paint_White",
+        "Rubber_Black",
+        "Soil",
+        "Vine",
+        "Leaf_Fern",
+        "Moss",
+        "Steel_Brushed",
+        "Concrete",
+        "Hull_Green"
+      ],
+      "notes": "Planter face: boarded panel with label, root window behind brass bars, trench with a brass and a steel irrigation pipe. White steel box with a brass nosing on the walkable front edge and paving slabs set in the top. Spans y -3..+1; rivets stand up to 1 cm proud of the nominal box. Counterpart of hull_block_2x2_b.",
+      "tile_size_m": [
+        2,
+        4,
+        2
+      ],
+      "grid_cells": [
+        2,
+        2
+      ]
+    },
+    "gh_hull_block_4x1": {
+      "file": "gh_hull_block_4x1.glb",
+      "category": "tile",
+      "size_m": [
+        4.015,
+        4.009,
+        1.014
+      ],
+      "bounds_min": [
+        -0.007,
+        -3.0,
+        -0.007
+      ],
+      "bounds_max": [
+        4.007,
+        1.009,
+        1.007
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 12552,
+      "material_slots": [
+        "Metal_Bare",
+        "Metal_Brass",
+        "Paint_White",
+        "Leaf_Fern",
+        "Moss",
+        "Rubber_Black",
+        "Concrete",
+        "Hull_Green"
+      ],
+      "notes": "Seed-drawer wall: sixteen drawers with brass pulls and label holders, three ajar, one gone with a fern in the hole. White steel box with a brass nosing on the walkable front edge and paving slabs set in the top. Spans y -3..+1; rivets stand up to 1 cm proud of the nominal box. Counterpart of hull_block_4x1.",
+      "tile_size_m": [
+        4,
+        4,
+        1
+      ],
+      "grid_cells": [
+        4,
+        1
+      ]
+    },
+    "gh_hull_block_4x2_a": {
+      "file": "gh_hull_block_4x2_a.glb",
+      "category": "tile",
+      "size_m": [
+        4.015,
+        4.009,
+        2.014
+      ],
+      "bounds_min": [
+        -0.007,
+        -3.0,
+        -0.007
+      ],
+      "bounds_max": [
+        4.007,
+        1.009,
+        2.007
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 16512,
+      "material_slots": [
+        "Metal_Bare",
+        "Metal_Brass",
+        "Soil",
+        "Vine",
+        "Paint_White",
+        "Glass_Frost",
+        "Leaf_Lush",
+        "Flower_Warm",
+        "Leaf_Fern",
+        "Moss",
+        "Light_Panel",
+        "Concrete",
+        "Hull_Green"
+      ],
+      "notes": "Glazed cold frame: three six-pane sashes over a soil bed, the middle one overgrown through its missing panes, brass drip line, Light_Panel strip. White steel box with a brass nosing on the walkable front edge and paving slabs set in the top. Spans y -3..+1; rivets stand up to 1 cm proud of the nominal box. Counterpart of hull_block_4x2_a.",
+      "tile_size_m": [
+        4,
+        4,
+        2
+      ],
+      "grid_cells": [
+        4,
+        2
+      ]
+    },
+    "gh_hull_block_4x2_b": {
+      "file": "gh_hull_block_4x2_b.glb",
+      "category": "tile",
+      "size_m": [
+        4.015,
+        4.009,
+        2.014
+      ],
+      "bounds_min": [
+        -0.007,
+        -3.0,
+        -0.007
+      ],
+      "bounds_max": [
+        4.007,
+        1.009,
+        2.007
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 25444,
+      "material_slots": [
+        "Metal_Bare",
+        "Metal_Brass",
+        "Paint_White",
+        "Glass_Dark",
+        "Rubber_Black",
+        "Steel_Brushed",
+        "Emissive_Line",
+        "Moss",
+        "Leaf_Fern",
+        "Light_Panel",
+        "Concrete",
+        "Hull_Green"
+      ],
+      "notes": "Pump cabinet: louvred white door with a gauge, strapped steel pressure tank in a 0.36 m bay with brass feeds, an Emissive_Line sight glass and a Light_Panel strip. White steel box with a brass nosing on the walkable front edge and paving slabs set in the top. Spans y -3..+1; rivets stand up to 1 cm proud of the nominal box. Counterpart of hull_block_4x2_b.",
+      "tile_size_m": [
+        4,
+        4,
+        2
+      ],
+      "grid_cells": [
+        4,
+        2
+      ]
+    },
+    "gh_hull_edge_cap": {
+      "file": "gh_hull_edge_cap.glb",
+      "category": "tile",
+      "size_m": [
+        0.19,
+        4.008,
+        1.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        0.19,
+        1.008,
+        1.0
+      ],
+      "origin": "contact plane x = 0 against the block side, y = 0, z = 0 (bottom)",
+      "triangles": 1220,
+      "material_slots": [
+        "Paint_White",
+        "Metal_Brass",
+        "Glass_Frost"
+      ],
+      "notes": "Glazed pilaster for an exposed +X (right) block side: 0.16 m thick, 1 m tall, y -3..+1, stack in Z. Frosted strips behind white glazing-bar ribs, brass clamp feet.",
+      "tile_size_m": [
+        0.16,
+        4,
+        1
+      ]
+    },
+    "gh_hull_edge_cap_l": {
+      "file": "gh_hull_edge_cap_l.glb",
+      "category": "tile",
+      "size_m": [
+        0.19,
+        4.008,
+        1.0
+      ],
+      "bounds_min": [
+        -0.19,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        -0.0,
+        1.008,
+        1.0
+      ],
+      "origin": "contact plane x = 0 against the block side, y = 0, z = 0 (bottom)",
+      "triangles": 1220,
+      "material_slots": [
+        "Paint_White",
+        "Metal_Brass",
+        "Glass_Frost"
+      ],
+      "notes": "Glazed pilaster for an exposed -X (left) block side: 0.16 m thick, 1 m tall, y -3..+1, stack in Z. Frosted strips behind white glazing-bar ribs, brass clamp feet.",
+      "tile_size_m": [
+        0.16,
+        4,
+        1
+      ]
+    },
+    "gh_hull_top_trim_1": {
+      "file": "gh_hull_top_trim_1.glb",
+      "category": "tile",
+      "size_m": [
+        1.0,
+        2.007,
+        0.303
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "bounds_max": [
+        1.0,
+        1.007,
+        0.303
+      ],
+      "origin": "x = 0 (left end), y = 0 (gameplay plane), z = 0 (sits on the block top)",
+      "triangles": 1672,
+      "material_slots": [
+        "Metal_Brass",
+        "Paint_White",
+        "Metal_Bare"
+      ],
+      "notes": "White slatted walkway edge, 1 m wide, covers y -1..+1, deck 0.10 m above the block top, brass kick plate and a low white toe rail on one brass stanchion (at the x = 0 end) along the front. Tiles in X.",
+      "tile_size_m": [
+        1,
+        2,
+        0.1
+      ],
+      "deck_height_m": 0.1
+    },
+    "gh_lamp_post": {
+      "file": "gh_lamp_post.glb",
+      "category": "lamp",
+      "size_m": [
+        0.578,
+        0.38,
+        2.54
+      ],
+      "bounds_min": [
+        -0.289,
+        -0.19,
+        0.0
+      ],
+      "bounds_max": [
+        0.289,
+        0.19,
+        2.54
+      ],
+      "origin": "bottom center",
+      "triangles": 4060,
+      "material_slots": [
+        "Metal_Brass",
+        "Metal_Bare",
+        "Paint_White",
+        "Emissive_Lamp"
+      ],
+      "notes": "Grow lamp, 2.54 m: slender white post on a bolted brass foot with a tap, brass yoke, white trough reflector with a brass rim and ridge, two glowing tubes (Emissive_Lamp) under it. Same footprint and light point as lamp_post.",
+      "light": [
+        0.0,
+        0.0,
+        2.24
+      ]
+    },
+    "gh_platform_grate_2": {
+      "file": "gh_platform_grate_2.glb",
+      "category": "platform",
+      "size_m": [
+        2.0,
+        2.014,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.007,
+        -0.3
+      ],
+      "bounds_max": [
+        2.0,
+        1.007,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 9124,
+      "material_slots": [
+        "Paint_White",
+        "Metal_Brass",
+        "Metal_Bare"
+      ],
+      "notes": "Garden walkway 2 m wide, 2 m deep (y -1..+1), 0.3 m below z = 0: white slats, white fascia beams with brass rivets, brass brackets with ball finials, brass irrigation line with drippers underneath. Brass hanger lugs with 48 mm eyes at the four corners rise to z = +0.15 (same points as platform_grate_2).",
+      "tile_size_m": [
+        2,
+        2,
+        0.3
+      ],
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            1.8599999999999999,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            1.8599999999999999,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
+    },
+    "gh_platform_grate_3": {
+      "file": "gh_platform_grate_3.glb",
+      "category": "platform",
+      "size_m": [
+        3.0,
+        2.014,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.007,
+        -0.3
+      ],
+      "bounds_max": [
+        3.0,
+        1.007,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 12388,
+      "material_slots": [
+        "Paint_White",
+        "Metal_Brass",
+        "Metal_Bare"
+      ],
+      "notes": "Garden walkway 3 m wide, 2 m deep (y -1..+1), 0.3 m below z = 0: white slats, white fascia beams with brass rivets, brass brackets with ball finials, brass irrigation line with drippers underneath. Brass hanger lugs with 48 mm eyes at the four corners rise to z = +0.15 (same points as platform_grate_3).",
+      "tile_size_m": [
+        3,
+        2,
+        0.3
+      ],
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            2.86,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            2.86,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
+    },
+    "gh_platform_grate_4": {
+      "file": "gh_platform_grate_4.glb",
+      "category": "platform",
+      "size_m": [
+        4.0,
+        2.014,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.007,
+        -0.3
+      ],
+      "bounds_max": [
+        4.0,
+        1.007,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 15652,
+      "material_slots": [
+        "Paint_White",
+        "Metal_Brass",
+        "Metal_Bare"
+      ],
+      "notes": "Garden walkway 4 m wide, 2 m deep (y -1..+1), 0.3 m below z = 0: white slats, white fascia beams with brass rivets, brass brackets with ball finials, brass irrigation line with drippers underneath. Brass hanger lugs with 48 mm eyes at the four corners rise to z = +0.15 (same points as platform_grate_4).",
+      "tile_size_m": [
+        4,
+        2,
+        0.3
+      ],
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            3.86,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            3.86,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
     }
   },
   "coordinates": "All numbers here are GAME (Unreal) coordinates in meters. The .glb files are Y-mirrored on purpose: Unreal's glTF import maps UE.Y = -Blender.Y, so after import the meshes match these numbers (front faces toward +Y, the camera)."
