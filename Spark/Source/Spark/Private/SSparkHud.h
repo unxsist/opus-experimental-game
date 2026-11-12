@@ -72,6 +72,13 @@ struct FSparkHudFrame
 	bool bBoss = false;
 	float BossHealth = 0.0f;                           // 0..1
 	int32 BossPhase = 1;
+	// --- Progression ---
+	bool bHub = false;                                 // in the hub (menus, workbench): the play HUD stays hidden
+	uint32 Abilities = 0xFFFFFFFF;                     // bit mask of ESparkAbility the robot has: hide what it has not got
+	int32 Lumen = 0;                                   // the profile's lumen (currency), including what this run has earned
+	int32 LumenRun = 0;                                // earned in this run so far
+	int32 WattsUsed = 0;
+	int32 WattBudget = 0;
 	int32 Kills = 0;                                   // enemies destroyed this run (end card)
 	int32 BestCombo = 0;                               // the longest combo this run (end card)
 	FVector2f PlayerScreen = FVector2f(0.5f, 0.56f);   // the robot on screen, as a fraction of the viewport

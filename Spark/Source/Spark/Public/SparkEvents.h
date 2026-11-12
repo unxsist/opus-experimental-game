@@ -64,6 +64,12 @@ enum class ESparkEvent : uint8
 	BossStart,
 	BossPhase,       // Value: the phase beginning (2, 3)
 	BossDown,        // the boss dies: a long, big moment
+
+	// --- Progression and story ---
+	AugmentFound,    // a new part was picked up. Value: its index in SparkData::Augments(); Where: world location
+	LumenGained,     // Value: how much (motes, kills, arenas)
+	LampLine,        // a lamp speaks. Value: the line's number: SparkStory::Line(FSparkFlow::Level(), Value)
+	MirrorFlash,     // the mirror plate threw a hit back. Where: world location
 };
 
 /**
