@@ -13,22 +13,24 @@ class Grid:
         self.w, self.h = w, h
         self.g = [[" "] * w for _ in range(h)]
         self.off = 0
+        self.yoff = 0
         self.directives = []
 
     def give(self, x, y, augment):
         """An augment to salvage here (ids in SparkProfile.cpp)."""
-        self.directives.append(f";give {x + self.off} {y} {augment}")
+        self.directives.append(f";give {x + self.off} {y + self.yoff} {augment}")
 
     def say(self, x, y, line):
         """The lamps speak line number `line` of this level (Art/Story/story.json) when the robot passes."""
-        self.directives.append(f";say {x + self.off} {y} {line}")
+        self.directives.append(f";say {x + self.off} {y + self.yoff} {line}")
 
     def arena(self, x0, x1, y0, y1, waves):
         """Locks between the gates at x0-1 and x1+1; waves is a list of enemy-letter strings."""
-        self.directives.append(f";arena {x0 + self.off} {x1 + self.off} {y0} {y1} {'|'.join(waves)}")
+        self.directives.append(f";arena {x0 + self.off} {x1 + self.off} {y0 + self.yoff} {y1 + self.yoff} {'|'.join(waves)}")
 
     def put(self, x, y, ch):
         x += self.off
+        y += self.yoff
         if 0 <= x < self.w and 0 <= y < self.h:
             self.g[y][x] = ch
 

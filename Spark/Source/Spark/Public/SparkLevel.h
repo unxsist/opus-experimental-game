@@ -287,6 +287,8 @@ private:
 		float TimerA = 0.0f, TimerB = 0.0f, TimerC = 0.0f, TimerD = 0.0f;
 		float Spiral = 0.0f;
 		int32 Volleys = 0;
+		int32 Said = 0;                  // how many of its lines it has spoken this attempt
+		float SaidAt = -100.0f;
 		USceneComponent* Core = nullptr;
 		USceneComponent* RingMesh = nullptr;
 		USceneComponent* Shields[3] = { nullptr, nullptr, nullptr };

@@ -1,19 +1,63 @@
 #!/usr/bin/env python3
-"""Draws Level 02, "The Spire": a tower climbed floor by floor, then a race up its shaft ahead of
-a rising surge. Writes Source/Spark/Private/Levels/Level02.inl (and Tools/out/Level02.txt)."""
+"""Draws Level 03, THE DATA CORE: a tower of black glass climbed floor by floor. Two new floors at
+the bottom (a tether climb and a locked vault), then the old spire and the race up its shaft ahead
+of a rising surge. Found here: the TETHER SPOOL (grapple), the LANCE EMITTER, the OVERDRIVE coil,
+MIRROR PLATE and the ARC CORE.
+Writes Source/Spark/Private/Levels/Level03.inl (and Tools/out/Level03.txt)."""
 from levelkit import Grid
 
-W, H = 46, 72
+W, H0 = 46, 72
+YO = 23                            # the old tower stands on top of the two new floors
+H = H0 + YO
 g = Grid(W, H)
 L, R = 2, 43                       # interior columns
-
-g.fill(0, 0, W - 1, 3)
 g.fill(0, 0, 1, H - 1)             # the tower's walls
 g.fill(W - 2, 0, W - 1, H - 1)
+g.fill(0, 0, W - 1, 3)
+
+# --- Floor Z1 (y = 4), heading right: the lobby. A tether, and a cliff to try it on ---------------
+Z1 = 4
+g.put(4, Z1, "S")
+g.say(6, Z1, 1)
+g.give(10, Z1, "limb_tether")
+g.motes(12, 18, Z1 + 1, 1)
+g.put(16, Z1 + 5, "z")
+g.put(20, Z1, "m")
+g.put(23, Z1, "m")
+g.say(25, Z1, 2)
+g.put(27, Z1, "t")
+g.put(30, Z1, "C")
+g.put(32, Z1, "r")                 # autopilot: tether up and forward to the cliff
+g.fill(38, Z1, 43, Z1 + 9)         # the cliff, ten high
+g.col(37, Z1 + 4, Z1 + 10, "k")
+Z2 = Z1 + 10
+g.fill(39, Z2, 43, Z2 + 2, "<")
+g.put(41, Z2, "C")
+
+# --- Floor Z2 (y = 14), heading left: the vault. The gates slam; the tower sends everything --------
+g.fill(2, Z2 - 2, 33, Z2 - 1)
+g.col(33, Z2, Z2 + 6, "{")
+g.fill(33, Z2 + 7, 33, Z2 + 8)
+g.col(7, Z2, Z2 + 6, "{")
+g.fill(7, Z2 + 7, 7, Z2 + 8)
+g.put(13, Z2 + 6, "N")
+g.put(27, Z2 + 6, "N")
+g.row(17, 23, Z2 + 3, "-")
+g.put(11, Z2, "&")
+g.put(29, Z2, "&")
+g.put(20, Z2 + 4, "&")
+g.arena(8, 32, Z2, Z2 + 8, ["zzzzzzzzzzzz", "wwwwvvvvMMMM", "TXzzzzzzzzvvMM"])
+g.give(5, Z2, "emit_lance")        # the prize
+g.fill(2, Z2, 3, Z2 + 12, "f")     # an updraft through the ceiling into the old tower
+g.fill(2, Z2 + 13, 5, Z2 + 16, ">")
+
+g.yoff = YO
+H = H0
+g.fill(6, 0, W - 1, 3)             # the old tower's floor, open at the left where the updraft comes through
 
 # --- Floor A (stand on y = 4), heading right: first enemy, a saw, a spring up ---------------------
 A = 4
-g.put(4, A, "S")
+g.say(9, A, 5)
 g.put(8, A + 1, "5")               # hint: dash through enemies
 g.put(15, A, "m")
 g.motes(10, 20, A + 1)
@@ -40,6 +84,8 @@ g.put(2, B, "%")
 C = 14
 g.fill(5, C - 2, R, C - 1)
 g.fill(2, B + 2, 4, C + 1, ">")
+g.give(7, C, "halo_overdrive")
+g.say(9, C, 3)
 g.put(10, C, "C")
 g.put(12, C + 1, "7")              # hint: light every socket
 g.put(14, C, "1")                  # the first socket: the clock starts
@@ -61,12 +107,14 @@ D = 20
 g.fill(L + 3, D - 2, 34, D - 1)
 g.put(42, D, "<"); g.put(43, D, "<")
 g.put(41, D, "<")
+g.say(37, D, 4)
 g.put(31, D, "C")
 g.put(30, D + 1, "6")              # hint: hold jump to glide
 g.put(29, D, "%")
 g.fill(16, D - 2, 26, D - 1, " ")  # the chasm (falls back to floor C)
 g.fill(12, D + 1, 28, D + 5, "g")  # glide here
 g.put(20, D + 4, "v")
+g.give(11, D, "plate_mirror")
 g.put(8, D, "K")
 g.put(5, D, "L")
 g.put(2, D - 1, "V")
@@ -77,6 +125,8 @@ E = 28
 g.fill(5, E - 2, R, E - 1)
 for x in (2, 3, 4):
     g.put(x, E, ">")
+g.give(6, E, "core_arc")
+g.say(7, E, 6)
 g.put(8, E, "C")
 g.put(10, E, "W")                  # two lasers, out of step
 g.col(12, E, E + 3, "l")
@@ -103,6 +153,7 @@ g.fill(18, S2, 27, S2 + 5)         # a face to kick up
 g.col(28, S2 + 1, S2 + 6, "k")
 S3 = S2 + 6                        # on top of the block, heading left
 g.put(22, S3, "m")
+g.say(24, S3, 7)
 g.put(26, S3, "C")
 g.fill(12, S3, 12, S3 + 12)        # the updraft's guard
 g.fill(15, S3 + 4, 15, S3 + 12)
@@ -111,6 +162,7 @@ g.fill(11, S3 - 6, 16, S3 - 5)     # the fan's housing
 TOP = S3 + 13
 g.fill(L, TOP - 2, 11, TOP - 1)
 g.put(8, TOP, "K")
+g.say(7, TOP, 8)
 g.put(4, TOP, "E")
 g.fill(0, TOP + 9, W - 1, H - 1)   # the roof
 

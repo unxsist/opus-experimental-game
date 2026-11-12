@@ -1,39 +1,82 @@
 #!/usr/bin/env python3
-"""Draws Level 04, "The Core": a short walk, a last breath, and the Warden.
+"""Draws Level 04, THE CLEANROOM: white, silent, guarded. A decontamination corridor of laser
+grids, the guard, an airlock that locks behind you, and then the Warden.
+Found here: the SWARM halo.
 Writes Source/Spark/Private/Levels/Level04.inl (and Tools/out/Level04.txt)."""
 from levelkit import Grid
 
-W, H = 96, 40
+W, H = 206, 40
 g = Grid(W, H)
 F = 4
 g.fill(0, 0, W - 1, F - 1)
 g.fill(0, F, 1, H - 1)
-g.fill(0, F + 17, W - 1, H - 1)     # the roof of the core
+g.fill(0, F + 17, W - 1, H - 1)     # the ceiling: this place has one, and it is spotless
 
-# --- The approach: it knows you are coming --------------------------------------------------------
+# --- A. In: nothing moves. Something is watching --------------------------------------------------
 g.put(4, F, "S")
-g.motes(8, 16, F + 1)
-g.put(13, F + 4, "z")
-g.put(19, F, "m")
-g.put(22, F, "m")
-g.put(25, F + 1, "h")
-g.put(27, F, "C")
+g.motes(8, 16, F + 1, 1)
+g.give(19, F, "halo_swarm")
+g.put(23, F, "C")
 
-# --- The chamber ---------------------------------------------------------------------------------
-X0, X1 = 31, 81
+# --- B. Decontamination: laser grids out of step, sentries in the gaps ------------------------------
+g.put(27, F, "W")
+g.col(29, F, F + 3, "l")
+g.col(32, F, F + 3, "l")
+g.put(36, F + 4, "v")
+g.put(39, F, "W")
+g.col(41, F, F + 3, "l")
+g.col(44, F, F + 3, "l")
+g.col(47, F, F + 3, "l")
+g.motes(30, 46, F + 5, 2)
+g.put(51, F, "C")
+
+# --- C. The guard: turrets behind blast screens, hunters over the top --------------------------------
+g.fill(56, F, 56, F + 1)
+g.put(60, F, "t")
+g.put(63, F + 5, "w")
+g.put(66, F + 6, "w")
+g.fill(68, F, 68, F + 1)
+g.put(72, F, "T")
+g.put(75, F + 5, "M")
+g.put(78, F + 6, "M")
+g.fill(80, F, 80, F + 1)
+g.put(84, F, "X")
+g.put(87, F + 5, "z")
+g.put(90, F + 1, "h")
+g.put(93, F, "C")
+
+# --- D. The airlock: both doors seal. Everything it has left -----------------------------------------
+AX0, AX1 = 97, 133
+g.col(AX0, F, F + 6, "{")
+g.fill(AX0, F + 7, AX0, F + 16)
+g.col(AX1, F, F + 6, "{")
+g.fill(AX1, F + 7, AX1, F + 16)
+for x in (104, 115, 126):
+    g.put(x, F + 10, "N")
+g.row(107, 112, F + 3, "-")
+g.row(118, 123, F + 3, "-")
+for x in (102, 128):
+    g.put(x, F, "&")
+g.put(115, F, "&")
+g.arena(AX0 + 1, AX1 - 1, F, F + 13, ["wwwwwwvvvvvvzzzz", "TTzzzzzzzzzzMMMM", "XXvvvvMMMMzzzzzz"])
+g.put(137, F + 1, "h")
+g.put(139, F, "C")
+
+# --- E. The chamber ------------------------------------------------------------------------------
+X0, X1 = 143, 193
 g.col(X0, F, F + 6, "{")
 g.fill(X0, F + 7, X0, F + 16)
 g.col(X1, F, F + 6, "{")
 g.fill(X1, F + 7, X1, F + 16)
-g.row(37, 44, F + 4, "-")           # ledges to fight from
-g.row(68, 75, F + 4, "-")
-g.put(56, F + 8, "Q")               # the Warden
-g.put(40, F + 5, "h")
-g.put(72, F + 5, "h")
+g.row(149, 156, F + 4, "-")         # ledges to fight from
+g.row(180, 187, F + 4, "-")
+g.put(168, F + 8, "Q")              # the Warden
+g.put(152, F + 5, "h")
+g.put(184, F + 5, "h")
 
 # --- Out ------------------------------------------------------------------------------------------
-g.put(88, F, "E")
+g.put(199, F, "E")
 g.fill(W - 2, F, W - 1, H - 1)
 
-g.write(4, "level4_gen.py")
-print("\n".join(g.rows()[-30:]))
+rows = g.write(4, "level4_gen.py")
+print("\n".join(rows[-22:]))

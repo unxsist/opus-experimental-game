@@ -1417,7 +1417,12 @@ void ASparkLevel::UpdateArenas(ASparkCharacter* Player, float DeltaTime)
 			{
 				At = FVector(Random.FRandRange(A.Bounds.Min.X + 150.0f, A.Bounds.Max.X - 150.0f), 0.0f, Random.FRandRange(A.Bounds.GetCenter().Z, A.Bounds.Max.Z - 120.0f));
 			}
-			SpawnEnemy(Kind, At, true, ArenaIndex, 0.45f + 0.045f * i);
+			const int32 Spawned = SpawnEnemy(Kind, At, true, ArenaIndex, 0.45f + 0.045f * i);
+			if (Kind == EEnemy::Sentry && Enemies.IsValidIndex(Spawned))
+			{
+				// Sentries come down from the hatches to a post within reach, instead of camping under the roof.
+				Enemies[Spawned].Home = FVector(FMath::Clamp(At.X + Random.FRandRange(-300.0f, 300.0f), A.Bounds.Min.X + 200.0f, A.Bounds.Max.X - 200.0f), 0.0f, A.Bounds.Min.Z + Random.FRandRange(330.0f, 640.0f));
+			}
 		}
 		FSparkEvents::Send(ESparkEvent::WaveStart, static_cast<float>(A.Wave));
 	};
@@ -1561,6 +1566,9 @@ void ASparkLevel::UpdateBoss(ASparkCharacter* Player, const FBox& PlayerBox, flo
 			SetGates(false);
 			Player->Shake(1.0f);
 			FSparkEvents::Send(ESparkEvent::BossStart);
+			Boss.Said = 1;
+			Boss.SaidAt = 0.0f;
+			FSparkEvents::Send(ESparkEvent::LampLine, 1.0f, Boss.Pos);
 			FlashLight(Boss.Pos, Fight::Red, 9000.0f, 4000.0f, 1.2f);
 		}
 		return;
@@ -1641,6 +1649,17 @@ void ASparkLevel::UpdateBoss(ASparkCharacter* Player, const FBox& PlayerBox, flo
 		FSparkEvents::Send(ESparkEvent::BossPhase, static_cast<float>(Want));
 	}
 	const int32 Ph = Boss.Phase;
+	// It talks as it loses: eight lines, each when the fight has got that far, never on top of each other.
+	if (Boss.Said >= 1 && Boss.Said < 8 && Boss.Clock - Boss.SaidAt > 5.5f)
+	{
+		const float Due[] = { 2.0f, 2.0f, 0.84f, 0.66f, 0.5f, 0.33f, 0.18f, 0.07f };
+		if (Boss.Said == 1 ? Boss.Clock > 8.0f : Part <= Due[Boss.Said])
+		{
+			++Boss.Said;
+			Boss.SaidAt = Boss.Clock;
+			FSparkEvents::Send(ESparkEvent::LampLine, static_cast<float>(Boss.Said), Boss.Pos);
+		}
+	}
 
 	// It drifts, wider and faster as it gets angrier.
 	const float Sway = Ph == 1 ? 160.0f : (Ph == 2 ? 420.0f : 680.0f);
