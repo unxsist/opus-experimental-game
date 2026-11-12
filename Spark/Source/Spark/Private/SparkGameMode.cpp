@@ -57,7 +57,8 @@ void ASparkGameMode::InitGame(const FString& MapName, const FString& Options, FS
 		&& (FCString::Strifind(Cmd, TEXT("-autopilot=")) || FCString::Strifind(Cmd, TEXT("-level=")) || FCString::Strifind(Cmd, TEXT("-levelfile=")));
 	if (bFirstWorld)
 	{
-		FSparkFlow::ApplySettings();
+		// Sound and colors from the save; the window stays as the player's machine has it until they change it in Settings.
+		FSparkFlow::ApplySettings(false);
 	}
 	bFirstWorld = false;
 	FSparkFlow::Bind(World, bStraightIn, Spark::LevelIndex);

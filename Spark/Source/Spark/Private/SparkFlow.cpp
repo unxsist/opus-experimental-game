@@ -193,7 +193,7 @@ void FSparkFlow::QuitGame()
 	}
 }
 
-void FSparkFlow::ApplySettings()
+void FSparkFlow::ApplySettings(bool bDisplay)
 {
 	const FSparkSettings& S = FSparkProfile::Get().Settings;
 	Spark::bHighContrast = S.bHighContrast;
@@ -201,7 +201,7 @@ void FSparkFlow::ApplySettings()
 	{
 		Volume->Set(FMath::Clamp(S.MasterVolume, 0.0f, 1.0f));
 	}
-	if (UGameUserSettings* User = GEngine ? GEngine->GetGameUserSettings() : nullptr)
+	if (UGameUserSettings* User = (bDisplay && GEngine) ? GEngine->GetGameUserSettings() : nullptr)
 	{
 		const EWindowMode::Type Mode = S.WindowMode == 0 ? EWindowMode::Fullscreen : (S.WindowMode == 2 ? EWindowMode::Windowed : EWindowMode::WindowedFullscreen);
 		const bool bChanged = User->GetFullscreenMode() != Mode || User->IsVSyncEnabled() != S.bVSync || User->GetOverallScalabilityLevel() != S.Quality;

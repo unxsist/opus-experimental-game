@@ -52,7 +52,7 @@ struct SPARK_API FSparkFlow
 	static void NextAfterResults();              // from the end card: to the workbench (first time with new parts) or the menu
 	static void QuitGame();
 	/** Pushes FSparkProfile::Settings to the engine: volumes, window mode, vsync, quality. Call after changing any. */
-	static void ApplySettings();
+	static void ApplySettings(bool bDisplay = true);   // bDisplay false: sound and colors only (startup leaves the window alone)
 
 	// --- for the screens' sounds (handled by the audio actor) ---
 	enum class ECue : uint8 { Hover, Press, Back, Open, Deny, Install, Remove, Buy, PanelIn, PanelText, Start };
