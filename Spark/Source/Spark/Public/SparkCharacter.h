@@ -28,7 +28,7 @@ public:
 	virtual void Landed(const FHitResult& Hit) override;
 
 	// Called by the level
-	void Die();
+	void Die(const TCHAR* Why = TEXT("?"));
 	bool RefillDash();
 	void CollectMote();
 	void SetCheckpoint(const FVector& Location);
@@ -210,6 +210,7 @@ private:
 	TObjectPtr<UStaticMeshComponent> RotorBlades;
 	int32 OrbWeapon = -1;
 	bool bAugFins = false;
+	float CheckpointDir = 1.0f;       // the way the autopilot was heading when it took the checkpoint
 	float RobotLight = 1.0f;
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> ShadeDisc;

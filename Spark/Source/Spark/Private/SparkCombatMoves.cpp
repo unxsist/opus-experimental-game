@@ -221,7 +221,7 @@ void ASparkCharacter::Hurt(int32 Damage, const FVector& From)
 	FSparkEvents::Send(ESparkEvent::PlayerHurt, static_cast<float>(FMath::Max(Health, 0)), GetActorLocation());
 	if (Health <= 0)
 	{
-		Die();
+		Die(TEXT("hits"));
 		return;
 	}
 	// Thrown back, away from what hit it.

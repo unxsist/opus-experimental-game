@@ -478,12 +478,14 @@ void ASparkCharacter::Landed(const FHitResult& Hit)
 // ---------------------------------------------------------------------------------------------
 // Called by the level
 
-void ASparkCharacter::Die()
+void ASparkCharacter::Die(const TCHAR* Why)
 {
 	if (bDead || bFinished)
 	{
 		return;
 	}
+	UE_LOG(LogSparkPlayer, Display, TEXT("LogSpark: death by %s at %.1f,%.1f health %d vz %.0f dir %.0f"), Why, GetActorLocation().X / Spark::Cell, GetActorLocation().Z / Spark::Cell,
+		Health, GetCharacterMovement()->Velocity.Z, AutoDir);
 	bDead = true;
 	DeadTime = 0.55f;
 	EndOverdrive();
@@ -522,6 +524,7 @@ void ASparkCharacter::Respawn()
 	AirJumps = Stats.AirJumps;
 	FSparkEvents::Send(ESparkEvent::Respawn);
 	LastHintCell = FIntPoint(-1, -1);
+	AutoDir = CheckpointDir;
 	LastProgressX = Checkpoint.X;
 	LastProgressZ = Checkpoint.Z;
 	StuckTime = 0.0f;
@@ -654,6 +657,7 @@ void ASparkCharacter::CollectMote()
 void ASparkCharacter::SetCheckpoint(const FVector& Location)
 {
 	Checkpoint = Location;
+	CheckpointDir = bBotFighting ? BotSavedDir : AutoDir;
 	Flash = 1.0f;
 	FSparkEvents::Send(ESparkEvent::CheckpointLit, 0.0f, Location);
 }
@@ -786,7 +790,7 @@ void ASparkCharacter::Tick(float DeltaTime)
 
 	if (GetActorLocation().Z < -400.0f)
 	{
-		Die();
+		Die(TEXT("pit"));
 	}
 
 	if (ASparkFx* Fx = ASparkFx::Get(this))
@@ -1383,7 +1387,7 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 			if (StuckTime > 6.0f && !bFighting)
 			{
 				UE_LOG(LogSparkPlayer, Display, TEXT("LogSpark: autopilot stuck at x=%.0f z=%.0f"), P.X, P.Z);
-				Die();
+				Die(TEXT("stuck"));
 			}
 		}
 		TraceClock -= DeltaTime;

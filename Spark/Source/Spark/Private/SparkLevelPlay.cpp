@@ -572,7 +572,7 @@ void ASparkLevel::UpdateSurge(ASparkCharacter* Player, float DeltaTime)
 		SurgeZ = FMath::Max(SurgeZ + Play::SurgeSpeed * DeltaTime, P.Z - SurgeLag);
 		if (P.Z - 34.0f < SurgeZ)
 		{
-			Player->Die();
+			Player->Die(TEXT("surge"));
 		}
 		const float Near = FMath::Clamp(1.0f - (P.Z - SurgeZ) / 1500.0f, 0.0f, 1.0f);
 		Player->Shake(0.08f + 0.22f * Near);

@@ -1419,7 +1419,7 @@ void ASparkLevel::UpdateThing(FSparkThing& T, ASparkCharacter* Player, const FBo
 		const FBox Swept(Loc + FVector(8, -200, -4), T.Base - FVector(-192, -200, PrevDrop - 12.0f));
 		if (T.State == 1 && Swept.Intersect(PlayerBox))
 		{
-			Player->Die();
+			Player->Die(TEXT("piston"));
 		}
 		T.Mesh->SetCollisionEnabled(T.State == 1 ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryAndPhysics);
 		T.Mesh->SetWorldLocation(Loc + FVector(100.0f, -100.0f, 100.0f));
@@ -1573,7 +1573,7 @@ void ASparkLevel::UpdateGrinder(ASparkCharacter* Player, float DeltaTime)
 		GrinderX = FMath::Max(GrinderX + 480.0f * DeltaTime, P.X - GrinderLag);
 		if (P.X < GrinderX + 30.0f)
 		{
-			Player->Die();
+			Player->Die(TEXT("grinder"));
 		}
 	}
 	GrinderZ = FMath::FInterpTo(GrinderZ, P.Z + 250.0f, DeltaTime, 1.5f);
