@@ -77,6 +77,7 @@ struct FSparkHudFrame
 	int32 BossPhase = 1;
 	// --- Progression ---
 	bool bHub = false;                                 // in the hub (menus, workbench): the play HUD stays hidden
+	float Shade = 0.0f;                  // 0..1: how much dark the HUD needs behind it (bright places)
 	uint32 Abilities = 0xFFFFFFFF;                     // bit mask of ESparkAbility the robot has: hide what it has not got
 	int32 Lumen = 0;                                   // the profile's lumen (currency), including what this run has earned
 	int32 LumenRun = 0;                                // earned in this run so far

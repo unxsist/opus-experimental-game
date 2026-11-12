@@ -179,6 +179,8 @@ void ASparkHUD::Tick(float DeltaSeconds)
 		Frame.Kills = Robot->GetKills();
 		Frame.BestCombo = Robot->GetBestCombo();
 		Frame.bHub = FSparkFlow::IsHub();
+		static const float ShadeOf[] = { 0.3f, 1.0f, 0.45f, 1.0f, 0.0f };
+		Frame.Shade = ShadeOf[FMath::Clamp(Spark::Biome(), 0, 4)];
 		Frame.Abilities = Robot->GetStats().Abilities;
 		Frame.Lumen = FSparkProfile::Get().Lumen;
 		Frame.LumenRun = Robot->GetLumenRun();

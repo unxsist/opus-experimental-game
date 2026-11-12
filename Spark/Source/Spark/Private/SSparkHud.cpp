@@ -886,6 +886,19 @@ int32 SSparkHud::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeomet
 	OutDrawElements.PushClip(FSlateClippingZone(AllottedGeometry));
 	{
 		FPainter P(AllottedGeometry, OutDrawElements, LayerId, BoxBrush, Fonts, Tracking, Glyphs, GlyphScale);
+		if (Frame.Shade > 0.01f)
+		{
+			// A soft dark band along the top and the bottom, so thin white type holds against a bright place.
+			const FLinearColor Dark(0.008f, 0.012f, 0.02f, 0.62f * Frame.Shade);
+			const FLinearColor Clear(0.008f, 0.012f, 0.02f, 0.0f);
+			const float Top = 170.0f, Bottom = 300.0f;
+			const FVector2f A[4] = { FVector2f(0.0f, 0.0f), FVector2f(Screen.X, 0.0f), FVector2f(Screen.X, Top), FVector2f(0.0f, Top) };
+			const FLinearColor Ac[4] = { Dark, Dark, Clear, Clear };
+			P.Poly(A, Ac, 4);
+			const FVector2f B[4] = { FVector2f(0.0f, Screen.Y - Bottom), FVector2f(Screen.X, Screen.Y - Bottom), FVector2f(Screen.X, Screen.Y), FVector2f(0.0f, Screen.Y) };
+			const FLinearColor Bc[4] = { Clear, Clear, Dark, Dark };
+			P.Poly(B, Bc, 4);
+		}
 		PaintEdges(P, Screen);
 		PaintLive(P, Screen);
 		PaintLamp(P, Screen);
@@ -1910,12 +1923,15 @@ void SSparkHud::PaintTitle(FPainter& P, const FVector2f& Screen) const
 	P.Glow(FVector2f(CenterX, Base - 36.0f), 400.0f, 110.0f, Light, 0.13f * A);
 	// The letters settle inward as they appear and drift apart as they leave.
 	const float Spread = 40.0f * FMath::Square(1.0f - EaseOut(TitleIn)) + 60.0f * FMath::Square(TitleOut);
-	P.Text(TEXT("SPARK"), Font_Title, CenterX, Base, White(A), 0.5f, Spread);
+	// Every level opens on the name of the place.
+	const TConstArrayView<FSparkLevelInfo> Places = SparkData::Levels();
+	const bool bNamed = Places.IsValidIndex(Spark::LevelIndex);
+	P.Text(bNamed ? Places[Spark::LevelIndex].Name : TEXT("SPARK"), Font_Title, CenterX, Base, White(A), 0.5f, Spread);
 	const FVector2f Mid(CenterX, Base + 34.0f);
 	P.FadeLine(Mid, 230.0f * EaseOut(TitleIn) * (1.0f - TitleOut), 1.0f, White(0.75f * A));
 	P.Glow(Mid, 16.0f, Light, 0.9f * A);
 	P.Spark(Mid, 6.0f, White(A), HudTime * 0.35f);
-	P.Text(Subtitle, Font_Sub, CenterX, Base + 68.0f, White(0.72f * A * Phase(TitleIn, 0.5f, 0.5f)), 0.5f);
+	P.Text(bNamed ? FString(Places[Spark::LevelIndex].Tagline).ToUpper() : Subtitle, Font_Sub, CenterX, Base + 68.0f, White(0.72f * A * Phase(TitleIn, 0.5f, 0.5f)), 0.5f);
 }
 
 void SSparkHud::PaintFinish(FPainter& P, const FVector2f& Screen) const
