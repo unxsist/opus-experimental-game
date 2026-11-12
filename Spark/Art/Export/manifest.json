@@ -7116,6 +7116,446 @@
         "Glass_Black"
       ],
       "notes": "Filter-fan unit bank, 4.5 m wide, 8 m tall: three fans in an enamel plenum on hazard-footed steel legs, Light_Panel outlets on the underside, two flanged ducts going up (one elbows back)."
+    },
+    "gh_bg_a": {
+      "file": "gh_bg_a.glb",
+      "category": "far",
+      "size_m": [
+        21.966,
+        22.5,
+        26.508
+      ],
+      "bounds_min": [
+        -10.6,
+        -10.6,
+        0.0
+      ],
+      "bounds_max": [
+        11.366,
+        11.9,
+        26.508
+      ],
+      "origin": "ground center",
+      "triangles": 19841,
+      "material_slots": [
+        "Concrete",
+        "Paint_White",
+        "Metal_Brass",
+        "Glass_Frost",
+        "Glass_Dark",
+        "Vine",
+        "Leaf_Lush",
+        "Flower_Cool"
+      ],
+      "notes": "Great glass dome on a sixteen-bay drum, 27 m tall, 21 m across: arched heads, cornice with brass balls, ribbed dome with a lantern and brass finial, a vestibule on the camera side (+Y), a tree grown out through a hole in the roof, a flowering climber up the drum. About one pane in ten is gone (real holes)."
+    },
+    "gh_bg_b": {
+      "file": "gh_bg_b.glb",
+      "category": "far",
+      "size_m": [
+        50.4,
+        19.738,
+        22.65
+      ],
+      "bounds_min": [
+        -25.2,
+        -9.0,
+        0.0
+      ],
+      "bounds_max": [
+        25.2,
+        10.738,
+        22.65
+      ],
+      "origin": "ground center",
+      "triangles": 16740,
+      "material_slots": [
+        "Concrete",
+        "Paint_White",
+        "Glass_Frost",
+        "Metal_Brass",
+        "Glass_Dark",
+        "Leaf_Lush",
+        "Vine"
+      ],
+      "notes": "Palm house, 51 m long, 23 m tall: barrel-vaulted pavilion with fan-glazed gables and a clerestory ridge between two lower naves with round apses; arched ribs, brass ridge rods and finials, palms through the roof, a climber over the right nave. Front is +Y."
+    },
+    "gh_bg_c": {
+      "file": "gh_bg_c.glb",
+      "category": "far",
+      "size_m": [
+        16.269,
+        15.23,
+        26.4
+      ],
+      "bounds_min": [
+        -8.318,
+        -7.597,
+        0.0
+      ],
+      "bounds_max": [
+        7.95,
+        7.633,
+        26.4
+      ],
+      "origin": "ground center",
+      "triangles": 29916,
+      "material_slots": [
+        "Paint_White",
+        "Concrete",
+        "Metal_Brass",
+        "Metal_Bare",
+        "Hull_Green",
+        "Emissive_Line",
+        "Vine",
+        "Leaf_Lush",
+        "Flower_Warm"
+      ],
+      "notes": "Water tower, 26.4 m: white tank with brass bands and a Hull_Green conical roof with a brass weather vane on four braced legs, railed balcony, brass riser with a valve, ladder, an Emissive_Line level gauge on the camera side (+Y), vines winding up the legs and hanging off the balcony."
+    },
+    "gh_bg_wall_panel_8x8": {
+      "file": "gh_bg_wall_panel_8x8.glb",
+      "category": "background",
+      "size_m": [
+        8.0,
+        1.221,
+        8.0
+      ],
+      "bounds_min": [
+        0.0,
+        -1.2,
+        0.0
+      ],
+      "bounds_max": [
+        8.0,
+        0.021,
+        8.0
+      ],
+      "origin": "lower-left corner of the front face: x 0..8, z 0..8, y -1.2..0; tiles in X and Z",
+      "triangles": 28232,
+      "material_slots": [
+        "Metal_Brass",
+        "Paint_White",
+        "Rubber_Black",
+        "Glass_Frost",
+        "Metal_Bare",
+        "Vine",
+        "Leaf_Lush",
+        "Flower_Cool"
+      ],
+      "notes": "Greenhouse wall: deep white posts at x = 0, 4, 8, panelled spandrel band with two brass louvre vents, two bays of 6 x 3 tall frosted panes, an arched fanlight with a brass hub and keystone per bay, round brass ventilators, a brass irrigation line with droppers, climbers with Flower_Cool racemes. Twelve panes are missing or broken: those are real holes through the wall. Counterpart of bg_wall_panel_8x8.",
+      "tile_size_m": [
+        8,
+        1.2,
+        8
+      ]
+    },
+    "gh_deco_a": {
+      "file": "gh_deco_a.glb",
+      "category": "deco",
+      "size_m": [
+        1.106,
+        1.174,
+        1.253
+      ],
+      "bounds_min": [
+        -0.562,
+        -0.597,
+        0.0
+      ],
+      "bounds_max": [
+        0.545,
+        0.577,
+        1.253
+      ],
+      "origin": "floor center",
+      "triangles": 5910,
+      "material_slots": [
+        "Paint_White",
+        "Soil",
+        "Metal_Brass",
+        "Metal_Bare",
+        "Vine",
+        "Leaf_Lush",
+        "Flower_Warm"
+      ],
+      "notes": "Flowering bush in a brass-banded white tub, 1.3 m: a mound of leaves with twenty open Flower_Warm flowers."
+    },
+    "gh_deco_b": {
+      "file": "gh_deco_b.glb",
+      "category": "deco",
+      "size_m": [
+        1.519,
+        1.377,
+        1.258
+      ],
+      "bounds_min": [
+        -0.816,
+        -0.678,
+        0.0
+      ],
+      "bounds_max": [
+        0.704,
+        0.699,
+        1.258
+      ],
+      "origin": "floor center",
+      "triangles": 2240,
+      "material_slots": [
+        "Paint_White",
+        "Soil",
+        "Metal_Brass",
+        "Leaf_Lush",
+        "Flower_Cool"
+      ],
+      "notes": "Broad-leaf plant in a square white planter with brass corners and a label, 1.3 m: eleven big arching leaves."
+    },
+    "gh_deco_c": {
+      "file": "gh_deco_c.glb",
+      "category": "deco",
+      "size_m": [
+        1.541,
+        0.476,
+        0.773
+      ],
+      "bounds_min": [
+        -0.88,
+        -0.222,
+        0.0
+      ],
+      "bounds_max": [
+        0.662,
+        0.254,
+        0.773
+      ],
+      "origin": "floor center",
+      "triangles": 3124,
+      "material_slots": [
+        "Paint_White",
+        "Rubber_Black",
+        "Metal_Brass",
+        "Soil",
+        "Leaf_Lush",
+        "Leaf_Fern"
+      ],
+      "notes": "Slatted white crate with a brass watering can on it, a tray of 24 seedlings and a small fern beside it, 0.75 m."
+    },
+    "gh_fg_a": {
+      "file": "gh_fg_a.glb",
+      "category": "foreground",
+      "size_m": [
+        4.082,
+        4.334,
+        4.498
+      ],
+      "bounds_min": [
+        -1.711,
+        -2.145,
+        0.0
+      ],
+      "bounds_max": [
+        2.371,
+        2.19,
+        4.498
+      ],
+      "origin": "floor center (under the trunk)",
+      "triangles": 13592,
+      "material_slots": [
+        "Vine",
+        "Leaf_Lush"
+      ],
+      "notes": "Foreground palm: eight feather fronds up to 4.6 m from a stubby trunk, leaning toward +X. Place it close to the camera; mirror it in X for the other side."
+    },
+    "gh_hang_a": {
+      "file": "gh_hang_a.glb",
+      "category": "hanging",
+      "size_m": [
+        1.185,
+        0.246,
+        5.06
+      ],
+      "bounds_min": [
+        -0.43,
+        -0.107,
+        -5.06
+      ],
+      "bounds_max": [
+        0.756,
+        0.139,
+        0.0
+      ],
+      "origin": "top (brass ceiling hook); hangs down -Z",
+      "triangles": 10604,
+      "material_slots": [
+        "Metal_Brass",
+        "Vine",
+        "Leaf_Lush",
+        "Flower_Cool"
+      ],
+      "notes": "Flowering vines, 4.9 m: six leafy strands from a brass hook with hanging Flower_Cool racemes."
+    },
+    "gh_hang_b": {
+      "file": "gh_hang_b.glb",
+      "category": "hanging",
+      "size_m": [
+        1.271,
+        1.226,
+        5.303
+      ],
+      "bounds_min": [
+        -0.66,
+        -0.635,
+        -5.303
+      ],
+      "bounds_max": [
+        0.611,
+        0.591,
+        0.0
+      ],
+      "origin": "top (brass ceiling hook); hangs down -Z",
+      "triangles": 11158,
+      "material_slots": [
+        "Metal_Brass",
+        "Moss",
+        "Soil",
+        "Leaf_Lush",
+        "Flower_Warm",
+        "Vine"
+      ],
+      "notes": "Hanging basket, 5.3 m: three brass chains down to a moss-lined brass basket at z = -2.7, a bush with Flower_Warm flowers on top, nine trailing strands below."
+    },
+    "gh_prop_a": {
+      "file": "gh_prop_a.glb",
+      "category": "prop",
+      "size_m": [
+        8.365,
+        5.015,
+        9.089
+      ],
+      "bounds_min": [
+        -4.115,
+        -2.459,
+        0.0
+      ],
+      "bounds_max": [
+        4.25,
+        2.556,
+        9.089
+      ],
+      "origin": "floor center (under the tub)",
+      "triangles": 23598,
+      "material_slots": [
+        "Paint_White",
+        "Soil",
+        "Metal_Brass",
+        "Metal_Bare",
+        "Vine",
+        "Leaf_Lush",
+        "Flower_Warm"
+      ],
+      "notes": "Huge tree in a riveted white tub with brass bands, 9 m tall, 7 m across: roots over the rim, eight masses of big leaves, oranges (Flower_Warm), aerial roots. Stands behind the play area."
+    },
+    "gh_prop_b": {
+      "file": "gh_prop_b.glb",
+      "category": "prop",
+      "size_m": [
+        2.403,
+        2.214,
+        7.27
+      ],
+      "bounds_min": [
+        -1.302,
+        -1.121,
+        0.0
+      ],
+      "bounds_max": [
+        1.101,
+        1.093,
+        7.27
+      ],
+      "origin": "floor center (under the planter)",
+      "triangles": 19200,
+      "material_slots": [
+        "Paint_White",
+        "Soil",
+        "Metal_Brass",
+        "Vine",
+        "Leaf_Lush",
+        "Flower_Cool",
+        "Flower_Warm"
+      ],
+      "notes": "Trellis tower, 7.3 m: white lattice obelisk with a brass ball in a 2 m brass-cornered planter, three climbers wound round it with Flower_Cool and Flower_Warm blooms."
+    },
+    "gh_prop_c": {
+      "file": "gh_prop_c.glb",
+      "category": "prop",
+      "size_m": [
+        4.502,
+        1.505,
+        5.29
+      ],
+      "bounds_min": [
+        -2.183,
+        -0.746,
+        0.0
+      ],
+      "bounds_max": [
+        2.319,
+        0.759,
+        5.29
+      ],
+      "origin": "floor center",
+      "triangles": 20020,
+      "material_slots": [
+        "Paint_White",
+        "Metal_Brass",
+        "Metal_Bare",
+        "Soil",
+        "Steel_Brushed",
+        "Light_Panel",
+        "Leaf_Lush",
+        "Vine",
+        "Leaf_Fern",
+        "Flower_Warm",
+        "Flower_Cool"
+      ],
+      "notes": "Planter racks, 5.3 m tall, 4.4 m wide, 1.4 m deep: four trays of plants on a white frame with ladder ends, a Light_Panel grow light over each tray, brass manifold with a tap per tray, trailers over the front edges."
+    },
+    "gh_prop_d": {
+      "file": "gh_prop_d.glb",
+      "category": "prop",
+      "size_m": [
+        6.321,
+        2.813,
+        6.85
+      ],
+      "bounds_min": [
+        -2.825,
+        -1.25,
+        0.0
+      ],
+      "bounds_max": [
+        3.496,
+        1.563,
+        6.85
+      ],
+      "origin": "floor center (under the plinth)",
+      "triangles": 21246,
+      "material_slots": [
+        "Concrete",
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Metal_Bare",
+        "Emissive_Line",
+        "Paint_White",
+        "Hull_Green",
+        "Glass_Dark",
+        "Vine",
+        "Leaf_Lush",
+        "Leaf_Fern",
+        "Moss"
+      ],
+      "notes": "Irrigation pump on a 5.6 x 2.5 m concrete plinth: steel tank with brass bands, manhole and an Emissive_Line sight glass, a smaller white tank, Hull_Green motor pump with a brass flange and gauge, brass pipework with valves, a guyed 6.9 m sprinkler mast with two arms. A climber on the big tank, ferns and moss at the foot."
     }
   },
   "coordinates": "All numbers here are GAME (Unreal) coordinates in meters. The .glb files are Y-mirrored on purpose: Unreal's glTF import maps UE.Y = -Blender.Y, so after import the meshes match these numbers (front faces toward +Y, the camera)."
