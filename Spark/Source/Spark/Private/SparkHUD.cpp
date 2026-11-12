@@ -3,6 +3,7 @@
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "Misc/App.h"
 #include "Misc/CommandLine.h"
 #include "Framework/Application/SlateApplication.h"
 #include "SSparkHud.h"
@@ -127,9 +128,52 @@ void ASparkHUD::TickTour(float DeltaSeconds)
 	}
 }
 
+namespace
+{
+	/** -flowtest: presses the buttons a first-time player would, on a clock, and says so in the log. */
+	void TickFlowTest(float DeltaSeconds)
+	{
+		static float Clock = 0.0f;
+		static int32 Step = 0;
+		Clock += FMath::Min(DeltaSeconds, 0.1f);
+		struct FStep { float At; const TCHAR* Name; void (*Do)(); };
+		static const FStep Steps[] = {
+			{ 2.0f, TEXT("title -> menu"), [] { FSparkFlow::Show(ESparkScreen::MainMenu); } },
+			{ 3.5f, TEXT("menu -> levels"), [] { FSparkFlow::Show(ESparkScreen::LevelSelect); } },
+			{ 4.5f, TEXT("back"), [] { FSparkFlow::Back(); } },
+			{ 5.5f, TEXT("settings"), [] { FSparkFlow::Show(ESparkScreen::Settings); } },
+			{ 6.5f, TEXT("back"), [] { FSparkFlow::Back(); } },
+			{ 7.5f, TEXT("continue (intro)"), [] { FSparkFlow::Continue(); } },
+			{ 10.0f, TEXT("start level"), [] { if (FSparkFlow::Screen() == ESparkScreen::Intro) { FSparkFlow::StartLevelNow(); } } },
+			{ 16.0f, TEXT("pause"), [] { FSparkFlow::Pause(); } },
+			{ 17.5f, TEXT("pause -> settings"), [] { FSparkFlow::Show(ESparkScreen::Settings); } },
+			{ 18.5f, TEXT("back"), [] { FSparkFlow::Back(); } },
+			{ 19.5f, TEXT("resume"), [] { FSparkFlow::Resume(); } },
+			{ 22.0f, TEXT("restart level"), [] { FSparkFlow::RestartLevel(); } },
+			{ 27.0f, TEXT("results -> hub"), [] { FSparkProfile::Get().Grant(FName("limb_fins")); FSparkFlow::NextAfterResults(); } },
+			{ 31.0f, TEXT("workbench -> menu"), [] { FSparkFlow::Back(); } },
+			{ 32.5f, TEXT("workbench again"), [] { FSparkFlow::Show(ESparkScreen::Workbench); } },
+			{ 34.5f, TEXT("play level 1 again (intro seen)"), [] { FSparkFlow::PlayLevel(0); } },
+			{ 39.0f, TEXT("to hub, menu"), [] { FSparkFlow::ToHub(ESparkScreen::MainMenu); } },
+			{ 42.0f, TEXT("quit"), [] { FSparkFlow::QuitGame(); } },
+		};
+		if (Step < UE_ARRAY_COUNT(Steps) && Clock >= Steps[Step].At)
+		{
+			UE_LOG(LogTemp, Display, TEXT("LogSpark: flowtest %.1f s: %s (screen %d, hub %d, level %d)"), Clock, Steps[Step].Name,
+				static_cast<int32>(FSparkFlow::Screen()), FSparkFlow::IsHub() ? 1 : 0, FSparkFlow::Level());
+			Steps[Step++].Do();
+		}
+	}
+}
+
 void ASparkHUD::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+	static const bool bFlowTest = FParse::Param(FCommandLine::Get(), TEXT("flowtest"));
+	if (bFlowTest)
+	{
+		TickFlowTest(FApp::GetDeltaTime());
+	}
 	if (!Widget.IsValid())
 	{
 		return;
