@@ -49,6 +49,7 @@ namespace Spark
 		float Vignette = 0.5f;
 		float ShaftCandelas = 9000.0f;
 		float FightDim = 1.0f;           // how much of the key and fill light is left while the gates are shut
+		float Alarm = 1.0f;              // the red lockdown light, turned down where the walls are glass
 	};
 	inline FPalette Palette()
 	{
@@ -62,7 +63,7 @@ namespace Spark
 			P.Fill = FLinearColor(0.62f, 0.82f, 0.90f); P.FillLux = 1.1f;
 			P.Sky = FLinearColor(0.42f, 0.68f, 1.0f); P.SkyGlow = 0.95f;
 			P.Lamp = FLinearColor(1.0f, 0.90f, 0.72f);
-			P.Bloom = 0.8f; P.BloomThreshold = 0.9f; P.RobotHaze = 0.6f; P.RobotLight = 0.42f; P.Vignette = 0.4f; P.FightDim = 0.45f;
+			P.Bloom = 0.8f; P.BloomThreshold = 0.9f; P.RobotHaze = 0.6f; P.RobotLight = 0.42f; P.Vignette = 0.4f; P.FightDim = 0.45f; P.Alarm = 0.6f;
 			break;
 		case 2:  // The Data Core: black glass, violet dusk, magenta through the gaps.
 			P.Moon = FLinearColor(0.50f, 0.34f, 1.0f); P.MoonLux = 7.0f;
@@ -70,7 +71,7 @@ namespace Spark
 			P.Shaft = FLinearColor(1.0f, 0.22f, 0.78f); P.ShaftCandelas = 9000.0f;
 			P.Fill = FLinearColor(0.30f, 0.26f, 0.75f); P.FillLux = 0.5f;
 			P.Lamp = FLinearColor(0.35f, 0.95f, 1.0f);
-			P.Bloom = 1.2f; P.RobotHaze = 0.8f; P.RobotLight = 0.7f; P.Vignette = 0.5f; P.FightDim = 0.7f;
+			P.Bloom = 1.2f; P.RobotHaze = 0.8f; P.RobotLight = 0.7f; P.Vignette = 0.5f; P.FightDim = 0.7f; P.Alarm = 0.3f;
 			break;
 		case 3:  // The Cleanroom: white, even, cold. It goes dark when the Warden wakes.
 			P.Moon = FLinearColor(0.96f, 0.98f, 1.0f); P.MoonLux = 8.0f;

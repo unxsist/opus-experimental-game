@@ -364,6 +364,13 @@ void SSparkMenu::Arrive(ESparkScreen To, ESparkScreen From)
 void SSparkMenu::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
 	SLeafWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
+	// Slate can tick a widget more than once in an engine frame (a capture draws the UI twice): time moves once.
+	static uint64 TickedFrame = 0;
+	if (TickedFrame == GFrameCounter)
+	{
+		return;
+	}
+	TickedFrame = GFrameCounter;
 	// Engine frame time rather than Slate's wall clock, as in the HUD: fixed-step captures animate at the
 	// right speed, and it keeps running while the game is paused.
 	const float DeltaTime = FMath::Clamp(static_cast<float>(FApp::GetDeltaTime()), 0.0f, 0.1f);

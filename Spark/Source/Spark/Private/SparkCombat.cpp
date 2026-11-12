@@ -1435,7 +1435,7 @@ void ASparkLevel::UpdateArenas(ASparkCharacter* Player, float DeltaTime)
 		if (A.Alarm)
 		{
 			A.Alarm->SetLightColor(A.State == 2 ? FLinearColor(0.3f, 1.0f, 0.5f) : Fight::Red);
-			A.Alarm->SetIntensity(A.Glow * (1500.0f + 900.0f * FMath::Sin(Time * 7.0f)));
+			A.Alarm->SetIntensity(A.Glow * (1500.0f + 900.0f * FMath::Sin(Time * 7.0f)) * Spark::Palette().Alarm);
 		}
 		if (A.State == 0)
 		{

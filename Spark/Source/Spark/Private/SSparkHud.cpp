@@ -461,6 +461,13 @@ void SSparkHud::ShowMoment(int32 Kind, const FString& Text, const FString& Sub, 
 void SSparkHud::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
 	SLeafWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
+	// Slate can tick a widget more than once in an engine frame (a capture draws the UI twice): time moves once.
+	static uint64 TickedFrame = 0;
+	if (TickedFrame == GFrameCounter)
+	{
+		return;
+	}
+	TickedFrame = GFrameCounter;
 	// Engine frame time rather than Slate's wall clock, so fixed-step captures animate at the right speed.
 	Advance(FMath::Clamp(static_cast<float>(FApp::GetDeltaTime()), 0.0f, 0.1f));
 	Invalidate(EInvalidateWidgetReason::Paint);

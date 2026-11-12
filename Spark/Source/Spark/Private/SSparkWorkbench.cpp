@@ -832,8 +832,16 @@ void SSparkWorkbench::WattPreview(int32& OutUsed, int32& OutThen, int32& OutBudg
 void SSparkWorkbench::Tick(const FGeometry& AllottedGeometry, const double InCurrentTime, const float InDeltaTime)
 {
 	SLeafWidget::Tick(AllottedGeometry, InCurrentTime, InDeltaTime);
+	// Slate can tick a widget more than once in an engine frame (a capture draws the UI twice): time moves once.
+	static uint64 TickedFrame = 0;
+	if (TickedFrame == GFrameCounter)
+	{
+		return;
+	}
+	const bool bCameBack = GFrameCounter > TickedFrame + 2;
+	TickedFrame = GFrameCounter;
 	// Hidden widgets are not ticked: a gap means the screen has just come up again.
-	if (!bEverTicked || InCurrentTime - LastTick > 0.5)
+	if (!bEverTicked || bCameBack)
 	{
 		Reopen();
 	}
