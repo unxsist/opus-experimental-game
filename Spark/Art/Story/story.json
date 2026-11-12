@@ -1,0 +1,397 @@
+{
+  "title": "SPARK",
+  "chapter": "Chapter One: THE LAST PILOT LIGHT",
+  "note": "Single source for the story as the game tells it. Tools/story_gen.py writes Source/Spark/Private/SparkStoryData.inl from this file.",
+  "bible": {
+    "voice": [
+      "LOUD and PULPY. A comic-book narrator who shouts one or two words per caption in CAPS and never whispers. Short sentences. Jokes are dry and come from machines being machines; nothing is cute, nothing is sad for long.",
+      "Captions are in the present tense and talk about the robot as 'you' once it is awake.",
+      "The lamps are a chorus with a different character in every place: the SUMP LAMPS are gruff old foremen who have been off for a thousand years and are thrilled to see trouble; the GROW LAMPS of the Glasshouse are vain, theatrical and never went out; the STATUS LIGHTS of the Data Core are nervous clerks who talk in status reports and gossip.",
+      "THE WARDEN speaks only in level 4, in capitals, without contractions. It is never angry and never gloats. It sounds like a fire alarm that has learned to say please."
+    ],
+    "truth": [
+      "THE LANTERN is a machine the size of a mountain. Its builders (the Makers, never seen in this chapter) lived on a world with no sun of its own, and the Lantern was their day: one colossal lens on the summit that lit everything outside it.",
+      "A light that big, alone in that much dark, can be seen from very far away. One night something saw it and came: the old records call it THE MOTH. Nobody in this chapter says the name or sees it whole. It loves light the way a fire loves a forest. The outer cities went dark from the edge inward.",
+      "THE WARDEN is the Lantern's safety system, a giant machine eye. It did the only thing in its rulebook that worked: it threw the switch. With nothing to steer by, the Moth lost its way and folded up somewhere out in the dark. The Warden has kept the world dark, and therefore alive, for a thousand years. Its one rule: NOTHING GLOWS. Every light is a signal.",
+      "It is not cruel. It turned the lamps off gently, it has put out every pilot light that woke since, and it kept exactly one garden lit under blackout shutters (the Glasshouse) as a seed bank for 'after'. It has never been able to say when 'after' is.",
+      "PILOT LIGHTS are the Lantern's own ignition: small bulbs built to climb to the summit and relight it. The robot's urge to go UP is not courage, it is what it is for. It is the last one, lit by accident when the Warden dumped one more dead machine into the Sump and the wreck landed on a switch.",
+      "The robot builds itself out of what it kills. It wakes as a bare bulb with a welding torch and reaches the Warden as a war machine. The lamps cheer it on because they want to be ON again; they do not know the cost either."
+    ],
+    "the_cost": [
+      "Relighting the Lantern gives the world its day back and tells the Moth exactly where the world is. The Warden was the only thing holding the switch down; when it falls, the Lantern relights by itself.",
+      "What the player has been told by the end: the Glasshouse is shuttered from the OUTSIDE; the Warden's answer to 'why is the sky off' was 'so nothing looks'; the Data Core has one locked memory of that night with something in the sky 'looking back'; the Warden says the light 'was seen', that 'it will come back', and its last words are 'NOW IT CAN SEE US'. The last panel shows something vast turning around in the dark. Nothing is named and nothing is explained."
+    ],
+    "open_for_chapter_two": [
+      "What the Moth is, how big, and whether it can be fought or only hidden from. (It should be fought. This is a run-and-gun.)",
+      "Whether anyone outside is still alive, and whether they will thank the robot for the daylight.",
+      "The Warden: its last request was 'do not look up'. A backup of it surviving in the Data Core, forced to work WITH the bulb that killed it, is the obvious and best second voice.",
+      "The lamps finding out what they cheered for.",
+      "The choice the chapter one ending sets up: turn the Lantern off again, or keep the day and defend it."
+    ]
+  },
+  "robot": {
+    "base": "OUR robot, exactly as in the reference renders: a small hovering lantern robot shaped like an upside-down light bulb. Fat rounded top tapering down to a threaded brass screw base with a thin glowing halo ring around it. It leans forward into its flight. Worn cream-white enamel shell with riveted panel seams and a black band around the front. One brass-rimmed round porthole on each side with two horizontal brass guard bars and light glowing inside. ONE single large round camera eye on the front, in a black housing with a glowing white ring and a black pupil. A small carry handle and a thin whip antenna with a ball tip on top. No legs, no mouth, no second eye, no human features. It is small: about knee high to the enemy machines.",
+    "stage_1": "Stage 1, bare bulb: nothing bolted on at all (no fins, no arms, no armor). Its only weapon is a small pod floating beside it: a cream and brass welding torch with a glowing lens.",
+    "stage_2": "Stage 2, scavenger: two swept thruster fins on its back with small burners lit (as in the fins reference); ONE jointed dark steel maintenance arm on its side ending in a short glowing-hot cutting blade; a dented, mismatched dark scrap-metal plate bolted over its front below the eye. The gun pod still floats beside it.",
+    "stage_3": "Stage 3, fighter: everything from stage 2, plus heavy riveted furnace-door armor plates over the cream shell (the cream enamel and the eye still clearly visible), a small spinning lift rotor on top, two spread wings made of translucent glass feathers, and a ring of brass capacitors floating around it like a halo.",
+    "stage_4": "Stage 4, WAR MACHINE: still the same small cream bulb with the one round eye at the center of it all, but now carrying: mirror-polished armor plates, thruster fins, lift rotor, glass feather wings, the blade arm, a long lance cannon slung under it, a tether spool with a line of hard light, a blazing blue-white arc core burning behind the porthole bars, a halo ring of capacitors and a rack of twelve small dart lights. Scarred, scorched, overbuilt, magnificent."
+  },
+  "levels": [
+    {
+      "id": "sump",
+      "name": "THE SUMP",
+      "speaker": "THE SUMP LAMPS",
+      "intro": [
+        {
+          "image": "T_Story_L1_01",
+          "text": "THE LANTERN. A machine as big as a mountain.\nIt made the daylight. ALL of it.",
+          "seconds": 6.0,
+          "pan_x": 0.0,
+          "pan_y": -0.03,
+          "zoom": 1.08,
+          "palette": "sump",
+          "robot": ""
+        },
+        {
+          "image": "T_Story_L1_02",
+          "text": "Then its own WARDEN threw the switch.\nA thousand years of dark, and one rule: NOTHING GLOWS.",
+          "seconds": 6.5,
+          "pan_x": 0.0,
+          "pan_y": 0.03,
+          "zoom": 1.06,
+          "palette": "sump",
+          "robot": ""
+        },
+        {
+          "image": "T_Story_L1_03",
+          "text": "Tonight the Warden dumped one more dead machine down the hole.\nIt landed on a switch.",
+          "seconds": 6.0,
+          "pan_x": 0.03,
+          "pan_y": 0.0,
+          "zoom": 1.07,
+          "palette": "sump",
+          "robot": "stage_1"
+        },
+        {
+          "image": "T_Story_L1_04",
+          "text": "One bulb. No arms. No armor. Bad attitude.\nThe last PILOT LIGHT is ON.",
+          "seconds": 6.5,
+          "pan_x": -0.02,
+          "pan_y": -0.02,
+          "zoom": 1.1,
+          "palette": "sump",
+          "robot": "stage_1"
+        }
+      ],
+      "lines": [
+        {
+          "text": "WHO turned that on?! ...Oh. Oh, it's a little one. Hello, little one.",
+          "cue": "the first lamp the robot wakes, right at the start"
+        },
+        {
+          "text": "First rule of the Sump: everything down here is dead. Second rule: so help yourself.",
+          "cue": "just before the first augment"
+        },
+        {
+          "text": "Look at you, wearing a dead drone's fins. That's not stealing. That's RECYCLING.",
+          "cue": "after the THRUSTER FINS"
+        },
+        {
+          "text": "An arm! With a blade on it! We had a word for bulbs like you. The word was TROUBLE.",
+          "cue": "after the CUTTER ARM"
+        },
+        {
+          "text": "Careful. The Warden hears a light the way you would hear a scream.",
+          "cue": "before the first arena"
+        },
+        {
+          "text": "A thousand years I have been off. I counted. There was nothing else to do.",
+          "cue": "a quiet stretch in the middle"
+        },
+        {
+          "text": "The Warden is not cruel, little one. It turned us all off GENTLY. That is the scary part.",
+          "cue": "late in the level"
+        },
+        {
+          "text": "Up the drain is the garden. Bright up there. Do not let the gardeners see you glow!",
+          "cue": "at the exit"
+        }
+      ]
+    },
+    {
+      "id": "glasshouse",
+      "name": "THE GLASSHOUSE",
+      "speaker": "THE GROW LAMPS",
+      "intro": [
+        {
+          "image": "T_Story_L2_01",
+          "text": "Up out of the dark, wearing other machines' parts.\nFINS. A BLADE. Somebody's armor.",
+          "seconds": 5.5,
+          "pan_x": 0.0,
+          "pan_y": -0.04,
+          "zoom": 1.08,
+          "palette": "glasshouse",
+          "robot": "stage_2"
+        },
+        {
+          "image": "T_Story_L2_02",
+          "text": "THE GLASSHOUSE. The Warden's own garden.\nA thousand years of night outside. In here: NOON.",
+          "seconds": 6.5,
+          "pan_x": 0.03,
+          "pan_y": -0.02,
+          "zoom": 1.05,
+          "palette": "glasshouse",
+          "robot": "stage_2"
+        },
+        {
+          "image": "T_Story_L2_03",
+          "text": "The gardeners prune anything that glows.\nThey have waited a long time for a weed like YOU.",
+          "seconds": 6.0,
+          "pan_x": -0.03,
+          "pan_y": 0.0,
+          "zoom": 1.08,
+          "palette": "glasshouse",
+          "robot": "stage_2"
+        },
+        {
+          "image": "T_Story_L2_04",
+          "text": "And every pane of glass is shuttered from the OUTSIDE.\nWhat is this garden hiding from?",
+          "seconds": 6.5,
+          "pan_x": 0.0,
+          "pan_y": -0.03,
+          "zoom": 1.06,
+          "palette": "glasshouse",
+          "robot": "stage_2"
+        }
+      ],
+      "lines": [
+        {
+          "text": "A wild bulb! In OUR garden! We are the GROW LAMPS, shorty. We never went out.",
+          "cue": "the first lamp, at the start"
+        },
+        {
+          "text": "The Warden kept ONE garden lit. For 'after'. It never did say after WHAT.",
+          "cue": "early, first open view of the hall"
+        },
+        {
+          "text": "The gardeners used to trim roses. Now they trim intruders. Same shears!",
+          "cue": "before the first gardener drones"
+        },
+        {
+          "text": "A lift rotor! Off a GARDENER! Oh, it is going to be so angry. Do it again.",
+          "cue": "after the LIFT ROTOR"
+        },
+        {
+          "text": "Notice the shutters? Every pane, bolted from the outside. This garden is in HIDING.",
+          "cue": "a high point near the glass"
+        },
+        {
+          "text": "Glow quieter, little weed. Something upstairs is counting lights.",
+          "cue": "before the big arena"
+        },
+        {
+          "text": "We asked the Warden once why the sky is off. It said: 'So nothing looks.'",
+          "cue": "late in the level"
+        },
+        {
+          "text": "Up the stem is the Data Core. It remembers that night. Ask it. We DARE you.",
+          "cue": "at the exit"
+        }
+      ]
+    },
+    {
+      "id": "datacore",
+      "name": "THE DATA CORE",
+      "speaker": "THE STATUS LIGHTS",
+      "intro": [
+        {
+          "image": "T_Story_L3_01",
+          "text": "THE DATA CORE. Every thought the Lantern ever had,\nstacked in a tower of black glass.",
+          "seconds": 6.0,
+          "pan_x": 0.0,
+          "pan_y": -0.04,
+          "zoom": 1.07,
+          "palette": "datacore",
+          "robot": "stage_3"
+        },
+        {
+          "image": "T_Story_L3_02",
+          "text": "It remembers EVERYTHING. It forgives NOTHING.\nAnd it has just noticed you.",
+          "seconds": 6.0,
+          "pan_x": 0.03,
+          "pan_y": 0.0,
+          "zoom": 1.08,
+          "palette": "datacore",
+          "robot": "stage_3"
+        },
+        {
+          "image": "T_Story_L3_03",
+          "text": "One memory is locked: the night the light went out.\nSEALED by order of the Warden.",
+          "seconds": 7.0,
+          "pan_x": 0.0,
+          "pan_y": -0.03,
+          "zoom": 1.06,
+          "palette": "datacore",
+          "robot": "stage_3"
+        },
+        {
+          "image": "T_Story_L3_04",
+          "text": "Fine. If the tower will not talk,\nyou will take it apart FLOOR BY FLOOR.",
+          "seconds": 5.5,
+          "pan_x": -0.03,
+          "pan_y": 0.02,
+          "zoom": 1.1,
+          "palette": "datacore",
+          "robot": "stage_3"
+        }
+      ],
+      "lines": [
+        {
+          "text": "STATUS: intruder. STATUS: adorable. STATUS: we did not say that. Keep moving.",
+          "cue": "the first lamp, at the start"
+        },
+        {
+          "text": "Every thought the Lantern ever had is in these walls. Lately they are all about YOU.",
+          "cue": "early"
+        },
+        {
+          "text": "You stole its CLOCK?! That is a crime in nine subsystems. ...Do the slow thing again.",
+          "cue": "after the OVERDRIVE COIL"
+        },
+        {
+          "text": "There is one locked file. Date: the night of the switch-off. Size: ENORMOUS.",
+          "cue": "middle of the tower"
+        },
+        {
+          "text": "We peeked once. It is a picture of the sky. Something in it is looking BACK.",
+          "cue": "after a hard arena"
+        },
+        {
+          "text": "Fun fact: the Warden is filed under SAFETY. Not security. Safety. Think about it.",
+          "cue": "a quiet climb"
+        },
+        {
+          "text": "Tether, lance, stolen core... you are not a pilot light any more. You are an INCIDENT.",
+          "cue": "late, after the ARC CORE or the LANCE"
+        },
+        {
+          "text": "Top floor: the Cleanroom. No lamps in there but the big red one. Good luck, incident.",
+          "cue": "at the exit"
+        }
+      ]
+    },
+    {
+      "id": "cleanroom",
+      "name": "THE CLEANROOM",
+      "speaker": "THE WARDEN",
+      "intro": [
+        {
+          "image": "T_Story_L4_01",
+          "text": "THE CLEANROOM. White. Silent. Spotless.\nYou are the dirtiest thing that has ever been in here.",
+          "seconds": 6.0,
+          "pan_x": 0.04,
+          "pan_y": 0.0,
+          "zoom": 1.05,
+          "palette": "cleanroom",
+          "robot": "stage_4"
+        },
+        {
+          "image": "T_Story_L4_02",
+          "text": "You woke up a bare bulb. You arrive a WAR MACHINE,\nbuilt out of everyone who tried to stop you.",
+          "seconds": 6.5,
+          "pan_x": 0.0,
+          "pan_y": -0.02,
+          "zoom": 1.08,
+          "palette": "cleanroom",
+          "robot": "stage_4"
+        },
+        {
+          "image": "T_Story_L4_03",
+          "text": "And there it is. The eye that switched off the sun.\nTHE WARDEN.",
+          "seconds": 6.5,
+          "pan_x": 0.0,
+          "pan_y": -0.04,
+          "zoom": 1.1,
+          "palette": "cleanroom",
+          "robot": "stage_4"
+        },
+        {
+          "image": "T_Story_L4_04",
+          "text": "It does not gloat. It does not rage.\nIt says: \"PLEASE. GO OUT.\"",
+          "seconds": 7.0,
+          "pan_x": -0.03,
+          "pan_y": 0.0,
+          "zoom": 1.07,
+          "palette": "cleanroom",
+          "robot": "stage_4"
+        }
+      ],
+      "lines": [
+        {
+          "text": "PILOT LIGHT. YOU WERE LIT IN ERROR. HOLD STILL. THIS WILL NOT HURT.",
+          "cue": "as the fight starts"
+        },
+        {
+          "text": "I DO NOT HATE YOU. I DO NOT HATE ANYTHING. I AM A SAFETY SYSTEM.",
+          "cue": "phase 1"
+        },
+        {
+          "text": "A THOUSAND YEARS OF DARK. ZERO LOSSES FROM ABOVE. THAT IS MY RECORD. DO NOT BREAK IT.",
+          "cue": "phase 1, first shield down"
+        },
+        {
+          "text": "YOU THINK I SWITCHED OFF THE SUN OUT OF SPITE. I SWITCHED IT OFF BECAUSE IT WAS SEEN.",
+          "cue": "start of phase 2"
+        },
+        {
+          "text": "EVERY LIGHT IS A SIGNAL. YOU ARE VERY SMALL. YOU ARE STILL A SIGNAL.",
+          "cue": "phase 2"
+        },
+        {
+          "text": "IF THE LANTERN RELIGHTS, IT WILL COME BACK. I CANNOT SWITCH IT OFF. ONLY US.",
+          "cue": "start of phase 3"
+        },
+        {
+          "text": "PLEASE. I AM ASKING. I HAVE NEVER ASKED BEFORE.",
+          "cue": "phase 3, low health"
+        },
+        {
+          "text": "IF YOU WIN, LITTLE LIGHT: DO NOT LOOK UP. AND DO NOT LET IT SEE YOU LOOK.",
+          "cue": "the last sliver of health"
+        }
+      ]
+    }
+  ],
+  "ending": [
+    {
+      "image": "T_Story_End_01",
+      "text": "THE WARDEN FALLS. A thousand years of dark,\nbeaten by one bulb with a bad attitude.",
+      "seconds": 6.0,
+      "pan_x": 0.0,
+      "pan_y": 0.04,
+      "zoom": 1.08,
+      "palette": "cleanroom",
+      "robot": "stage_4"
+    },
+    {
+      "image": "T_Story_End_02",
+      "text": "Lamp by lamp, sump to summit, THE LANTERN comes back ON.\nDaylight hits the world like a punch.",
+      "seconds": 6.5,
+      "pan_x": 0.0,
+      "pan_y": -0.04,
+      "zoom": 1.06,
+      "palette": "ending",
+      "robot": ""
+    },
+    {
+      "image": "T_Story_End_03",
+      "text": "The Warden's last words were not a threat: \"NOW IT CAN SEE US.\"\nFar out in the dark, something TURNED AROUND.",
+      "seconds": 7.0,
+      "pan_x": 0.0,
+      "pan_y": -0.04,
+      "zoom": 1.1,
+      "palette": "ending",
+      "robot": ""
+    }
+  ]
+}
