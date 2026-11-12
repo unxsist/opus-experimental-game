@@ -32,6 +32,49 @@
     "Vine"
   ],
   "assets": {
+    "aug_core_arc": {
+      "file": "aug_core_arc.glb",
+      "category": "augment",
+      "size_m": [
+        0.269,
+        0.516,
+        0.27
+      ],
+      "bounds_min": [
+        -0.136,
+        -0.258,
+        -0.135
+      ],
+      "bounds_max": [
+        0.133,
+        0.258,
+        0.135
+      ],
+      "origin": "the robot's core center, facing +X (robot space, same as robot_body): attach at the robot's origin, no offset",
+      "triangles": 7272,
+      "material_slots": [
+        "Steel_Brushed",
+        "Carbon",
+        "Enamel_Red",
+        "Metal_Brass",
+        "Emissive_Core",
+        "Paint_White",
+        "Rubber_Black"
+      ],
+      "notes": "ARC CORE. Over each porthole, on six standoffs from the bezel: a laminated stator ring with six Enamel_Red windings and brass clamps, a ring of light inside it and three brass electrodes on white insulators holding a lens of light over the middle (both Emissive_Core), and a fat lead into the foot of the bezel. It stands 6 cm proud of the bezels (|y| up to 0.26) and stays inside radius 0.142 of the Y axis; robot_core keeps pulsing behind it.",
+      "attach": {
+        "light_l": [
+          0,
+          0.24,
+          0
+        ],
+        "light_r": [
+          0,
+          -0.24,
+          0
+        ]
+      }
+    },
     "aug_cutter": {
       "file": "aug_cutter.glb",
       "category": "augment",
@@ -77,12 +120,12 @@
       "size_m": [
         0.291,
         0.605,
-        0.229
+        0.178
       ],
       "bounds_min": [
         -0.433,
         -0.303,
-        -0.001
+        0.049
       ],
       "bounds_max": [
         -0.142,
@@ -131,18 +174,105 @@
         ]
       ]
     },
+    "aug_plate_bulwark": {
+      "file": "aug_plate_bulwark.glb",
+      "category": "augment",
+      "size_m": [
+        0.571,
+        0.342,
+        0.524
+      ],
+      "bounds_min": [
+        -0.275,
+        -0.171,
+        -0.278
+      ],
+      "bounds_max": [
+        0.297,
+        0.171,
+        0.246
+      ],
+      "origin": "the robot's core center, facing +X (robot space, same as robot_body): attach at the robot's origin, no offset",
+      "triangles": 6820,
+      "material_slots": [
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Carbon"
+      ],
+      "notes": "BULWARK PLATE. Furnace doors cut to fit: 27-32 mm Hull_Dark slabs that follow the bulb over the cheeks, shoulders, napes, back, rump and bib, with 16 mm steel rivets; strap hinges and a firebox grille on the back door; a slab visor over the eye with a steel wear strip. Adds about 3 cm all round and 4 cm of brow."
+    },
+    "aug_plate_mirror": {
+      "file": "aug_plate_mirror.glb",
+      "category": "augment",
+      "size_m": [
+        0.524,
+        0.348,
+        0.52
+      ],
+      "bounds_min": [
+        -0.254,
+        -0.174,
+        -0.283
+      ],
+      "bounds_max": [
+        0.27,
+        0.174,
+        0.236
+      ],
+      "origin": "the robot's core center, facing +X (robot space, same as robot_body): attach at the robot's origin, no offset",
+      "triangles": 4500,
+      "material_slots": [
+        "Chrome",
+        "Metal_Brass"
+      ],
+      "notes": "MIRROR PLATE. The same zones as the other platings in Chrome: every panel is a field of flat diamond facets with hard edges, held by brass bolts, and a five-pane chrome visor with a brass edge."
+    },
+    "aug_plate_scrap": {
+      "file": "aug_plate_scrap.glb",
+      "category": "augment",
+      "size_m": [
+        0.51,
+        0.314,
+        0.506
+      ],
+      "bounds_min": [
+        -0.264,
+        -0.158,
+        -0.273
+      ],
+      "bounds_max": [
+        0.245,
+        0.156,
+        0.233
+      ],
+      "origin": "the robot's core center, facing +X (robot space, same as robot_body): attach at the robot's origin, no offset",
+      "triangles": 7220,
+      "material_slots": [
+        "Hull_Rust",
+        "Metal_Bare",
+        "Hull_Dark",
+        "Hull_Green",
+        "Steel_Brushed",
+        "Hazard_Paint",
+        "Rubber_Black",
+        "Metal_Brass",
+        "Carbon"
+      ],
+      "notes": "SCRAP PLATE. Eleven flat, mismatched plates (Hull_Rust, Hull_Green, Steel_Brushed) that do not follow the bulb, on standoff bolts with one bolt always missing: shoulders, napes, cheeks, a crooked door skin with a strip of somebody else's hazard stripes across the back, a rump plate and a bib. Rubber straps with steel buckles over both shoulders and round the back of the head; the brow is a bent strip of Hazard_Paint."
+    },
     "aug_rotor": {
       "file": "aug_rotor.glb",
       "category": "augment",
       "size_m": [
         0.541,
         0.541,
-        0.24
+        0.239
       ],
       "bounds_min": [
         -0.226,
         -0.271,
-        0.168
+        0.169
       ],
       "bounds_max": [
         0.316,

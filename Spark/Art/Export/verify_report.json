@@ -1,240 +1,75 @@
 {
   "failures": [],
   "assets": {
-    "aug_cutter": {
-      "file": "aug_cutter.glb",
+    "aug_plate_mirror": {
+      "file": "aug_plate_mirror.glb",
       "objects": 1,
       "size_m": [
-        0.344,
-        0.165,
-        0.178
+        0.524,
+        0.348,
+        0.52
       ],
-      "min_z": -0.296,
+      "min_z": -0.283,
       "center_xy": [
-        0.055,
-        -0.182
+        0.008,
+        0.0
       ],
-      "triangles": 5100,
+      "triangles": 4500,
+      "materials": [
+        "Chrome",
+        "Metal_Brass"
+      ],
+      "bounds_min": [
+        -0.254,
+        -0.174,
+        -0.283
+      ],
+      "bounds_max": [
+        0.27,
+        0.174,
+        0.236
+      ],
+      "budget": 8000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "aug_plate_scrap": {
+      "file": "aug_plate_scrap.glb",
+      "objects": 1,
+      "size_m": [
+        0.51,
+        0.314,
+        0.506
+      ],
+      "min_z": -0.273,
+      "center_xy": [
+        -0.01,
+        0.001
+      ],
+      "triangles": 7220,
       "materials": [
         "Carbon",
-        "Emissive_Core",
         "Hazard_Paint",
         "Hull_Dark",
-        "Metal_Bare",
-        "Metal_Brass",
-        "Paint_White",
-        "Rubber_Black",
-        "Steel_Brushed"
-      ],
-      "bounds_min": [
-        -0.117,
-        0.099,
-        -0.296
-      ],
-      "bounds_max": [
-        0.227,
-        0.264,
-        -0.117
-      ],
-      "budget": 8000,
-      "overlap_examples": [],
-      "uv_m_per_unit": {},
-      "coplanar_overlaps_same_facing": 0,
-      "coplanar_overlaps_back_to_back": 0,
-      "has_vertex_color": false
-    },
-    "aug_fins": {
-      "file": "aug_fins.glb",
-      "objects": 1,
-      "size_m": [
-        0.291,
-        0.605,
-        0.229
-      ],
-      "min_z": -0.001,
-      "center_xy": [
-        -0.287,
-        0.0
-      ],
-      "triangles": 7836,
-      "materials": [
-        "Carbon",
-        "Emissive_Core",
-        "Enamel_Red",
-        "Metal_Bare",
-        "Metal_Brass",
-        "Paint_White",
-        "Rubber_Black",
-        "Steel_Brushed"
-      ],
-      "bounds_min": [
-        -0.433,
-        -0.303,
-        -0.001
-      ],
-      "bounds_max": [
-        -0.142,
-        0.303,
-        0.227
-      ],
-      "budget": 8000,
-      "overlap_examples": [],
-      "uv_m_per_unit": {},
-      "coplanar_overlaps_same_facing": 0,
-      "coplanar_overlaps_back_to_back": 0,
-      "has_vertex_color": false
-    },
-    "aug_rotor": {
-      "file": "aug_rotor.glb",
-      "objects": 1,
-      "size_m": [
-        0.541,
-        0.541,
-        0.24
-      ],
-      "min_z": 0.168,
-      "center_xy": [
-        0.045,
-        0.0
-      ],
-      "triangles": 7086,
-      "materials": [
-        "Carbon",
-        "Enamel_Red",
-        "Hazard_Paint",
         "Hull_Green",
-        "Metal_Bare",
-        "Metal_Brass",
-        "Paint_White",
-        "Rubber_Black",
-        "Steel_Brushed"
-      ],
-      "bounds_min": [
-        -0.226,
-        -0.271,
-        0.168
-      ],
-      "bounds_max": [
-        0.316,
-        0.271,
-        0.408
-      ],
-      "budget": 8000,
-      "overlap_examples": [],
-      "uv_m_per_unit": {},
-      "coplanar_overlaps_same_facing": 0,
-      "coplanar_overlaps_back_to_back": 0,
-      "has_vertex_color": false
-    },
-    "aug_rotor_blades": {
-      "file": "aug_rotor_blades.glb",
-      "objects": 1,
-      "size_m": [
-        0.421,
-        0.406,
-        0.05
-      ],
-      "min_z": -0.017,
-      "center_xy": [
-        0.021,
-        0.037
-      ],
-      "triangles": 1530,
-      "materials": [
-        "Carbon",
-        "Enamel_Red",
-        "Metal_Bare",
-        "Metal_Brass",
-        "Paint_White",
-        "Steel_Brushed"
-      ],
-      "bounds_min": [
-        -0.19,
-        -0.24,
-        -0.017
-      ],
-      "bounds_max": [
-        0.231,
-        0.166,
-        0.033
-      ],
-      "budget": 8000,
-      "overlap_examples": [],
-      "uv_m_per_unit": {},
-      "coplanar_overlaps_same_facing": 0,
-      "coplanar_overlaps_back_to_back": 0,
-      "has_vertex_color": false
-    },
-    "aug_tether": {
-      "file": "aug_tether.glb",
-      "objects": 1,
-      "size_m": [
-        0.24,
-        0.175,
-        0.205
-      ],
-      "min_z": -0.324,
-      "center_xy": [
-        0.212,
-        -0.016
-      ],
-      "triangles": 7314,
-      "materials": [
-        "Carbon",
-        "Emissive_Core",
-        "Emissive_Line",
-        "Enamel_Red",
-        "Hull_Dark",
+        "Hull_Rust",
         "Metal_Bare",
         "Metal_Brass",
         "Rubber_Black",
         "Steel_Brushed"
       ],
       "bounds_min": [
-        0.093,
-        -0.071,
-        -0.324
+        -0.264,
+        -0.158,
+        -0.273
       ],
       "bounds_max": [
-        0.332,
-        0.104,
-        -0.12
-      ],
-      "budget": 8000,
-      "overlap_examples": [],
-      "uv_m_per_unit": {},
-      "coplanar_overlaps_same_facing": 0,
-      "coplanar_overlaps_back_to_back": 0,
-      "has_vertex_color": false
-    },
-    "aug_vanes": {
-      "file": "aug_vanes.glb",
-      "objects": 1,
-      "size_m": [
-        0.352,
-        0.458,
-        0.259
-      ],
-      "min_z": -0.311,
-      "center_xy": [
-        -0.31,
-        0.0
-      ],
-      "triangles": 7036,
-      "materials": [
-        "Glass_Frost",
-        "Metal_Brass",
-        "Steel_Brushed"
-      ],
-      "bounds_min": [
-        -0.486,
-        -0.229,
-        -0.311
-      ],
-      "bounds_max": [
-        -0.134,
-        0.229,
-        -0.052
+        0.245,
+        0.156,
+        0.233
       ],
       "budget": 8000,
       "overlap_examples": [],
