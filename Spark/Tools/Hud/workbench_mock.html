@@ -344,8 +344,8 @@ function paintAugmentDetail(A) {
   partGlyph(a.id, cx, cy, 44, on ? 2.2 : 1.8, on ? mix(Light, WhiteC, 0.85) : WhiteC, (on ? 1 : own ? 0.7 : 0.08) * A);
   const rx = XD + 236;
   readout(rx, BodyTop + 50, 'STATUS', !own ? 'NOT FOUND' : on ? 'INSTALLED' : 'ON THE BENCH', !own ? WhiteC : on ? Lt : mix(Gold, WhiteC, 0.3), (own ? 1 : 0.5) * A);
-  readout(rx, BodyTop + 108, 'FOUND IN', a.level > 0 ? Levels[a.level - 1][0] : 'YOU, FROM THE START', WhiteC, 0.9 * A);
   if (own) {
+    readout(rx, BodyTop + 108, 'FOUND IN', a.level > 0 ? Levels[a.level - 1][0] : 'WITH YOU FROM THE START', WhiteC, 0.9 * A);
     P.text('DRAW', F.Label, rx, BodyTop + 166, WhiteC, 0.46 * A);
     if (a.kind === 0) P.text(`POWERS ${a.budget} WATTS`, F.Prompt, rx, BodyTop + 185, Lt, A);
     else if (a.watts === 0) P.text('NONE', F.Prompt, rx, BodyTop + 185, WhiteC, 0.9 * A);
@@ -362,7 +362,7 @@ function paintAugmentDetail(A) {
     for (const line of wrap(a.detail, F.Small, DetailW)) { P.text(line, F.Small, XD, y, WhiteC, 0.62 * A); y += 22; }
   } else P.text(`FOUND IN ${Levels[a.level - 1][0]}`, F.Notice, XD, y, WhiteC, 0.7 * A);
   const by = BodyBottom - 58;
-  if (!own) actionButton(by, 'STILL OUT THERE', 0, A);
+  if (!own) actionButton(by, '', 0, A);
   else if (on) canRemove(a.id) ? actionButton(by, 'REMOVE', 1, A, S.pad ? 'A' : 'ENTER') : actionButton(by, a.kind === 2 ? 'BOLTED ON FOR GOOD' : a.kind === 0 ? 'THE CORE STAYS IN' : 'ALWAYS ON', 0, A);
   else { const why = canInstall(a.id); const other = a.kind <= 1 ? Profile.installed.map(find).find(b => b.kind === a.kind) : null;
     why ? actionButton(by, why, 2, A, '', 0, 'Pull something else off, or find a bigger core.') : actionButton(by, other ? `SWAP FOR ${other.name}` : 'INSTALL', 1, A, S.pad ? 'A' : 'ENTER'); }

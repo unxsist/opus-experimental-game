@@ -1585,10 +1585,11 @@ void SSparkWorkbench::PaintAugmentDetail(FPainter& P, const FLayout& L, float Al
 	P.Text(TEXT("STATUS"), Font_Label, RX, RY + 50.0f, White(0.46f * A));
 	P.Text(!bOwn ? TEXT("NOT FOUND") : bOn ? TEXT("INSTALLED") : TEXT("ON THE BENCH"), Font_Prompt, RX, RY + 69.0f,
 		!bOwn ? White(0.5f * A) : WithAlpha(bOn ? Lt : Mix(Gold, FLinearColor::White, 0.3f), A));
-	P.Text(TEXT("FOUND IN"), Font_Label, RX, RY + 108.0f, White(0.46f * A));
-	P.Text(Where, Font_Prompt, RX, RY + 127.0f, White(0.9f * A));
 	if (bOwn)
 	{
+		// (A part that is not found yet says where it is once, below, and nothing else.)
+		P.Text(TEXT("FOUND IN"), Font_Label, RX, RY + 108.0f, White(0.46f * A));
+		P.Text(Where, Font_Prompt, RX, RY + 127.0f, White(0.9f * A));
 		P.Text(TEXT("DRAW"), Font_Label, RX, RY + 166.0f, White(0.46f * A));
 		if (Part.Kind == ESparkAugmentKind::Core)
 		{
@@ -1643,7 +1644,7 @@ void SSparkWorkbench::PaintAugmentDetail(FPainter& P, const FLayout& L, float Al
 	// What Enter does.
 	if (!bOwn)
 	{
-		PaintAction(P, L, TEXT("STILL OUT THERE"), 0, Alpha, 0, nullptr);
+		PaintAction(P, L, FString(), 0, Alpha, 0, nullptr);
 	}
 	else if (bOn)
 	{
