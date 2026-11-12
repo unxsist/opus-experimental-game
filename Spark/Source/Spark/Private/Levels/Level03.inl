@@ -85,8 +85,8 @@ TEXT(R"LEVEL(
 ##################################   k########
 ##                                   k########
 ##                                   k########
-##              z                    k########
-##                                   k########
+##              z    w               k########
+##           v           w           k########
 ##                                    ########
 ##                                    ########
 ##          ooooooo                   ########
@@ -98,7 +98,7 @@ TEXT(R"LEVEL(
 ;say 6 4 1
 ;give 10 4 limb_tether
 ;say 25 4 2
-;arena 8 32 14 22 zzzzzzzzzzzz|wwwwvvvvMMMM|TXzzzzzzzzvvMM
+;arena 8 32 14 22 zzzzzzzzzzzzzzww|wwwwvvvvvvMMMMMM|TXXzzzzzzzzvvvvMM
 ;give 5 14 emit_lance
 ;say 9 27 5
 ;give 7 37 halo_overdrive

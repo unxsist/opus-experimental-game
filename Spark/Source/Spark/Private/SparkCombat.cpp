@@ -454,6 +454,10 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 		const float Dist = Fight::Dist2(P, Center);
 		const bool bNear = bPlayerLive && Dist < Fight::Sight;
 		const float Face = (P.X >= Center.X) ? 22.0f : 158.0f;
+		// The machine learns: in every later place its aimed shots lead a moving robot a little better.
+		const float Lead = 0.3f * FMath::Clamp(Spark::LevelIndex, 0, 3);
+		const FVector Ahead = ToPlayer + Player->GetVelocity() * (Lead * Dist / (Fight::BoltSpeed * (1.0f + 0.14f * FMath::Clamp(Spark::LevelIndex, 0, 3))));
+		const float LeadAngle = FMath::Atan2(static_cast<float>(Ahead.Z), static_cast<float>(Ahead.X));
 
 		switch (E.Kind)
 		{
@@ -521,7 +525,7 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 				E.Timer -= DeltaTime;
 				if (E.Timer <= 0.0f && ClearLine(Center, P))
 				{
-					EnemyFire(Center, FMath::Atan2(ToPlayer.Z, ToPlayer.X), Fight::BoltSpeed, (E.Shots++ % 2 == 0) ? ESparkPolarity::Cyan : ESparkPolarity::Amber);
+					EnemyFire(Center, LeadAngle, Fight::BoltSpeed, (E.Shots++ % 2 == 0) ? ESparkPolarity::Cyan : ESparkPolarity::Amber);
 					E.Timer = 1.4f;
 				}
 			}
@@ -540,7 +544,7 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 				if (bSees && E.Timer <= 0.0f)
 				{
 					// A burst of three, then a breath.
-					EnemyFire(Center, FMath::Atan2(ToPlayer.Z, ToPlayer.X), Fight::BoltSpeed, Next);
+					EnemyFire(Center, LeadAngle, Fight::BoltSpeed, Next);
 					E.Fuse = E.Fuse < 2.0f ? E.Fuse + 1.0f : -1.0f;
 					E.Timer = E.Fuse >= 0.0f ? 0.16f : 1.2f;
 					E.Shots += E.Fuse < 0.0f ? 1 : 0;

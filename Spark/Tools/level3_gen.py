@@ -26,6 +26,9 @@ g.put(20, Z1, "m")
 g.put(23, Z1, "m")
 g.say(25, Z1, 2)
 g.put(27, Z1, "t")
+g.put(13, Z1 + 4, "v")             # the lobby's guard
+g.put(21, Z1 + 5, "w")
+g.put(25, Z1 + 4, "w")
 g.put(30, Z1, "C")
 g.put(32, Z1, "r")                 # autopilot: tether up and forward to the cliff
 g.fill(38, Z1, 43, Z1 + 9)         # the cliff, ten high
@@ -46,7 +49,7 @@ g.row(17, 23, Z2 + 3, "-")
 g.put(11, Z2, "&")
 g.put(29, Z2, "&")
 g.put(20, Z2 + 4, "&")
-g.arena(8, 32, Z2, Z2 + 8, ["zzzzzzzzzzzz", "wwwwvvvvMMMM", "TXzzzzzzzzvvMM"])
+g.arena(8, 32, Z2, Z2 + 8, ["zzzzzzzzzzzzzzww", "wwwwvvvvvvMMMMMM", "TXXzzzzzzzzvvvvMM"])
 g.give(5, Z2, "emit_lance")        # the prize
 g.fill(2, Z2, 3, Z2 + 12, "f")     # an updraft through the ceiling into the old tower
 g.fill(2, Z2 + 13, 5, Z2 + 16, ">")

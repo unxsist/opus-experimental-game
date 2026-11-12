@@ -125,6 +125,12 @@ g.off = 0
 fill(W - 2, T4, W - 1, H - 1)
 
 # --- Company: enemies and traps along the way -------------------------------------------------------
+put(36, T1 + 5, "v")                # sentries over the pistons
+put(44, T1 + 5, "v")
+put(58, T1 + 6, "w")                # hunters come down the light stairs
+put(70, T1 + 8, "w")
+put(86, T2 + 4, "v")
+put(96, T2 + 5, "M")
 put(10, F, "m")                     # at the bottom of the shaft
 put(27, T1, "O")                    # a saw sweeping the floor before the pistons
 row(28, 31, T1, "=")
@@ -152,6 +158,6 @@ put(130, T3, "&")
 put(104, T3, "C")
 g.say(102, T3, 6)
 
-g.arena(110, 140, T3, T3 + 12, ["zzzzzzzzz", "MMMMvvvvzz", "XzzzzzzzMM"])
+g.arena(110, 140, T3, T3 + 12, ["zzzzzzzzzzzzww", "MMMMvvvvvvzzzzww", "XTzzzzzzzzMMMvvv"])
 rows = g.write(2, "level2_gen.py")
 print("\n".join(rows))
