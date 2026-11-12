@@ -49,7 +49,9 @@ that does not mirror Y, set `MIRROR_Y = False` in `kit/core.py` and rebuild.
 
 `Hull_Dark`, `Hull_Rust`, `Hull_Green`, `Metal_Bare`, `Metal_Brass`, `Rubber_Black`, `Concrete`,
 `Glass_Dark`, `Emissive_Core`, `Emissive_Lamp`, `Emissive_Line`, `Crystal`, `Moss`, `Leaf_Fern`,
-`Vine`, the hero's own slot and three for the threats:
+`Vine`, the themed-level slots (`Paint_White`, `Steel_Brushed`, `Glass_Frost`, `Soil`, `Leaf_Lush`,
+`Flower_Warm`, `Flower_Cool`, `Light_Panel`; see the Glasshouse section), the hero's own slot and
+three for the threats:
 
 - **`Robot_Shell`**: the hero robot's own worn cream enamel. The star must never share paint
   with the level, so it always reads against it. Suggested: warm off-white enamel, roughness
@@ -150,3 +152,51 @@ Notes for the engine side:
   horn tips at radius 1.61, shield 1.72..2.08, ring from 2.19.
 - `spawner_hatch` is one static mesh; the iris does not open. Fade the enemies in at `attach.spawn`.
 
+## Level 2, the Glasshouse (`build_glasshouse.py`)
+
+The machine's garden under a vast glass roof, which kept growing after the lights went out. The
+bright level: white-painted steel, frosted glass, brass, soil and big healthy leaves. Every asset
+is the themed counterpart of a dark-hall asset, with the prefix `gh_`. The game picks a themed
+asset by prefix and falls back to the original when one is missing, so names, origins and outer
+dimensions match the originals: the same boxes, walk surfaces, hanger eyes and light point.
+
+Slots used (all exist in the engine): `Paint_White`, `Steel_Brushed`, `Glass_Frost`, `Soil`,
+`Leaf_Lush`, `Leaf_Fern`, `Flower_Warm`, `Flower_Cool`, `Moss`, `Vine`, `Metal_Brass`,
+`Metal_Bare`, `Rubber_Black`, `Concrete`, `Hull_Green`, `Glass_Dark`, `Emissive_Lamp`,
+`Emissive_Line`, `Light_Panel`. Foliage is real two-sided geometry (the blades of
+`build_overgrowth.py`); every `gh_` mesh has `COLOR_0`: a grey shade on leaves, flowers, moss and
+stems to multiply into the albedo, plain white on hard surfaces.
+
+| Asset | Counterpart of | Origin | What it is |
+| --- | --- | --- | --- |
+| `gh_hull_block_1x1` | `hull_block_1x1` | lower-left on the gameplay plane | quiet filler: boarded panel, brass bed label |
+| `gh_hull_block_2x1` | `hull_block_2x1` | same | brass louvre vent, root window behind brass bars |
+| `gh_hull_block_2x2_a` | `hull_block_2x2_a` | same | cold-frame door, two panes gone, grow light |
+| `gh_hull_block_2x2_b` | `hull_block_2x2_b` | same | boarded panel, root window, irrigation trench |
+| `gh_hull_block_4x1` | `hull_block_4x1` | same | seed-drawer wall |
+| `gh_hull_block_4x2_a` | `hull_block_4x2_a` | same | glazed cold frame, overgrown through the middle sash |
+| `gh_hull_block_4x2_b` | `hull_block_4x2_b` | same | pump cabinet and a strapped pressure tank |
+| `gh_hull_top_trim_1` | `hull_top_trim_1` | x = 0, y = 0, on the block top | white slatted walkway edge, brass kick plate |
+| `gh_hull_edge_cap`, `_l` | `hull_edge_cap`, `_l` | contact plane x = 0 | glazed pilaster |
+| `gh_platform_grate_2/3/4` | `platform_grate_2/3/4` | left end of the walk surface (z = 0) | slatted walkway on brass brackets, same hanger eyes |
+| `gh_lamp_post` | `lamp_post` | bottom center | grow lamp, light at (0, 0, 2.24), slot `Emissive_Lamp` |
+| `gh_bg_wall_panel_8x8` | `bg_wall_panel_8x8` | lower-left of the front face | greenhouse wall, tiles in X and Z |
+| `gh_bg_a`, `_b`, `_c` | role of `bg_tower`, `bg_tank`, `bg_arch` | ground center | glass dome on a drum; palm house; water tower in vines |
+| `gh_prop_a` .. `_d` | (new) | floor center | tree in a tub; trellis tower; planter racks with grow lights; irrigation pump |
+| `gh_deco_a` .. `_c` | (new) | floor center | flowering bush; broad-leaf plant; crate with a watering can and seedlings |
+| `gh_hang_a`, `_b` | (new) | top (hook) | flowering vines; hanging basket on chains |
+| `gh_fg_a` | (new) | floor center | foreground palm, leans toward +X |
+
+Notes for the engine side:
+
+- The tiles keep the hull tiles' rule: nothing stands more than 1 cm proud of the nominal box, the
+  top is flat (paving stones set 12 mm into a white frame, a brass nosing along the front edge).
+- Missing panes in `gh_bg_wall_panel_8x8` and in the far pieces are real holes, so the far pieces
+  show through the wall. The wall's climbers follow the posts and the transom and its brass
+  irrigation line and wisteria garland run edge to edge, so the tile repeats as a rhythm.
+- `Light_Panel` marks the grow lights: strips on three ground tiles and the bars in `gh_prop_c`.
+  `Emissive_Line` marks water level gauges (`gh_hull_block_4x2_b`, `gh_prop_d`, `gh_bg_c`).
+- The far pieces face +Y. `gh_fg_a` leans toward +X; mirror it for the other side of the screen.
+- Previews: `previews/gh_<name>_day.jpg`, the tiling check `gh_assembly_tiles_day.jpg` and the
+  assembled level `gh_assembly_day.jpg` (game view) and `gh_assembly_close_day.jpg` (with
+  `robot_body` for scale): `--only gh_assembly --res 1600x900`.
