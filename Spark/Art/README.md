@@ -345,3 +345,9 @@ Notes for the engine side:
 - Previews: `previews/gh_<name>_day.jpg`, the tiling check `gh_assembly_tiles_day.jpg` and the
   assembled level `gh_assembly_day.jpg` (game view) and `gh_assembly_close_day.jpg` (with
   `robot_body` for scale): `--only gh_assembly --res 1600x900`.
+invisible in the previews and a hole in the game); `SPARK_FAST=1` renders one preview per asset;
+`SPARK_HERO=1` stops after the fully built robot and the hub scene.
+
+Cost in the game: a fully built robot is eleven extra meshes and about 69k triangles on top of the
+robot's own 46k, with 2 to 10 material slots each (the hub pieces have 11 to 14). If the draw calls
+ever matter, merge slots in the engine materials rather than here.

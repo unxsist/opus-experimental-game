@@ -952,7 +952,7 @@ def build_core_arc():
             rr = (0.0165 + rib) * (0.55 + 0.45 * end)
             ph = 2 * pi * u
             return m @ V(((R + rr * cos(ph)) * cos(a), (R + rr * cos(ph)) * sin(a), rr * 1.15 * sin(ph)))
-        f, _ = b.surface(coil, 7, 12, RED, closed_u=True)
+        f, _ = b.surface(coil, 9, 12, RED, closed_u=True)       # nine sides: under the 42 degree crease, so the turns stay round
         b.uv_box(f)
         ac = rad(60 * k)
         cm = m @ Matrix.Rotation(ac, 4, "Z") @ Matrix.Translation((R, 0, 0))
