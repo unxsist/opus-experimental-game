@@ -57,6 +57,9 @@ that does not mirror Y, set `MIRROR_Y = False` in `kit/core.py` and rebuild.
 - **`Enemy_Shell`**: the enemies' armor. Near-black gunmetal, metallic, roughness about 0.35.
 - **`Hazard_Paint`**: hazard yellow, chipped to dark steel on edges. Enemies, traps, doors.
 - **`Emissive_Enemy`**: the red glow of an enemy's eye. Exactly one eye per enemy carries it.
+- **`Paint_White`, `Steel_Brushed`, `Glass_Frost`, `Carbon`, `Enamel_Red`, `Chrome`**: the augments'
+  salvage (see below). They exist in the engine already (`Tools/Editor/build_materials.py`); the
+  colors in `kit/core.py` only serve the previews.
 
 ## The robot
 
@@ -150,3 +153,73 @@ Notes for the engine side:
   horn tips at radius 1.61, shield 1.72..2.08, ring from 2.19.
 - `spawner_hatch` is one static mesh; the iris does not open. Fade the enemies in at `attach.spawn`.
 
+
+## Augments and the hub (`build_augments.py`)
+
+The robot starts as a bare enamel bulb and becomes a war machine out of parts torn off other
+machines. Every augment is a mesh, none matches the enamel, and each carries the brackets, clamps,
+bolts and cables that show it was added later.
+
+**Robot space.** Limbs, platings, the arc core and the halos are authored exactly like
+`robot_body`: origin at the core center, facing +X. Attach each at the robot's origin with identity
+transform; nothing needs an offset. They are laid out to coexist: all five limbs, any one plating,
+the arc core and all three halos fit at once without touching each other, the body, the swept
+volume of the spinning tail ring or the rotor disc. The build prints a `[clash]` report that checks
+exactly that (triangle-level, every pair), so a later change that breaks it shows up.
+
+| Asset | What and where | Manifest keys |
+| --- | --- | --- |
+| `aug_fins` | two red courier burner pods on the fin hinges, \|y\| 0.11..0.31 | `hides` (`robot_fin_l/r`), `nozzles`, `exhaust_dirs` |
+| `aug_cutter` | folded yellow maintenance arm with a blade emitter, +Y side only, under the porthole | `blade_tip`, `side` |
+| `aug_rotor` | green gearbox on a gantry over the carry handle, guard hoop | `attach.blades`, `guard_radius` |
+| `aug_rotor_blades` | hub and three blades; origin on the spin axis | `pivot_in_body`, `spin_axis` (Z), `radius` |
+| `aug_vanes` | a fan of five glass feathers on each lower flank | `pivots`, `fan_axis` |
+| `aug_tether` | cable drum, crank and three-clawed hook emitter under the nose | `hook`, `hook_dir` |
+| `aug_plate_scrap` | flat mismatched rusty plates on standoffs, straps, a hazard-paint brow | |
+| `aug_plate_bulwark` | 3 cm dark furnace-door slabs, big rivets, a slab visor | |
+| `aug_plate_mirror` | the same zones as faceted chrome | |
+| `aug_core_arc` | dynamo windings and a ring of light caged over both portholes | `attach.light_l/r` |
+| `aug_halo_nova` | a sunburst of ten capacitors, ring in the XZ plane | `center`, `axis`, `radius` |
+| `aug_halo_overdrive` | caged coil, balance wheel (+Y face), ratchet (-Y face) | `center`, `axis`, `radius` |
+| `aug_halo_swarm` | a rail of twelve darts with lit noses | `center`, `darts`, `dart_dir` |
+
+Notes for the engine side:
+
+- The game shows the robot side-on, so everything is composed for that view: the nova ring, the
+  balance wheel, the arc cage and the vanes face the camera; the three halos sit on an arc behind
+  the head (swarm on top, nova, overdrive lowest) and read as a comb, a ring and a wheel.
+- When the robot faces left (yaw 180) the camera sees its -Y flank: everything is mirrored there
+  except `aug_cutter`, which exists on +Y only, and the overdrive coil, which shows its ratchet.
+- The platings are alternatives and share their zones (`ZONES` in the script): cheeks, shoulders,
+  napes, flanks, back, rump, bib and a brow over the eye. They never enter a limb's mount.
+- `Emissive_Core` is used for nozzles, the blade edge, the hook, the arc ring and lens, the nova
+  bus, the dart noses and status lenses; the tether's live line is `Emissive_Line`.
+- `aug_vanes` uses `Glass_Frost`; in the previews it is given some transmission, the `.glb` has none.
+
+**Emitters** follow `gun_orb` instead: origin at the pod's center, muzzle toward +X, aim about Y,
+`muzzle` in the manifest. `aug_emit_scatter` also lists `muzzles` and `muzzle_dirs` (three barrels
+fanned -24/0/+24 degrees in the XZ plane); `aug_emit_lance` lists `charge_rings` (four ring centers,
+back to front) and its origin sits on the barrel axis at the front of the receiver, so it is longer
+ahead of the origin (0.31 m) than behind (0.21 m).
+
+**The hub** is world space:
+
+| Asset | Origin | Manifest keys |
+| --- | --- | --- |
+| `hub_stand` | floor center; 2.4 m across (an umbilical trails to 2.46) | `attach.robot` (0, 0, 1.3), `lamp_ring`, `clamp_angles_deg`, `clamp_tip_radius` |
+| `hub_arm` | center of its base; reaches toward +X, 1.96 m tall | `tip`, `tip_dir`, `attach.work_lamp` |
+| `hub_wall` | lower-left corner of the front face, x 0..4, z 0..4, y -0.6..0, props to y +0.32 | `tile_size_m`, `lamp_strip` |
+
+The clamps stand open on the diagonals with their jaws at z 0.81..0.91, under the hovering robot
+(its tail ends at z 0.90 when the core is at 1.3) and clear of every augment. Put the arms about
+1.6 m either side of the stand, turned so +X points at it. `previews/hub_scene.jpg` shows the set
+as intended: stand at the origin, arms at x -1.62 and +1.62 (the second turned 180 degrees), two
+wall panels 1.7 m behind.
+
+Previews: every augment is rendered on the robot (`aug_*.jpg`, `_close`, `_side`), the emitters
+beside it at the game's 1.5x, and the fully built robot as `aug_hero*.jpg` (front quarter, side,
+top, back, front, lit, and the scrap and mirror variants).
+
+Checks beyond the verifier: `SPARK_BACKFACE=1` renders every asset from six sides with back faces
+in red and counts them (Unreal culls back faces, Cycles does not, so an inside-out part is
+invisible in the previews and a hole in the game); `SPARK_FAST=1` renders one preview per asset.
