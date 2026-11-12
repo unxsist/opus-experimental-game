@@ -1255,7 +1255,7 @@ void SSparkMenu::PaintBeam(FPainter& P, const FVector2f& Screen, float ToX, floa
 	// The projector: faint lines from the robot's bulb to what it is showing. They start well clear of the robot.
 	const float FromX = Screen.X * RobotAtX;
 	const float FromY = Screen.Y * RobotAtY - 20.0f;
-	const float Skip = 0.26f;
+	const float Skip = FMath::Clamp(190.0f / FMath::Max(ToX - FromX, 1.0f), 0.26f, 0.9f);
 	const float StartX = FMath::Lerp(FromX, ToX, Skip);
 	const FLinearColor Clear = WithAlpha(Light, 0.0f);
 	Ln(P, StartX, FMath::Lerp(FromY, UpperY, Skip), ToX, UpperY, 1.0f, Clear, WithAlpha(Light, 0.16f * A));
@@ -1299,7 +1299,9 @@ SSparkMenu::FWordmark SSparkMenu::PaintWordmark(FPainter& P, const FVector2f& Sc
 	const float In = bArriving ? EaseOut(Phase(T, 0.05f, 0.8f)) : 1.0f;
 	// The right side of the hub goes dark so the light reads; the robot keeps the left.
 	const FLinearColor Dark = Srgb(InkRgb);
-	Sheet(P, Out.Left - 420.0f, -2.0f, 420.0f, Screen.Y + 4.0f, WithAlpha(Dark, 0.0f), WithAlpha(Dark, 0.72f * A), false);
+	// (On a narrow screen the dark starts later and rises faster, so it never reaches the robot.)
+	const float Fade = FMath::Clamp(Out.Left - (Screen.X * RobotAtX + 150.0f), 120.0f, 420.0f);
+	Sheet(P, Out.Left - Fade, -2.0f, Fade, Screen.Y + 4.0f, WithAlpha(Dark, 0.0f), WithAlpha(Dark, 0.72f * A), false);
 	Sheet(P, Out.Left, -2.0f, Screen.X - Out.Left + 2.0f, Screen.Y + 4.0f, WithAlpha(Dark, 0.72f * A), WithAlpha(Dark, 0.86f * A), false);
 	PaintMotes(P, Screen, A);
 	PaintFrame(P, Screen, A);

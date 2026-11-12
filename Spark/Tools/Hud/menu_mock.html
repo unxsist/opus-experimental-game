@@ -156,7 +156,7 @@ function word(str, f, x, base, A, spread, glowR, ignite) {
 function beam(tx, ty0, ty1, sy, A) {
   const rx = W * RobotX, ry = H * RobotY - 20;
   const from = t => [lerp(rx, tx, t), lerp(ry, ty0, t), lerp(ry, ty1, t), lerp(ry, sy, t)];
-  const a = from(0.26), b = from(1);
+  const a = from(Math.max(0.26, Math.min(0.9, 190 / Math.max(tx - rx, 1)))), b = from(1);
   P.line(a[0], a[1], b[0], b[1], 1, M.light, 0, 0.16 * A); P.line(a[0], a[2], b[0], b[2], 1, M.light, 0, 0.16 * A);
   P.line(a[0], a[3], b[0], b[3], 1, M.lt, 0, 0.5 * A);
 }
@@ -209,7 +209,8 @@ function wordmark(T, A, arriving) {
   const X0 = column(), base = 318;
   const In = arriving ? eo(phase(T, 0.05, 0.8)) : 1;
   // The right side of the hub goes dark so the light reads.
-  P.sheetH(X0 - 420, 0, 420, H, Ink0, 0, 0.72 * A); P.sheetH(X0, 0, W - X0, H, Ink0, 0.72 * A, 0.86 * A);
+  const fade = Math.max(120, Math.min(420, X0 - (W * RobotX + 150)));   // on a narrow screen the dark never reaches the robot
+  P.sheetH(X0 - fade, 0, fade, H, Ink0, 0, 0.72 * A); P.sheetH(X0, 0, W - X0, H, Ink0, 0.72 * A, 0.86 * A);
   motes(A); frame(A);
   word('SPARK', F.Mega, X0 - 8, base, A, 60 * (1 - In) * (1 - In), 78, arriving ? T : 100);
   const wd = P.measure('SPARK', F.Mega), y = base + 40;

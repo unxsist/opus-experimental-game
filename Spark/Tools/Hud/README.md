@@ -52,3 +52,13 @@ the other light, `time=` the running clock (moves the motes and the letters' lig
 
 The mock paints selections as on or off; the widget eases them (`HeatOf`). When the C++ changes,
 change the mock with it.
+
+# Checking the widgets without the engine
+
+`check/check.sh` compiles `SSparkHud.cpp` and `SSparkMenu.cpp` against stand-in engine headers
+(`check/stub/`) with clang, shadow warnings on. `check/check.sh run` also runs `check/menu_run.cpp`:
+the menu driven by keyboard, gamepad and mouse, the `-tour` walk (it prints the states it visited),
+other screen shapes and a storm of random input, under the sanitizers. A clean run says the code is
+consistent with itself and with the game's own headers; it cannot say every engine call is spelled
+the way the engine spells it. When a widget starts using an engine type the stubs do not know, add
+it to `check/stub/CoreMinimal.h`.
