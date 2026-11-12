@@ -28,3 +28,27 @@ Views:
 fills the screen with bolts and explosions, both to test legibility. `&health=1` sets the health.
 
 When the C++ layout changes, change the mock with it.
+
+# Menu mock
+
+`menu_mock.html` is the same for `Source/Spark/Private/SSparkMenu.cpp` (title, main menu, level
+select, settings, pause). Same fonts next to the file, same way to render:
+
+    chromium --headless=new --allow-file-access-from-files --window-size=1920,1080 \
+      --screenshot=out.png "file://$PWD/menu_mock.html?w=1920&h=1080&view=settings&tab=1&row=0"
+
+| view | shows | parameters |
+| --- | --- | --- |
+| `title` | the word, the poster lines, "press any key" | |
+| `main` | the main menu | `sel=` the item, `progress=0` a fresh save (no CONTINUE), `keep=1` the word was already up |
+| `levels` | the level cards | `sel=` the card, `cleared=` how many levels are open |
+| `settings` | the settings | `tab=0..3` (3 is the controls page), `row=` the row (`-1` the tab bar) |
+| `pause` | the pause screen over a frozen fight | `sel=` the item |
+
+On any view: `t=` seconds since the screen arrived (the arrival is over by 2), `st=` seconds since
+the selection moved, `out=0..1` how far it has left, `confirm=new` or `confirm=reset` with `csel=0|1`
+the question on top, `pad=1` gamepad prompts, `contrast=1` the high-contrast setting, `amber=1`
+the other light, `time=` the running clock (moves the motes and the letters' light).
+
+The mock paints selections as on or off; the widget eases them (`HeatOf`). When the C++ changes,
+change the mock with it.
