@@ -48,6 +48,14 @@ MATERIALS = {
     "Emissive_Enemy": ((1.00, 0.10, 0.05), 0.4, 0.0, {"emit": 9.0}),
     "Enemy_Shell": ((0.075, 0.08, 0.09), 0.36, 0.9, {}),
     "Hazard_Paint": ((0.93, 0.66, 0.05), 0.48, 0.0, {}),
+    # Augment slots (build_augments.py): the salvage the robot bolts onto itself. All exist in the
+    # engine (Tools/Editor/build_materials.py); the colors here only serve the previews.
+    "Paint_White": ((0.90, 0.91, 0.92), 0.38, 0.0, {}),
+    "Steel_Brushed": ((0.72, 0.73, 0.75), 0.30, 1.0, {}),
+    "Glass_Frost": ((0.62, 0.86, 0.82), 0.10, 0.0, {}),
+    "Carbon": ((0.085, 0.085, 0.095), 0.45, 0.3, {}),
+    "Enamel_Red": ((0.72, 0.10, 0.08), 0.28, 0.2, {}),
+    "Chrome": ((0.95, 0.95, 0.96), 0.07, 1.0, {}),
 }
 
 
