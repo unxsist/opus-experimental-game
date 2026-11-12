@@ -58,6 +58,20 @@ MATERIALS = {
 MIRROR_Y = True
 
 
+def _merge_slot_files():
+    """Level kits bring their own slots in kit/slots_*.py (a SLOTS dict each, same tuples as
+    MATERIALS). Names already in MATERIALS win."""
+    import glob
+    import importlib
+    for path in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "slots_*.py"))):
+        mod = importlib.import_module("." + os.path.basename(path)[:-3], __package__)
+        for name, spec in mod.SLOTS.items():
+            MATERIALS.setdefault(name, spec)
+
+
+_merge_slot_files()
+
+
 def scene_pos(p):
     """Game-space point -> Blender scene (export space) point."""
     p = Vector(p)
