@@ -1034,7 +1034,11 @@ bool ASparkCharacter::TickBot(ASparkLevel* Level, float DeltaTime)
 	// It sees a bolt late and cannot flip colors again right away: a hard-pressed player, not a perfect one.
 	const bool bBolt = Level->BoltNear(P, 150.0f, Incoming);
 	BotSwitchClock -= DeltaTime;
-	if (bBolt && Incoming != Polarity && BotSwitchClock <= 0.0f)
+	// Nobody concentrates for a whole level: every few seconds its guard drops for a moment
+	// (longer and more often the further it has come, where a real player is busiest).
+	const float Tired = 0.25f * FMath::Clamp(Spark::LevelIndex, 0, 3);
+	const bool bLapse = Tired > 0.0f && !Level->IsSurgeActive() && !Level->IsChaseActive() && FMath::Fmod(Clock, 4.2f) < 0.5f + 0.9f * Tired;
+	if (bBolt && Incoming != Polarity && BotSwitchClock <= 0.0f && !bLapse)
 	{
 		// Quick, not perfect: it reads a bolt's color late, and cannot flicker between the two.
 		SwitchPolarity();
@@ -1116,7 +1120,7 @@ bool ASparkCharacter::TickBot(ASparkLevel* Level, float DeltaTime)
 		BotAim = AutoDir > 0.0f ? 0.0f : PI;
 	}
 	// Bolts about to land that cannot be swallowed: send them back.
-	if (BotBladeClock <= 0.0f && bBolt && Level->CountShots(P, 200.0f) >= 3)
+	if (BotBladeClock <= 0.0f && bBolt && !bLapse && Level->CountShots(P, 200.0f) >= 3)
 	{
 		StartBlade();
 		BotBladeClock = 0.3f;
@@ -1125,7 +1129,11 @@ bool ASparkCharacter::TickBot(ASparkLevel* Level, float DeltaTime)
 	// Skills.
 	const int32 Close = Level->CountEnemies(P, 470.0f);
 	const int32 Storm = Level->CountShots(P, 340.0f);
-	if (Energy >= 1.0f && (Close >= 3 || Storm >= 8 || (Health <= 2 && (Close >= 1 || Storm >= 3))))
+	if (bLapse)
+	{
+		// (nothing clever while the guard is down)
+	}
+	else if (Energy >= 1.0f && (Close >= 3 || Storm >= 8 || (Health <= 2 && (Close >= 1 || Storm >= 3))))
 	{
 		CastNova();
 	}
