@@ -1,4 +1,6 @@
 #include "SparkGameMode.h"
+#include "SparkFlow.h"
+#include "SparkProfile.h"
 
 #include "Engine/Engine.h"
 #include "Misc/CommandLine.h"
@@ -34,7 +36,14 @@ void ASparkGameMode::InitGame(const FString& MapName, const FString& Options, FS
 			Spark::LevelIndex = FMath::Clamp(OneBased - 1, 0, Spark::LevelCount - 1);
 		}
 	}
+	static bool bLoadedProfile = false;
+	if (!bLoadedProfile)
+	{
+		bLoadedProfile = true;
+		FSparkProfile::Get().Load();
+	}
 	UWorld* World = GetWorld();
+	FSparkFlow::Bind(World, true, Spark::LevelIndex);
 	World->SpawnActor<ASparkFx>(ASparkFx::StaticClass(), FTransform::Identity);
 	World->SpawnActor<ASparkAudio>(ASparkAudio::StaticClass(), FTransform::Identity);
 	ASparkLevel* Level = World->SpawnActor<ASparkLevel>(ASparkLevel::StaticClass(), FTransform::Identity);

@@ -855,7 +855,7 @@ void ASparkLevel::UpdateShots(ASparkCharacter* Player, const FBox& PlayerBox, fl
 		const FLinearColor Color = Spark::Color(S.Color);
 		bool bGone = S.Life <= 0.0f;
 		// The robot's bolts are fast: move them in short steps so nothing thin is skipped.
-		const int32 Steps = S.bFriendly ? FMath::Clamp(FMath::CeilToInt(S.Vel.Size() * DeltaTime / 45.0f), 1, 6) : 1;
+		const int32 Steps = S.bFriendly ? FMath::Clamp(FMath::CeilToInt(S.Vel.Size() * DeltaTime / 45.0f), 1, 8) : 1;
 		for (int32 StepIndex = 0; StepIndex < Steps && !bGone; ++StepIndex)
 		{
 			Prev = S.Pos;

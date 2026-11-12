@@ -324,7 +324,7 @@ void ASparkCharacter::FireWeapon()
 
 	if (Weapon == 0)
 	{
-		Level->FireShot(Muzzle, Along(Angle + FMath::FRandRange(-0.022f, 0.022f)), Kit::PulseSpeed, 1.0f, Polarity, true, 1.1f);
+		Level->FireShot(Muzzle, Along(Angle + FMath::FRandRange(-0.008f, 0.008f)), Kit::PulseSpeed, 1.0f, Polarity, true, 0.7f);
 		FireCooldown = Kit::PulseInterval;
 		Recoil = 0.6f;
 		Trauma = FMath::Max(Trauma, 0.1f);
@@ -334,7 +334,7 @@ void ASparkCharacter::FireWeapon()
 		for (int32 i = 0; i < Kit::ScatterPellets; ++i)
 		{
 			const float Off = FMath::Lerp(-Kit::ScatterSpread, Kit::ScatterSpread, i / static_cast<float>(Kit::ScatterPellets - 1)) + FMath::FRandRange(-0.03f, 0.03f);
-			Level->FireShot(Muzzle, Along(Angle + Off), FMath::FRandRange(2800.0f, 3300.0f), 1.0f, Polarity, true, 0.34f, false, 1.25f);
+			Level->FireShot(Muzzle, Along(Angle + Off), FMath::FRandRange(3600.0f, 4300.0f), 1.0f, Polarity, true, 0.27f, false, 1.25f);
 		}
 		FireCooldown = Kit::ScatterInterval;
 		Recoil = 1.0f;
@@ -893,7 +893,17 @@ void ASparkCharacter::UpdateCombatVisual(float DeltaTime)
 // ---------------------------------------------------------------------------------------------
 // Input
 
-void ASparkCharacter::OnFire(const FInputActionValue& Value) { bFireHeld = true; }
+void ASparkCharacter::OnFire(const FInputActionValue& Value)
+{
+	bFireHeld = true;
+	// The first shot leaves the instant the button goes down, not on the next tick of the fire clock.
+	if (!bDead && !bFinished && Weapon != 2 && FireCooldown <= 0.03f && !bDashing && !bGrappling && BladeTime <= 0.0f)
+	{
+		UpdateAim(0.0f);
+		FireCooldown = 0.0f;
+		FireWeapon();
+	}
+}
 void ASparkCharacter::OnFireDone(const FInputActionValue& Value) { bFireHeld = false; }
 void ASparkCharacter::OnBlade(const FInputActionValue& Value) { StartBlade(); }
 void ASparkCharacter::OnGrapple(const FInputActionValue& Value) { StartGrapple(); }
