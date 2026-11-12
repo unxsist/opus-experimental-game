@@ -1149,7 +1149,7 @@
         1.007
       ],
       "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
-      "triangles": 4312,
+      "triangles": 4412,
       "material_slots": [
         "Metal_Bare",
         "Metal_Brass",
@@ -1188,7 +1188,7 @@
         1.007
       ],
       "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
-      "triangles": 8312,
+      "triangles": 9180,
       "material_slots": [
         "Metal_Bare",
         "Metal_Brass",
@@ -1197,6 +1197,7 @@
         "Vine",
         "Moss",
         "Leaf_Fern",
+        "Leaf_Lush",
         "Rubber_Black",
         "Concrete",
         "Hull_Green"
@@ -1231,7 +1232,7 @@
         2.007
       ],
       "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
-      "triangles": 9707,
+      "triangles": 9899,
       "material_slots": [
         "Metal_Bare",
         "Metal_Brass",
@@ -1275,7 +1276,7 @@
         2.007
       ],
       "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
-      "triangles": 18800,
+      "triangles": 20038,
       "material_slots": [
         "Metal_Bare",
         "Metal_Brass",
@@ -1286,6 +1287,7 @@
         "Leaf_Fern",
         "Moss",
         "Steel_Brushed",
+        "Leaf_Lush",
         "Concrete",
         "Hull_Green"
       ],
@@ -1319,7 +1321,7 @@
         1.007
       ],
       "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
-      "triangles": 12552,
+      "triangles": 12928,
       "material_slots": [
         "Metal_Bare",
         "Metal_Brass",
@@ -1360,7 +1362,7 @@
         2.007
       ],
       "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
-      "triangles": 16512,
+      "triangles": 16888,
       "material_slots": [
         "Metal_Bare",
         "Metal_Brass",
@@ -1406,7 +1408,7 @@
         2.007
       ],
       "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
-      "triangles": 25444,
+      "triangles": 27612,
       "material_slots": [
         "Metal_Bare",
         "Metal_Brass",
@@ -1417,6 +1419,8 @@
         "Emissive_Line",
         "Moss",
         "Leaf_Fern",
+        "Vine",
+        "Leaf_Lush",
         "Light_Panel",
         "Concrete",
         "Hull_Green"
