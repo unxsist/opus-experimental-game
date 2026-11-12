@@ -50,7 +50,7 @@ namespace Tune
 	constexpr float StompBounce = 1280.0f;
 	constexpr float CameraDistance = 2150.0f;
 	constexpr float CameraFov = 42.0f;
-	const FVector RotorPivot(0.0f, 0.0f, 34.0f);   // where the lift rotor's blades spin, in the body's space (Art/Export/manifest.json)
+	const FVector RotorPivot(4.5f, 0.0f, 39.8f);   // where the lift rotor's blades spin, in the body's space (aug_rotor_blades.pivot_in_body in Art/Export/manifest.json)
 	constexpr float CoreCandelas = 700.0f;
 	constexpr float FillCandelas = 260.0f;
 }

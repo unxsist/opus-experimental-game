@@ -1667,11 +1667,11 @@ void SSparkMenu::PaintLevels(FPainter& P, const FVector2f& Screen, float T, floa
 	float Lift = 0.0f;
 	for (int32 i = 0; i < Count; ++i)
 	{
-		const FString Tag = Profile.IsUnlocked(i) || i == 0
+		const FString TagText = Profile.IsUnlocked(i) || i == 0
 			? FString(Levels[i].Tagline)
 			: FString::Printf(TEXT("Clear %s to open the way."), *TitleCase(Levels[i - 1].Name));
 		Wrap(P, Levels[i].Name, Font_Name, Inner, NameLines[i]);
-		Wrap(P, Tag, Font_Body, Inner, TagLines[i]);
+		Wrap(P, TagText, Font_Body, Inner, TagLines[i]);
 		Lift = FMath::Max(Lift, NameDrop + NameLines[i].Num() * 34.0f + TagLines[i].Num() * 24.0f - (BestDrop - 66.0f));
 	}
 

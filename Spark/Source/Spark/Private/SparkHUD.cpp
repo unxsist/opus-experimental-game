@@ -139,13 +139,13 @@ void ASparkHUD::Tick(float DeltaSeconds)
 	{
 		TickTour(DeltaSeconds);
 	}
-	const ESparkScreen Screen = FSparkFlow::Screen();
+	const ESparkScreen UpNow = FSparkFlow::Screen();
 	// Re-assert the focus if something took it (a click on the bare viewport, alt-tab).
 	const bool bLostFocus = Focused.IsValid() && !Focused->HasAnyUserFocus().IsSet();
-	if (ShownScreen != static_cast<int32>(Screen) || bLostFocus)
+	if (ShownScreen != static_cast<int32>(UpNow) || bLostFocus)
 	{
-		ShownScreen = static_cast<int32>(Screen);
-		ShowScreen(Screen);
+		ShownScreen = static_cast<int32>(UpNow);
+		ShowScreen(UpNow);
 	}
 
 	FSparkHudFrame Frame;
