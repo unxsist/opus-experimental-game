@@ -84,6 +84,7 @@ private:
 	static constexpr float CardHeight = 660.0f;
 	static constexpr float CardMaxWidth = 392.0f;
 	static constexpr float LeaveTime = 0.16f;            // a screen takes this long to go
+	static constexpr float PingTime = 0.35f;             // the ring that leaves a marker when the selection lands
 	static constexpr float TourStep = 1.2f;
 	static constexpr int32 MaxItems = 8;                 // the longest list on any screen
 	static constexpr int32 NumTabs = 4;
@@ -192,7 +193,7 @@ private:
 	void PaintMotes(SparkHud::FPainter& P, const FVector2f& Screen, float A) const;
 	void PaintFrame(SparkHud::FPainter& P, const FVector2f& Screen, float A) const;
 	void PaintBeam(SparkHud::FPainter& P, const FVector2f& Screen, float ToX, float UpperY, float LowerY, float SelectedY, float A) const;
-	void PaintWord(SparkHud::FPainter& P, const FString& Word, SparkHud::EFont Font, float X, float Base, float A, float Spread, float GlowRadius) const;
+	void PaintWord(SparkHud::FPainter& P, const FString& Word, SparkHud::EFont Font, float X, float Base, float A, float Spread, float GlowRadius, float Ignite) const;
 	FWordmark PaintWordmark(SparkHud::FPainter& P, const FVector2f& Screen, float T, float A, bool bArriving) const;
 	float PaintLumen(SparkHud::FPainter& P, float X, float Base, float A, float Align) const;
 	void PaintHeader(SparkHud::FPainter& P, const FVector2f& Screen, const TCHAR* Kicker, const TCHAR* Name, float T, float A) const;

@@ -92,9 +92,9 @@ int32 SSparkMenu::RowsOf(int32 TabIndex, const FRow*& OutRows)
 	};
 	switch (TabIndex)
 	{
-	case 0: OutRows = Sound; return UE_ARRAY_COUNT(Sound);
-	case 1: OutRows = Display; return UE_ARRAY_COUNT(Display);
-	case 2: OutRows = Play; return UE_ARRAY_COUNT(Play);
+	case 0: OutRows = Sound; return static_cast<int32>(UE_ARRAY_COUNT(Sound));
+	case 1: OutRows = Display; return static_cast<int32>(UE_ARRAY_COUNT(Display));
+	case 2: OutRows = Play; return static_cast<int32>(UE_ARRAY_COUNT(Play));
 	default: OutRows = nullptr; return 0;
 	}
 }
@@ -106,10 +106,10 @@ int32 SSparkMenu::OptionsOf(int32 Field, const TCHAR* const*& OutNames)
 	if (Field == Set_Window)
 	{
 		OutNames = Window;
-		return UE_ARRAY_COUNT(Window);
+		return static_cast<int32>(UE_ARRAY_COUNT(Window));
 	}
 	OutNames = Quality;
-	return UE_ARRAY_COUNT(Quality);
+	return static_cast<int32>(UE_ARRAY_COUNT(Quality));
 }
 
 float* SSparkMenu::SliderField(FSparkSettings& Settings, int32 Field)
@@ -386,15 +386,17 @@ void SSparkMenu::Step(float DeltaTime, bool bResumed)
 	// Screens: the shown one leaves (short), then the wanted one arrives.
 	const ESparkScreen Wanted = FSparkFlow::Screen();
 	NextScreen = Wanted;
-	if (ShownScreen != Wanted)
+	if (bResumed)
 	{
-		if (bResumed || !Handles(ShownScreen))
+		// Back from being hidden: whatever is up arrives afresh, even if it is the screen that was up before.
+		Dimmed = 0.0f;
+		Arrive(Wanted, ESparkScreen::None);
+	}
+	else if (ShownScreen != Wanted)
+	{
+		if (!Handles(ShownScreen))
 		{
-			if (bResumed)
-			{
-				Dimmed = 0.0f;
-			}
-			Arrive(Wanted, bResumed ? ESparkScreen::None : ShownScreen);
+			Arrive(Wanted, ShownScreen);
 		}
 		else
 		{
@@ -875,9 +877,8 @@ const SSparkMenu::FHit* SSparkMenu::HitAt(const FVector2f& Local) const
 
 FVector2f SSparkMenu::LocalMouse(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) const
 {
-	const FVector2D Absolute = MouseEvent.GetScreenSpacePosition();
-	const FVector2D Local = MyGeometry.AbsoluteToLocal(Absolute);
-	return FVector2f(static_cast<float>(Local.X), static_cast<float>(Local.Y));
+	const FVector2f Local = MyGeometry.AbsoluteToLocal(MouseEvent.GetScreenSpacePosition());
+	return Local;
 }
 
 FReply SSparkMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent)
@@ -1222,12 +1223,12 @@ void SSparkMenu::PaintMotes(FPainter& P, const FVector2f& Screen, float A) const
 	const FLinearColor Amber = Srgb(AmberRgb);
 	for (int32 i = 0; i < 28; ++i)
 	{
-		const auto Hash = [i](float N) { return FMath::Frac(FMath::Sin(i * 127.1f + N * 311.7f) * 43758.5453f); };
-		const float X = Screen.X * (0.3f + 0.7f * Hash(2.0f)) + FMath::Sin(MenuTime * (0.2f + 0.3f * Hash(3.0f)) + i) * 24.0f;
-		const float Y = Screen.Y - FMath::Fmod(MenuTime * (8.0f + 18.0f * Hash(1.0f)) + Hash(4.0f) * Screen.Y, Screen.Y);
-		const float Twinkle = 0.5f + 0.5f * FMath::Sin(MenuTime * (1.0f + 2.0f * Hash(5.0f)) + i * 1.7f);
+		const auto Rand = [i](float N) { return FMath::Frac(FMath::Sin(i * 127.1f + N * 311.7f) * 43758.5453f); };
+		const float X = Screen.X * (0.3f + 0.7f * Rand(2.0f)) + FMath::Sin(MenuTime * (0.2f + 0.3f * Rand(3.0f)) + i) * 24.0f;
+		const float Y = Screen.Y - FMath::Fmod(MenuTime * (8.0f + 18.0f * Rand(1.0f)) + Rand(4.0f) * Screen.Y, Screen.Y);
+		const float Twinkle = 0.5f + 0.5f * FMath::Sin(MenuTime * (1.0f + 2.0f * Rand(5.0f)) + i * 1.7f);
 		const float Am = A * Twinkle * FMath::Min3(1.0f, Y / 160.0f, (Screen.Y - Y) / 160.0f);
-		P.Glow(FVector2f(X, Y), 9.0f + 6.0f * Hash(6.0f), i % 5 == 0 ? Amber : Light, 0.5f * Am);
+		P.Glow(FVector2f(X, Y), 9.0f + 6.0f * Rand(6.0f), i % 5 == 0 ? Amber : Light, 0.5f * Am);
 		P.Disc(FVector2f(X, Y), 1.1f, White(0.8f * Am));
 	}
 }
@@ -1262,14 +1263,15 @@ void SSparkMenu::PaintBeam(FPainter& P, const FVector2f& Screen, float ToX, floa
 	Ln(P, StartX, FMath::Lerp(FromY, SelectedY, Skip), ToX, SelectedY, 1.0f, Clear, WithAlpha(Lit(), 0.5f * A));
 }
 
-void SSparkMenu::PaintWord(FPainter& P, const FString& Word, EFont Font, float X, float Base, float A, float Spread, float GlowRadius) const
+void SSparkMenu::PaintWord(FPainter& P, const FString& Word, EFont Font, float X, float Base, float A, float Spread, float GlowRadius, float Ignite) const
 {
 	// A word whose letters each carry their own light: a slow wave runs through them, and now and then one stutters like a tube.
+	// When the word arrives (Ignite: seconds since), the letters strike one after another, each with a flash and a stumble.
 	if (A <= 0.002f)
 	{
 		return;
 	}
-	const float Step = P.TrackingOf(Font) + Spread;
+	const float LetterGap = P.TrackingOf(Font) + Spread;
 	const float Cap = CapHeight(Fonts[Font].Size);
 	const int32 Beat = FMath::FloorToInt(MenuTime * 9.0f);
 	float Pen = X;
@@ -1279,9 +1281,13 @@ void SSparkMenu::PaintWord(FPainter& P, const FString& Word, EFont Font, float X
 		const float Width = P.Measure(Letter, Font);
 		const float Wave = 0.5f + 0.5f * FMath::Sin(MenuTime * 1.7f - i * 0.9f);
 		const float Stutter = ((Beat * 7 + i * 13) % 61 == 0) ? 0.45f : 1.0f;
-		P.Glow(FVector2f(Pen + 0.5f * Width, Base - 0.5f * Cap), GlowRadius * 1.5f, GlowRadius, Light, A * (0.1f + 0.16f * Wave) * Stutter);
-		P.Text(Letter, Font, Pen, Base, WithAlpha(Mix(Light, FLinearColor::White, 0.72f + 0.28f * Wave), A * (0.8f + 0.2f * Wave) * Stutter));
-		Pen += Width + Step;
+		const float Since = Ignite - 0.15f - i * 0.11f;
+		const float Struck = Since < 0.0f ? 0.0f : (Since < 0.05f ? 1.0f : (Since < 0.09f ? 0.2f : (Since < 0.17f ? 1.0f : (Since < 0.2f ? 0.55f : 1.0f))));
+		const float Burst = Since < 0.0f ? 0.0f : FMath::Exp(-9.0f * Since);
+		const FVector2f Middle(Pen + 0.5f * Width, Base - 0.5f * Cap);
+		P.Glow(Middle, GlowRadius * 1.5f, GlowRadius, Light, A * Struck * ((0.1f + 0.16f * Wave) * Stutter + 0.55f * Burst));
+		P.Text(Letter, Font, Pen, Base, WithAlpha(Mix(Light, FLinearColor::White, FMath::Min(0.72f + 0.28f * Wave + Burst, 1.0f)), A * Struck * (0.8f + 0.2f * Wave) * Stutter));
+		Pen += Width + LetterGap;
 	}
 }
 
@@ -1290,7 +1296,7 @@ SSparkMenu::FWordmark SSparkMenu::PaintWordmark(FPainter& P, const FVector2f& Sc
 	FWordmark Out;
 	Out.Left = FMath::Min(Screen.X - 760.0f, Screen.X * 0.62f);
 	Out.LineY = WordBase + 40.0f;
-	const float In = bArriving ? EaseOut(Phase(T, 0.05f, 0.7f)) : 1.0f;
+	const float In = bArriving ? EaseOut(Phase(T, 0.05f, 0.8f)) : 1.0f;
 	// The right side of the hub goes dark so the light reads; the robot keeps the left.
 	const FLinearColor Dark = Srgb(InkRgb);
 	Sheet(P, Out.Left - 420.0f, -2.0f, 420.0f, Screen.Y + 4.0f, WithAlpha(Dark, 0.0f), WithAlpha(Dark, 0.72f * A), false);
@@ -1299,9 +1305,9 @@ SSparkMenu::FWordmark SSparkMenu::PaintWordmark(FPainter& P, const FVector2f& Sc
 	PaintFrame(P, Screen, A);
 
 	const FString Word(TEXT("SPARK"));
-	PaintWord(P, Word, Font_Mega, Out.Left - 8.0f, WordBase, A * In, 60.0f * FMath::Square(1.0f - In), 78.0f);
+	PaintWord(P, Word, Font_Mega, Out.Left - 8.0f, WordBase, A, 60.0f * FMath::Square(1.0f - In), 78.0f, bArriving ? T : 100.0f);
 	Out.Width = P.Measure(Word, Font_Mega);
-	const float Reach = Out.Width * (bArriving ? EaseOut(Phase(T, 0.35f, 0.6f)) : 1.0f);
+	const float Reach = Out.Width * (bArriving ? EaseOut(Phase(T, 0.45f, 0.6f)) : 1.0f);
 	Ln(P, Out.Left, Out.LineY, Out.Left + Reach, Out.LineY, 1.0f, White(0.75f * A), White(0.1f * A));
 	// A spark runs along the hairline.
 	const float Run = FMath::Frac(MenuTime * 0.23f);
@@ -1339,7 +1345,7 @@ void SSparkMenu::PaintHeader(FPainter& P, const FVector2f& Screen, const TCHAR* 
 	P.Vignette(Screen, FLinearColor::Black, 0.5f * A, 0.4f);
 	PaintFrame(P, Screen, A);
 	P.Text(Kicker, Font_Kicker, Edge, HeadBase - 62.0f, WithAlpha(Lt, A * Phase(T, 0.1f, 0.25f)));
-	P.Text(Name, Font_Moment, Edge - 3.0f, HeadBase, White(A * In), 0.0f, 26.0f * (1.0f - In));
+	P.Text(Name, Font_Moment, Edge - 3.0f, HeadBase, White(A * In), 0.0f, 26.0f * (1.0f - In) + 14.0f * (1.0f - A));
 	const float Y = HeadBase + 30.0f;
 	Ln(P, Edge, Y, Edge + (Screen.X - 2.0f * Edge) * In, Y, 1.0f, White(0.5f * A), White(0.06f * A));
 	Ln(P, Edge, Y, Edge + 150.0f * In, Y, 2.0f, WithAlpha(Lt, A), WithAlpha(Light, 0.0f));
@@ -1412,6 +1418,12 @@ void SSparkMenu::PaintItem(FPainter& P, const TCHAR* Label, float X, float Base,
 		Ln(P, X - 46.0f, CenterY + 26.0f, X + 480.0f, CenterY + 26.0f, 1.0f, WithAlpha(Lt, 0.7f * Hot), WithAlpha(Lt, 0.0f));
 		P.Glow(FVector2f(X - 22.0f, CenterY), 26.0f + 14.0f * PressFlash, Light, 0.85f * Hot);
 		P.Spark(FVector2f(X - 22.0f, CenterY), 9.0f, White(Hot), MenuTime * 0.9f);
+		if (Heat > 0.5f && SelTime < PingTime)
+		{
+			// The selection has just landed here: a ring leaves the marker.
+			const float Ping = SelTime / PingTime;
+			P.Ring(FVector2f(X - 22.0f, CenterY), 9.0f + 24.0f * EaseOut(Ping), 1.2f, WithAlpha(Lt, Hot * (1.0f - Ping)));
+		}
 	}
 	const float TextX = X + 14.0f * Heat + 30.0f * (1.0f - In);
 	const float Width = P.Text(Label, Font_Item, TextX, Base, White(A * In * FMath::Lerp(Soft(0.5f), 1.0f, Heat)), 0.0f, 2.5f * Heat + 10.0f * (1.0f - In));
@@ -1434,6 +1446,10 @@ int32 SSparkMenu::OnPaint(const FPaintArgs& Args, const FGeometry& AllottedGeome
 	}
 
 	const FVector2f Screen = AllottedGeometry.GetLocalSize();
+	if (Screen.X < 1.0f || Screen.Y < 1.0f)
+	{
+		return LayerId;
+	}
 	int32 Layer = LayerId;
 	OutDrawElements.PushClip(FSlateClippingZone(AllottedGeometry));
 	{
@@ -1528,7 +1544,7 @@ void SSparkMenu::PaintMain(FPainter& P, const FVector2f& Screen, float T, float 
 		const float Heat = Smooth(HeatOf[i]);
 		Ln(P, X0 - 46.0f, Base - HalfCap, X0 - 38.0f, Base - HalfCap, 1.0f, White(0.4f * RailA), White(0.4f * RailA));
 		const FString Extra = Items[i] == Main_Continue ? FString::Printf(TEXT("LEVEL %02d  /  %s"), NextLevel + 1, NextName) : FString();
-		PaintItem(P, Labels[Items[i]], X0, Base, Heat, A, EaseOut(Phase(T, 0.06f + i * 0.045f, 0.3f)), Extra);
+		PaintItem(P, Labels[Items[i]], X0, Base, Heat, A, A * EaseOut(Phase(T, 0.06f + i * 0.045f, 0.3f)), Extra);
 		AddHit(FVector2f(X0 - 46.0f, Base - HalfCap - 0.5f * ItemPitch), FVector2f(X0 + 594.0f, Base - HalfCap + 0.5f * ItemPitch), Hit_Item, i);
 		BeamY += (Base - HalfCap) * (Heat + 0.001f);
 		BeamWeight += Heat + 0.001f;
@@ -1667,17 +1683,17 @@ void SSparkMenu::PaintLevels(FPainter& P, const FVector2f& Screen, float T, floa
 	float Lift = 0.0f;
 	for (int32 i = 0; i < Count; ++i)
 	{
-		const FString Tag = Profile.IsUnlocked(i) || i == 0
+		const FString Blurb = Profile.IsUnlocked(i) || i == 0
 			? FString(Levels[i].Tagline)
 			: FString::Printf(TEXT("Clear %s to open the way."), *TitleCase(Levels[i - 1].Name));
 		Wrap(P, Levels[i].Name, Font_Name, Inner, NameLines[i]);
-		Wrap(P, Tag, Font_Body, Inner, TagLines[i]);
+		Wrap(P, Blurb, Font_Body, Inner, TagLines[i]);
 		Lift = FMath::Max(Lift, NameDrop + NameLines[i].Num() * 34.0f + TagLines[i].Num() * 24.0f - (BestDrop - 66.0f));
 	}
 
 	for (int32 i = 0; i < Count; ++i)
 	{
-		const float In = EaseOut(Phase(T, 0.1f + i * 0.07f, 0.4f));
+		const float In = A * EaseOut(Phase(T, 0.1f + i * 0.07f, 0.4f));   // (times A: a card leaves the way it came)
 		const float Ac = A * In;
 		const float Heat = Smooth(HeatOf[i]);
 		const bool bOpen = Profile.IsUnlocked(i);
@@ -1790,15 +1806,15 @@ void SSparkMenu::PaintLevels(FPainter& P, const FVector2f& Screen, float T, floa
 		if (Heat > 0.002f)
 		{
 			const float Hot = Heat * Ac;
-			const float Tick = 16.0f;
+			const float TickLength = 16.0f;
 			for (int32 Corner = 0; Corner < 4; ++Corner)
 			{
 				const float SX = (Corner & 1) ? -1.0f : 1.0f;
 				const float SY = (Corner & 2) ? -1.0f : 1.0f;
 				const float TickX = SX > 0.0f ? X - 7.0f : X + CardWidth + 7.0f;
 				const float TickY = SY > 0.0f ? Y - 7.0f : Y + CardHeight + 7.0f;
-				Ln(P, TickX, TickY, TickX + SX * Tick, TickY, 1.5f, White(Hot), White(Hot));
-				Ln(P, TickX, TickY, TickX, TickY + SY * Tick, 1.5f, White(Hot), White(Hot));
+				Ln(P, TickX, TickY, TickX + SX * TickLength, TickY, 1.5f, White(Hot), White(Hot));
+				Ln(P, TickX, TickY, TickX, TickY + SY * TickLength, 1.5f, White(Hot), White(Hot));
 			}
 			const float Pulse = 0.5f + 0.5f * FMath::Sin(MenuTime * 3.0f);
 			if (bOpen)
@@ -1871,7 +1887,7 @@ void SSparkMenu::PaintSettings(FPainter& P, const FVector2f& Screen, float T, fl
 	for (int32 i = 0; i < Count; ++i)
 	{
 		const FRow& Shown = Rows[i];
-		const float In = EaseOut(Phase(T, 0.14f + i * 0.05f, 0.3f));
+		const float In = A * EaseOut(Phase(T, 0.14f + i * 0.05f, 0.3f));
 		const float Ac = A * In;
 		const float Heat = Smooth(HeatOf[i]);
 		const float CenterY = RowsTop + i * RowPitch;
@@ -2042,7 +2058,10 @@ void SSparkMenu::PaintDial(FPainter& P, const FVector2f& Screen, const FRow& Sho
 		P.Ring(C, R, 3.0f, WithAlpha(HotLt, Ac), 0.0f, Sweep);
 		P.Glow(Tip, 22.0f, Hot, Ac);
 		P.Disc(Tip, 3.5f, White(Ac));
-		Big = FString::FromInt(FMath::RoundToInt(Value * 100.0f));
+		// Nothing is OFF and everything is MAX; in between, the number.
+		const int32 Percent = FMath::RoundToInt(Value * 100.0f);
+		Big = Percent <= 0 ? FString(TEXT("OFF")) : (Percent >= 100 ? FString(TEXT("MAX")) : FString::FromInt(Percent));
+		BigAlpha = Percent <= 0 ? 0.45f : 1.0f;
 	}
 	else if (Shown.Kind == Row_Choice)
 	{
@@ -2124,7 +2143,8 @@ void SSparkMenu::PaintControls(FPainter& P, const FVector2f& Screen, float T, fl
 	const bool bNotes = Screen.X > 1700.0f;
 	P.Text(TEXT("KEYBOARD AND MOUSE"), Font_Label, KeysX, Top - 34.0f, WithAlpha(Lit(), HeadA));
 	P.Text(TEXT("GAMEPAD"), Font_Label, PadX, Top - 34.0f, WithAlpha(Lit(), HeadA));
-	for (int32 i = 0; i < UE_ARRAY_COUNT(Controls); ++i)
+	const int32 NumControls = static_cast<int32>(UE_ARRAY_COUNT(Controls));
+	for (int32 i = 0; i < NumControls; ++i)
 	{
 		const FControl& Control = Controls[i];
 		const float Ac = A * EaseOut(Phase(T, 0.14f + i * 0.02f, 0.3f));
@@ -2180,7 +2200,7 @@ void SSparkMenu::PaintPause(FPainter& P, const FVector2f& Screen, float T, float
 	{
 		P.Text(FString::Printf(TEXT("LEVEL %02d  /  %s"), Level + 1, Levels[Level].Name), Font_Kicker, CenterX, Base - 92.0f, WithAlpha(Lt, A * Phase(T, 0.1f, 0.25f)), 0.5f);
 	}
-	P.Text(TEXT("PAUSED"), Font_Moment, CenterX, Base, White(A * In), 0.5f, 30.0f * FMath::Square(1.0f - In));
+	P.Text(TEXT("PAUSED"), Font_Moment, CenterX, Base, White(A * In), 0.5f, 30.0f * FMath::Square(1.0f - In) + 14.0f * (1.0f - A));
 	const FVector2f Mid(CenterX, Base + 34.0f);
 	P.FadeLine(Mid, 300.0f * In, 1.0f, White(0.75f * A));
 	P.Glow(Mid, 16.0f, Light, 0.9f * A);
@@ -2192,7 +2212,7 @@ void SSparkMenu::PaintPause(FPainter& P, const FVector2f& Screen, float T, float
 		const float Heat = Smooth(HeatOf[i]);
 		const float Y = Base + 128.0f + i * ItemPitch;
 		const float CenterY = Y - 0.5f * CapHeight(28.0f);
-		const float Spread = 2.5f * Heat;
+		const float Spread = 2.5f * Heat + 8.0f * (1.0f - A);
 		const float Half = 0.5f * P.Measure(Labels[i], Font_Item, Spread) + 34.0f;
 		AddHit(FVector2f(CenterX - 330.0f, CenterY - 0.5f * ItemPitch), FVector2f(CenterX + 330.0f, CenterY + 0.5f * ItemPitch), Hit_Item, i);
 		if (Heat > 0.002f)
@@ -2207,6 +2227,12 @@ void SSparkMenu::PaintPause(FPainter& P, const FVector2f& Screen, float T, float
 			P.Glow(FVector2f(CenterX + Half, CenterY), 16.0f, Light, 0.9f * Hot);
 			P.Spark(FVector2f(CenterX - Half, CenterY), 8.0f, White(Hot), MenuTime * 0.9f);
 			P.Spark(FVector2f(CenterX + Half, CenterY), 8.0f, White(Hot), -MenuTime * 0.9f);
+			if (Heat > 0.5f && SelTime < PingTime)
+			{
+				const float Ping = SelTime / PingTime;
+				P.Ring(FVector2f(CenterX - Half, CenterY), 8.0f + 24.0f * EaseOut(Ping), 1.2f, WithAlpha(Lt, Hot * (1.0f - Ping)));
+				P.Ring(FVector2f(CenterX + Half, CenterY), 8.0f + 24.0f * EaseOut(Ping), 1.2f, WithAlpha(Lt, Hot * (1.0f - Ping)));
+			}
 		}
 		P.Text(Labels[i], Font_Item, CenterX, Y, White(Ac * FMath::Lerp(Soft(0.5f), 1.0f, Heat)), 0.5f, Spread);
 	}
