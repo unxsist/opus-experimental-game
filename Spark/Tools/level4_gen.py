@@ -15,7 +15,7 @@ g.fill(0, F + 17, W - 1, H - 1)     # the ceiling: this place has one, and it is
 # --- A. In: nothing moves. Something is watching --------------------------------------------------
 g.put(4, F, "S")
 g.motes(8, 16, F + 1, 1)
-g.give(19, F, "halo_swarm")
+g.give(34, F, "halo_swarm")         # between the first two laser grids
 g.put(23, F, "C")
 
 # --- B. Decontamination: three laser grids (each pair blinks together), sentries in the gaps ---------

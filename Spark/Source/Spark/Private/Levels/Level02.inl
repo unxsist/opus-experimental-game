@@ -48,7 +48,7 @@ TEXT(R"LEVEL(
 ;say 24 13 2
 ;give 58 13 limb_rotor
 ;say 60 13 4
-;give 106 27 halo_nova
+;give 86 17 halo_nova
 ;give 158 29 limb_vanes
 ;say 161 29 5
 ;give 234 29 plate_bulwark

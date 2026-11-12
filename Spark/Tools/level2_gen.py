@@ -56,7 +56,7 @@ fill(97, T2 + 4, 99, T2 + 17)
 T3 = T2 + 10
 fill(103, T3 + 5, 107, H - 1)
 col(105, T3, T3 + 4, "b")
-g.give(106, T3, "halo_nova")        # the first halo, just before the gates
+g.give(86, T2, "halo_nova")         # the first halo, a floor below the arena that wants it
 motes(112, 118, T3 + 1)
 motes(125, 126, T3 + 1, 1)
 

@@ -42,7 +42,7 @@ TEXT(R"LEVEL(
 ;say 54 4 3
 ;give 94 4 limb_cutter
 ;say 97 4 4
-;give 145 4 plate_scrap
+;give 123 4 plate_scrap
 ;say 148 4 5
 ;arena 155 185 4 16 zzzzzzzzzzzz|mmmmzzzzzzvvv|MMMzzzzzzzzmmvvt
 ;give 190 4 emit_scatter

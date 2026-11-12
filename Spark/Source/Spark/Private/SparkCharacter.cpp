@@ -1424,7 +1424,7 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 	{
 		FinishedTime += DeltaTime;
 	}
-	if (AutopilotTime >= AutopilotDuration || FinishedTime > 4.0f)
+	if (AutopilotTime >= AutopilotDuration || FinishedTime > 7.5f)
 	{
 		FinishAutopilot();
 	}

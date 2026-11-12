@@ -19,7 +19,7 @@ g.fill(0, 0, W - 1, 3)
 Z1 = 4
 g.put(4, Z1, "S")
 g.say(6, Z1, 1)
-g.give(10, Z1, "limb_tether")
+g.give(28, Z1, "limb_tether")      # at the foot of the cliff it is for (and clear of the level's own title)
 g.motes(12, 18, Z1 + 1, 1)
 g.put(16, Z1 + 5, "z")
 g.put(20, Z1, "m")

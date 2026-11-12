@@ -65,7 +65,7 @@ g.put(133, F + 3, "v")
 g.motes(129, 133, F + 3, 1)
 g.put(124, F + 5, "w")
 g.put(140, F, "t")
-g.give(145, F, "plate_scrap")       # armor, just in time
+g.give(123, F, "plate_scrap")       # armor, between the pits (far enough from the gates that its name has the screen to itself)
 g.say(148, F, 5)
 g.put(150, F, "C")
 

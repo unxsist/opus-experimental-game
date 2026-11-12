@@ -96,7 +96,7 @@ TEXT(R"LEVEL(
 ##############################################
 ##############################################
 ;say 6 4 1
-;give 10 4 limb_tether
+;give 28 4 limb_tether
 ;say 25 4 2
 ;arena 8 32 14 22 zzzzzzzzzzzzzzww|wwwwvvvvvvMMMMMM|TXXzzzzzzzzvvvvMM
 ;give 5 14 emit_lance

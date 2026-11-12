@@ -1113,10 +1113,11 @@ void ASparkLevel::BuildBackdrop()
 		}
 		if (bPlace)
 		{
-			if (Pick < 0.5f)
+			if (Pick < 0.4f)
 			{
+				// Low and small: it frames the bottom edge of the picture and never hides the floor the robot runs on.
 				const int32 Top = FMath::Max(GroundTop(FMath::FloorToInt(X / Spark::Cell)), 0);
-				AddKit(TEXT("fg_a"), FTransform(FRotator(0.0f, Random.FRandRange(-20.0f, 20.0f), 0.0f), FVector(X, Random.FRandRange(520.0f, 700.0f), Top * Spark::Cell - 250.0f), FVector(Random.FRandRange(1.2f, 1.8f))));
+				AddKit(TEXT("fg_a"), FTransform(FRotator(0.0f, Random.FRandRange(-20.0f, 20.0f), 0.0f), FVector(X, Random.FRandRange(520.0f, 700.0f), Top * Spark::Cell - 560.0f), FVector(Random.FRandRange(0.9f, 1.15f))));
 			}
 		}
 		else if (Pick < 0.45f)
