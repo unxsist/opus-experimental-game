@@ -1,33 +1,40 @@
 {
   "failures": [],
   "assets": {
-    "aug_plate_mirror": {
-      "file": "aug_plate_mirror.glb",
+    "aug_emit_lance": {
+      "file": "aug_emit_lance.glb",
       "objects": 1,
       "size_m": [
-        0.524,
-        0.348,
-        0.52
+        0.519,
+        0.086,
+        0.11
       ],
-      "min_z": -0.283,
+      "min_z": -0.064,
       "center_xy": [
-        0.008,
+        0.051,
         0.0
       ],
-      "triangles": 4500,
+      "triangles": 4002,
       "materials": [
-        "Chrome",
-        "Metal_Brass"
+        "Carbon",
+        "Crystal",
+        "Emissive_Core",
+        "Enamel_Red",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Paint_White",
+        "Rubber_Black",
+        "Steel_Brushed"
       ],
       "bounds_min": [
-        -0.254,
-        -0.174,
-        -0.283
+        -0.209,
+        -0.043,
+        -0.064
       ],
       "bounds_max": [
-        0.27,
-        0.174,
-        0.236
+        0.31,
+        0.043,
+        0.046
       ],
       "budget": 8000,
       "overlap_examples": [],
@@ -36,40 +43,39 @@
       "coplanar_overlaps_back_to_back": 0,
       "has_vertex_color": false
     },
-    "aug_plate_scrap": {
-      "file": "aug_plate_scrap.glb",
+    "aug_emit_scatter": {
+      "file": "aug_emit_scatter.glb",
       "objects": 1,
       "size_m": [
-        0.51,
-        0.314,
-        0.506
+        0.34,
+        0.103,
+        0.27
       ],
-      "min_z": -0.273,
+      "min_z": -0.142,
       "center_xy": [
-        -0.01,
-        0.001
+        0.0,
+        0.0
       ],
-      "triangles": 7220,
+      "triangles": 6432,
       "materials": [
         "Carbon",
+        "Emissive_Core",
         "Hazard_Paint",
         "Hull_Dark",
-        "Hull_Green",
-        "Hull_Rust",
         "Metal_Bare",
         "Metal_Brass",
         "Rubber_Black",
         "Steel_Brushed"
       ],
       "bounds_min": [
-        -0.264,
-        -0.158,
-        -0.273
+        -0.17,
+        -0.052,
+        -0.142
       ],
       "bounds_max": [
-        0.245,
-        0.156,
-        0.233
+        0.17,
+        0.052,
+        0.128
       ],
       "budget": 8000,
       "overlap_examples": [],
