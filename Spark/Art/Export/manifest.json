@@ -668,6 +668,194 @@
         8
       ]
     },
+    "cr_deco_a": {
+      "file": "cr_deco_a.glb",
+      "category": "deco",
+      "size_m": [
+        0.964,
+        0.501,
+        1.099
+      ],
+      "bounds_min": [
+        -0.534,
+        -0.25,
+        0.001
+      ],
+      "bounds_max": [
+        0.43,
+        0.251,
+        1.1
+      ],
+      "origin": "floor level, center of the footprint; drawers toward +Y",
+      "triangles": 2804,
+      "material_slots": [
+        "Rubber_Black",
+        "Steel_Brushed",
+        "Paint_White",
+        "Carbon",
+        "Hazard_Paint",
+        "Metal_Brass",
+        "Chrome",
+        "Glass_Frost",
+        "Glass_Black"
+      ],
+      "notes": "Tool cart, 0.95 x 0.5 x 1.1 m: four enamel drawers with steel pulls over a hazard kick strip, steel-rimmed top with a chrome canister, a carrier and a tablet, push handle, four castors."
+    },
+    "cr_deco_b": {
+      "file": "cr_deco_b.glb",
+      "category": "deco",
+      "size_m": [
+        1.071,
+        0.49,
+        1.08
+      ],
+      "bounds_min": [
+        -0.478,
+        -0.222,
+        0.0
+      ],
+      "bounds_max": [
+        0.593,
+        0.268,
+        1.08
+      ],
+      "origin": "floor level, center of the stack's footprint; windows toward +Y",
+      "triangles": 1584,
+      "material_slots": [
+        "Paint_White",
+        "Carbon",
+        "Steel_Brushed",
+        "Glass_Frost",
+        "Metal_Brass"
+      ],
+      "notes": "Sealed white carriers: a stack of three and one beside it, each 0.48 x 0.42 x 0.36 m with a frosted window, steel latches and a brass tag."
+    },
+    "cr_deco_c": {
+      "file": "cr_deco_c.glb",
+      "category": "deco",
+      "size_m": [
+        1.34,
+        0.34,
+        1.055
+      ],
+      "bounds_min": [
+        -0.67,
+        -0.17,
+        0.0
+      ],
+      "bounds_max": [
+        0.67,
+        0.17,
+        1.055
+      ],
+      "origin": "floor level, midway between the two posts (posts at x = -0.5 and +0.5)",
+      "triangles": 2724,
+      "material_slots": [
+        "Carbon",
+        "Paint_White",
+        "Hazard_Paint",
+        "Steel_Brushed",
+        "Light_Panel"
+      ],
+      "notes": "Safety bollard pair, 1.06 m: hazard-banded posts on heavy feet with Light_Panel beacon tops and a hazard-striped belt between them."
+    },
+    "cr_fg_a": {
+      "file": "cr_fg_a.glb",
+      "category": "foreground",
+      "size_m": [
+        3.9,
+        1.1,
+        8.05
+      ],
+      "bounds_min": [
+        -1.25,
+        -0.55,
+        0.0
+      ],
+      "bounds_max": [
+        2.65,
+        0.55,
+        8.05
+      ],
+      "origin": "floor level, center of the column (the girder stub reaches toward +X)",
+      "triangles": 2440,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Paint_White",
+        "Carbon",
+        "Light_Panel",
+        "Hazard_Paint"
+      ],
+      "notes": "Foreground gantry leg, 8.05 m: 0.8 x 0.64 m enamel column on a brass-bolted steel foot, hazard stripes around the bottom 1.2 m, two Light_Panel slots up the face, steel collars, a brass conduit, and a girder stub (x -1.25..+2.65) with a knee brace at the top."
+    },
+    "cr_hang_a": {
+      "file": "cr_hang_a.glb",
+      "category": "hanging",
+      "size_m": [
+        0.632,
+        0.43,
+        4.07
+      ],
+      "bounds_min": [
+        -0.332,
+        -0.215,
+        -4.07
+      ],
+      "bounds_max": [
+        0.3,
+        0.215,
+        0.0
+      ],
+      "origin": "top center of the ceiling plate; hangs down -Z",
+      "triangles": 4288,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Paint_White",
+        "Rubber_Black",
+        "Hazard_Paint",
+        "Carbon",
+        "Light_Panel"
+      ],
+      "notes": "Ceiling utility drop, 4.07 m: clamped bundle of two cables, two steel gas lines and a brass one, a coiled hose, and a connector head with a hazard band, a Light_Panel status ring, four brass couplings and a pull handle.",
+      "pivot": "origin (top)"
+    },
+    "cr_hang_b": {
+      "file": "cr_hang_b.glb",
+      "category": "hanging",
+      "size_m": [
+        2.646,
+        0.86,
+        3.615
+      ],
+      "bounds_min": [
+        -1.323,
+        -0.43,
+        -3.615
+      ],
+      "bounds_max": [
+        1.323,
+        0.43,
+        0.0
+      ],
+      "origin": "ceiling level, center between the two ceiling plates; hangs down -Z",
+      "triangles": 1730,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Paint_White",
+        "Light_Panel",
+        "Rubber_Black"
+      ],
+      "notes": "Suspended luminous panel, 2.6 x 0.84 m, underside 3.6 m below the origin: enamel frame, Light_Panel diffuser underneath and a lit edge front and back, four thin rods with brass turnbuckles, a feed cable.",
+      "pivot": "origin (top)",
+      "light": [
+        0.0,
+        0.0,
+        -3.7
+      ]
+    },
     "cr_hull_block_1x1": {
       "file": "cr_hull_block_1x1.glb",
       "category": "tile",
@@ -1267,6 +1455,137 @@
           ]
         ]
       }
+    },
+    "cr_prop_a": {
+      "file": "cr_prop_a.glb",
+      "category": "prop",
+      "size_m": [
+        5.862,
+        2.3,
+        5.57
+      ],
+      "bounds_min": [
+        -2.07,
+        -1.15,
+        0.0
+      ],
+      "bounds_max": [
+        3.792,
+        1.15,
+        5.57
+      ],
+      "origin": "floor level, center of the pedestal; the arm reaches toward +X",
+      "triangles": 11592,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Hazard_Paint",
+        "Carbon",
+        "Paint_White",
+        "Light_Panel",
+        "Chrome",
+        "Rubber_Black"
+      ],
+      "notes": "Six-axis assembly robot frozen mid-reach: steel pedestal with a hazard band, enamel links with dark inlays and light slots, steel joint caps on brass bolts, a chrome wafer held up in a three-finger gripper, black cable dress. 5.7 m tall, reaches from x -2.1 to +4.0."
+    },
+    "cr_prop_b": {
+      "file": "cr_prop_b.glb",
+      "category": "prop",
+      "size_m": [
+        2.8,
+        1.411,
+        7.95
+      ],
+      "bounds_min": [
+        -1.4,
+        -0.7,
+        0.0
+      ],
+      "bounds_max": [
+        1.4,
+        0.711,
+        7.95
+      ],
+      "origin": "floor level, center of the footprint; front toward +Y",
+      "triangles": 12348,
+      "material_slots": [
+        "Paint_White",
+        "Steel_Brushed",
+        "Light_Panel",
+        "Glass_Dark",
+        "Glass_Black",
+        "Chrome",
+        "Carbon",
+        "Glass_Frost",
+        "Enamel_Red",
+        "Metal_Brass",
+        "Hazard_Paint"
+      ],
+      "notes": "Wafer-stocker tower, 2.8 x 1.4 x 7.95 m: six shelves of chrome discs in front of a dark pane, light down both jambs and across the head, a frosted drawer front, console with a black screen and a steel load hatch, rooftop unit with an exhaust stub."
+    },
+    "cr_prop_c": {
+      "file": "cr_prop_c.glb",
+      "category": "prop",
+      "size_m": [
+        4.633,
+        3.066,
+        6.136
+      ],
+      "bounds_min": [
+        -2.31,
+        -1.533,
+        0.0
+      ],
+      "bounds_max": [
+        2.323,
+        1.533,
+        6.136
+      ],
+      "origin": "floor level, center of the footprint; front toward +Y",
+      "triangles": 19516,
+      "material_slots": [
+        "Steel_Brushed",
+        "Paint_White",
+        "Metal_Brass",
+        "Carbon",
+        "Hazard_Paint",
+        "Glass_Dark",
+        "Light_Panel",
+        "Glass_Black",
+        "Enamel_Red"
+      ],
+      "notes": "Sealed process chamber, 6 m with its pipework: enamel vessel on four steel legs, two brass-bolted flange bands, three portholes (the middle one Light_Panel: something is running inside), a steel vent line over the top and a valved brass line."
+    },
+    "cr_prop_d": {
+      "file": "cr_prop_d.glb",
+      "category": "prop",
+      "size_m": [
+        4.5,
+        1.95,
+        8.0
+      ],
+      "bounds_min": [
+        -2.25,
+        -1.1,
+        0.0
+      ],
+      "bounds_max": [
+        2.25,
+        0.85,
+        8.0
+      ],
+      "origin": "floor level, center of the footprint; front toward +Y",
+      "triangles": 14864,
+      "material_slots": [
+        "Steel_Brushed",
+        "Carbon",
+        "Hazard_Paint",
+        "Paint_White",
+        "Light_Panel",
+        "Metal_Brass",
+        "Glass_Black"
+      ],
+      "notes": "Filter-fan unit bank, 4.5 m wide, 8 m tall: three fans in an enamel plenum on hazard-footed steel legs, Light_Panel outlets on the underside, two flanged ducts going up (one elbows back)."
     },
     "crumble_plate_1": {
       "file": "crumble_plate_1.glb",
