@@ -1031,13 +1031,14 @@ bool ASparkCharacter::TickBot(ASparkLevel* Level, float DeltaTime)
 
 	// Color first: become whatever is about to hit.
 	ESparkPolarity Incoming;
-	const bool bBolt = Level->BoltNear(P, 185.0f, Incoming);
+	// It sees a bolt late and cannot flip colors again right away: a hard-pressed player, not a perfect one.
+	const bool bBolt = Level->BoltNear(P, 150.0f, Incoming);
 	BotSwitchClock -= DeltaTime;
 	if (bBolt && Incoming != Polarity && BotSwitchClock <= 0.0f)
 	{
 		// Quick, not perfect: it reads a bolt's color late, and cannot flicker between the two.
 		SwitchPolarity();
-		BotSwitchClock = 0.42f;
+		BotSwitchClock = 0.8f;
 	}
 
 	// What to shoot: the nearest thing that can be hit, a barrel with company, or a wall in the way.
