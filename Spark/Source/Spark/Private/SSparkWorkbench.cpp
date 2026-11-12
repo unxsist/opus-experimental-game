@@ -416,6 +416,13 @@ void SSparkWorkbench::Reopen()
 	bStickHeld = false;
 	TourClock = 0.0f;
 	TourStep = 0;
+	// -tourfrom=16: start the tour at that item (the parts come first, then the nodes), for recordings.
+	int32 TourFrom = 0;
+	if (FParse::Value(FCommandLine::Get(), TEXT("tourfrom="), TourFrom))
+	{
+		TourStep = FMath::Max(TourFrom - 1, 0);
+		TourClock = SparkWb::TourPace - 0.3f;
+	}
 	// A part that was just found is what the player came to see.
 	PartSel = FMath::Clamp(PartSel, 0, FMath::Max(Parts.Num() - 1, 0));
 	NodeSel = FMath::Clamp(NodeSel, 0, FMath::Max(SparkData::Nodes().Num() - 1, 0));
