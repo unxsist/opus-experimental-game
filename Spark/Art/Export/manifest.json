@@ -1353,6 +1353,32 @@
       ],
       "notes": "Slatted white crate with a brass watering can on it, a tray of 24 seedlings and a small fern beside it, 0.75 m."
     },
+    "gh_fg_a": {
+      "file": "gh_fg_a.glb",
+      "category": "foreground",
+      "size_m": [
+        4.082,
+        4.334,
+        4.498
+      ],
+      "bounds_min": [
+        -1.711,
+        -2.145,
+        0.0
+      ],
+      "bounds_max": [
+        2.371,
+        2.19,
+        4.498
+      ],
+      "origin": "floor center (under the trunk)",
+      "triangles": 13592,
+      "material_slots": [
+        "Vine",
+        "Leaf_Lush"
+      ],
+      "notes": "Foreground palm: eight feather fronds up to 4.6 m from a stubby trunk, leaning toward +X. Place it close to the camera; mirror it in X for the other side."
+    },
     "gh_hang_a": {
       "file": "gh_hang_a.glb",
       "category": "hanging",
