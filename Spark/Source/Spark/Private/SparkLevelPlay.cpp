@@ -36,7 +36,7 @@ namespace Play
 	constexpr float SocketTime = 7.0f;         // how long a socket stays lit while its group is incomplete
 	constexpr float LiftSpeed = 220.0f;
 	constexpr float SurgeSpeed = 135.0f;
-	constexpr float SurgeNear = 540.0f;
+	constexpr float SurgeNear = 720.0f;
 
 	const FLinearColor Red(1.0f, 0.1f, 0.05f);
 	const FLinearColor Ember(1.0f, 0.42f, 0.1f);
