@@ -5,14 +5,18 @@
   "gameplay_plane": "XZ at y=0; camera looks along -Y; level geometry spans y -3..+1",
   "uv": "world-scale box projection, 1 UV unit = 1 m",
   "material_slots": [
+    "Carbon",
+    "Chrome",
     "Concrete",
     "Crystal",
     "Emissive_Core",
     "Emissive_Enemy",
     "Emissive_Lamp",
     "Emissive_Line",
+    "Enamel_Red",
     "Enemy_Shell",
     "Glass_Dark",
+    "Glass_Frost",
     "Hazard_Paint",
     "Hull_Dark",
     "Hull_Green",
@@ -21,11 +25,282 @@
     "Metal_Bare",
     "Metal_Brass",
     "Moss",
+    "Paint_White",
     "Robot_Shell",
     "Rubber_Black",
+    "Steel_Brushed",
     "Vine"
   ],
   "assets": {
+    "aug_cutter": {
+      "file": "aug_cutter.glb",
+      "category": "augment",
+      "size_m": [
+        0.344,
+        0.165,
+        0.178
+      ],
+      "bounds_min": [
+        -0.117,
+        0.099,
+        -0.296
+      ],
+      "bounds_max": [
+        0.227,
+        0.264,
+        -0.117
+      ],
+      "origin": "the robot's core center, facing +X (robot space, same as robot_body): attach at the robot's origin, no offset",
+      "triangles": 5100,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Hull_Dark",
+        "Hazard_Paint",
+        "Metal_Bare",
+        "Carbon",
+        "Paint_White",
+        "Emissive_Core",
+        "Rubber_Black"
+      ],
+      "notes": "CUTTER ARM. A Hazard_Paint maintenance arm folded in a V under the camera-side (+Y) porthole: shoulder turret on a bolted wedge plate, slotted upper arm, drilled forearm, hydraulic ram, a hose hanging in a loop, and a carbon head with two brass tines around the blade edge (Emissive_Core, with a status lens on the head). One static mesh, +Y side only; `blade_tip` is where the edge ends.",
+      "blade_tip": [
+        0.227,
+        0.2365,
+        -0.244
+      ],
+      "side": "+Y"
+    },
+    "aug_fins": {
+      "file": "aug_fins.glb",
+      "category": "augment",
+      "size_m": [
+        0.291,
+        0.605,
+        0.229
+      ],
+      "bounds_min": [
+        -0.433,
+        -0.303,
+        -0.001
+      ],
+      "bounds_max": [
+        -0.142,
+        0.303,
+        0.227
+      ],
+      "origin": "the robot's core center, facing +X (robot space, same as robot_body): attach at the robot's origin, no offset",
+      "triangles": 7836,
+      "material_slots": [
+        "Metal_Brass",
+        "Carbon",
+        "Steel_Brushed",
+        "Enamel_Red",
+        "Paint_White",
+        "Metal_Bare",
+        "Emissive_Core",
+        "Rubber_Black"
+      ],
+      "notes": "THRUSTER FINS. Two courier-drone burner pods (Enamel_Red with a Paint_White band, brass intake spike, steel petal nozzle) clamped onto the fin hinges, each with a swept stabilizer fin; fuel lines run into the rear louvres. Hide robot_fin_l and robot_fin_r while this is on. Emissive_Core: a heat ring ahead of each nozzle and the throat inside it; `nozzles` are the exhaust exits, `exhaust_dirs` the way the flame goes.",
+      "hides": [
+        "robot_fin_l",
+        "robot_fin_r"
+      ],
+      "nozzles": [
+        [
+          -0.4196,
+          0.2027,
+          0.1188
+        ],
+        [
+          -0.4196,
+          -0.2027,
+          0.1188
+        ]
+      ],
+      "exhaust_dirs": [
+        [
+          -0.9614,
+          0.1619,
+          -0.2226
+        ],
+        [
+          -0.9614,
+          -0.1619,
+          -0.2226
+        ]
+      ]
+    },
+    "aug_rotor": {
+      "file": "aug_rotor.glb",
+      "category": "augment",
+      "size_m": [
+        0.541,
+        0.541,
+        0.24
+      ],
+      "bounds_min": [
+        -0.226,
+        -0.271,
+        0.168
+      ],
+      "bounds_max": [
+        0.316,
+        0.271,
+        0.408
+      ],
+      "origin": "the robot's core center, facing +X (robot space, same as robot_body): attach at the robot's origin, no offset",
+      "triangles": 7086,
+      "material_slots": [
+        "Steel_Brushed",
+        "Hull_Green",
+        "Metal_Brass",
+        "Metal_Bare",
+        "Paint_White",
+        "Carbon",
+        "Hazard_Paint",
+        "Rubber_Black",
+        "Enamel_Red"
+      ],
+      "notes": "LIFT ROTOR, static part. A gardener drone's Hull_Green gearbox with a carbon motor on a four-legged steel gantry that straddles the carry handle, and a guard hoop (radius 0.262 m, hazard sleeves) on four arms that pass under the blade tips. The power lead plugs into the filler cap. Attach aug_rotor_blades at attach.blades.",
+      "attach": {
+        "blades": [
+          0.045,
+          0.0,
+          0.398
+        ]
+      },
+      "guard_radius": 0.262
+    },
+    "aug_rotor_blades": {
+      "file": "aug_rotor_blades.glb",
+      "category": "augment",
+      "size_m": [
+        0.421,
+        0.406,
+        0.05
+      ],
+      "bounds_min": [
+        -0.19,
+        -0.24,
+        -0.017
+      ],
+      "bounds_max": [
+        0.231,
+        0.166,
+        0.033
+      ],
+      "origin": "on the spin axis (Z) at blade level; place it at pivot_in_body in robot space",
+      "triangles": 1530,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Metal_Bare",
+        "Carbon",
+        "Paint_White",
+        "Enamel_Red"
+      ],
+      "notes": "LIFT ROTOR, spinning part: brass spinner, three carbon blades with steel leading edges and white tips with a red band, 0.246 m radius. Spin about Z.",
+      "attach_to": "aug_rotor",
+      "pivot_in_body": [
+        0.045,
+        0.0,
+        0.398
+      ],
+      "spin_axis": [
+        0,
+        0,
+        1
+      ],
+      "radius": 0.246
+    },
+    "aug_tether": {
+      "file": "aug_tether.glb",
+      "category": "augment",
+      "size_m": [
+        0.24,
+        0.175,
+        0.205
+      ],
+      "bounds_min": [
+        0.093,
+        -0.071,
+        -0.324
+      ],
+      "bounds_max": [
+        0.332,
+        0.104,
+        -0.12
+      ],
+      "origin": "the robot's core center, facing +X (robot space, same as robot_body): attach at the robot's origin, no offset",
+      "triangles": 7314,
+      "material_slots": [
+        "Rubber_Black",
+        "Emissive_Line",
+        "Steel_Brushed",
+        "Hull_Dark",
+        "Metal_Brass",
+        "Metal_Bare",
+        "Enamel_Red",
+        "Carbon",
+        "Emissive_Core"
+      ],
+      "notes": "TETHER SPOOL. A cable drum (dark windings with two live turns in Emissive_Line, drilled steel flanges) in a yoke bolted under the chin, a crank with a red knob on the camera side, fairlead rails to a three-clawed brass hook emitter with an Emissive_Core point. `hook` is where the line leaves, `hook_dir` its direction.",
+      "hook": [
+        0.3013,
+        0.0,
+        -0.2739
+      ],
+      "hook_dir": [
+        0.9781,
+        0.0,
+        -0.2079
+      ]
+    },
+    "aug_vanes": {
+      "file": "aug_vanes.glb",
+      "category": "augment",
+      "size_m": [
+        0.352,
+        0.458,
+        0.259
+      ],
+      "bounds_min": [
+        -0.486,
+        -0.229,
+        -0.311
+      ],
+      "bounds_max": [
+        -0.134,
+        0.229,
+        -0.052
+      ],
+      "origin": "the robot's core center, facing +X (robot space, same as robot_body): attach at the robot's origin, no offset",
+      "triangles": 7036,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Glass_Frost"
+      ],
+      "notes": "GLIDE VANES. On each lower flank a brass pivot on a riveted steel foot carries five Glass_Frost feathers with brass spines and barbs, folded back and down in a fan (196..244 degrees around Y), the longest outermost. Static; `pivots` are the two fan pivots and `fan_axis` their axes if you want to swing the whole mesh half open.",
+      "pivots": [
+        [
+          -0.1671,
+          0.1733,
+          -0.0851
+        ],
+        [
+          -0.1671,
+          -0.1733,
+          -0.0851
+        ]
+      ],
+      "fan_axis": [
+        0,
+        1,
+        0
+      ]
+    },
     "barrel_explosive": {
       "file": "barrel_explosive.glb",
       "category": "gameplay",

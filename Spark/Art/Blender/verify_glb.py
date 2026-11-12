@@ -24,7 +24,8 @@ from kit import core  # noqa: E402
 TILING = {"Hull_Dark", "Hull_Rust", "Hull_Green", "Concrete"}
 BUDGET = {"robot": 40000, "tile": 60000, "platform": 40000, "gear": 60000, "lamp": 40000, "structure": 40000,
           "gameplay": 40000, "foliage": 40000, "background": 200000, "enemy": 13000, "trap": 9000,
-          "puzzle": 13000, "boss": 40000, "fx": 2000, "pickup": 9000, "debris": 300}
+          "puzzle": 13000, "boss": 40000, "fx": 2000, "pickup": 9000, "debris": 300,
+          "augment": 8000, "hub": 15000}
 # the merged still-life robot is the sum of its parts; swarmers and the boss ring have their own caps
 BUDGET_OVERRIDE = {"robot": 60000, "swarmer_body": 3000, "warden_ring": 25000}
 UV_CHECK = {"tile", "platform", "background"}
@@ -196,7 +197,7 @@ def main():
         for o in objs:
             if entry["category"] in UV_CHECK:
                 uvr.update(uv_ratio(o.data))
-            s_, o_, w_, e_ = overlaps(o.data, 0.0003 if entry["category"] in ("foliage", "robot") else 0.0015)
+            s_, o_, w_, e_ = overlaps(o.data, 0.0003 if entry["category"] in ("foliage", "robot", "augment") else 0.0015)
             same += s_
             opp += o_
             worst = max(worst, w_)
