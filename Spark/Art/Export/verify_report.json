@@ -38,6 +38,1109 @@
     },
     "aug_plate_scrap": {
       "file": "aug_plate_scrap.glb",
+    "dc_bg_a": {
+      "objects": 1,
+      "size_m": [
+        12.4,
+        12.4,
+        38.23
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 9190,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -6.2,
+        -6.2,
+        0.0
+      ],
+      "bounds_max": [
+        6.2,
+        6.2,
+        38.23
+      ],
+      "budget": 30000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_bg_b": {
+      "objects": 1,
+      "size_m": [
+        24.0,
+        4.8,
+        30.41
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 14028,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -12.0,
+        -2.4,
+        0.0
+      ],
+      "bounds_max": [
+        12.0,
+        2.4,
+        30.41
+      ],
+      "budget": 30000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_bg_c": {
+      "objects": 1,
+      "size_m": [
+        31.2,
+        4.4,
+        29.55
+      ],
+      "min_z": -0.05,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 13880,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -15.6,
+        -2.2,
+        -0.05
+      ],
+      "bounds_max": [
+        15.6,
+        2.2,
+        29.5
+      ],
+      "budget": 30000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_bg_wall_panel_8x8": {
+      "objects": 1,
+      "size_m": [
+        8.0,
+        1.226,
+        8.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        4.0,
+        0.587
+      ],
+      "triangles": 6108,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Glass_Dark",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -1.2,
+        0.0
+      ],
+      "bounds_max": [
+        8.0,
+        0.026,
+        8.0
+      ],
+      "budget": 45000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_deco_a": {
+      "objects": 1,
+      "size_m": [
+        0.6,
+        0.38,
+        1.251
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 3474,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -0.3,
+        -0.19,
+        0.0
+      ],
+      "bounds_max": [
+        0.3,
+        0.19,
+        1.251
+      ],
+      "budget": 6000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_deco_b": {
+      "objects": 1,
+      "size_m": [
+        1.04,
+        0.635,
+        0.868
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        -0.018
+      ],
+      "triangles": 2732,
+      "materials": [
+        "Carbon",
+        "Chrome",
+        "Neon_Cyan",
+        "Paint_White",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -0.52,
+        -0.3,
+        0.0
+      ],
+      "bounds_max": [
+        0.52,
+        0.335,
+        0.868
+      ],
+      "budget": 6000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_deco_c": {
+      "objects": 1,
+      "size_m": [
+        0.48,
+        0.44,
+        1.31
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 1024,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Glass_Dark",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -0.24,
+        -0.22,
+        0.0
+      ],
+      "bounds_max": [
+        0.24,
+        0.22,
+        1.31
+      ],
+      "budget": 6000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_fg_a": {
+      "objects": 1,
+      "size_m": [
+        1.6,
+        1.0,
+        9.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 436,
+      "materials": [
+        "Carbon",
+        "Glass_Black",
+        "Neon_Magenta",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -0.8,
+        -0.5,
+        0.0
+      ],
+      "bounds_max": [
+        0.8,
+        0.5,
+        9.0
+      ],
+      "budget": 25000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_hang_a": {
+      "objects": 1,
+      "size_m": [
+        1.952,
+        0.697,
+        5.24
+      ],
+      "min_z": -5.24,
+      "center_xy": [
+        -0.127,
+        -0.004
+      ],
+      "triangles": 4452,
+      "materials": [
+        "Glass_Black",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -1.103,
+        -0.345,
+        -5.24
+      ],
+      "bounds_max": [
+        0.849,
+        0.352,
+        0.0
+      ],
+      "budget": 6000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_hang_b": {
+      "objects": 1,
+      "size_m": [
+        2.66,
+        0.132,
+        3.548
+      ],
+      "min_z": -3.548,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 536,
+      "materials": [
+        "Carbon",
+        "Chrome",
+        "Emissive_Line",
+        "Light_Panel",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -1.33,
+        -0.066,
+        -3.548
+      ],
+      "bounds_max": [
+        1.33,
+        0.066,
+        0.0
+      ],
+      "budget": 6000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_hull_block_1x1": {
+      "objects": 1,
+      "size_m": [
+        1.0,
+        4.0,
+        1.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.5,
+        1.0
+      ],
+      "triangles": 966,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "budget": 45000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_hull_block_2x1": {
+      "objects": 1,
+      "size_m": [
+        2.0,
+        4.0,
+        1.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        1.0,
+        1.0
+      ],
+      "triangles": 2754,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        2.0,
+        1.0,
+        1.0
+      ],
+      "budget": 45000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_hull_block_2x2_a": {
+      "objects": 1,
+      "size_m": [
+        2.0,
+        4.0,
+        2.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        1.0,
+        1.0
+      ],
+      "triangles": 3096,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        2.0,
+        1.0,
+        2.0
+      ],
+      "budget": 45000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_hull_block_2x2_b": {
+      "objects": 1,
+      "size_m": [
+        2.0,
+        4.0,
+        2.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        1.0,
+        1.0
+      ],
+      "triangles": 3340,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        2.0,
+        1.0,
+        2.0
+      ],
+      "budget": 45000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_hull_block_4x1": {
+      "objects": 1,
+      "size_m": [
+        4.0,
+        4.0,
+        1.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        2.0,
+        1.0
+      ],
+      "triangles": 5144,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Glass_Dark",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        4.0,
+        1.0,
+        1.0
+      ],
+      "budget": 45000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_hull_block_4x2_a": {
+      "objects": 1,
+      "size_m": [
+        4.0,
+        4.0,
+        2.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        2.0,
+        1.0
+      ],
+      "triangles": 9958,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Glass_Dark",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        4.0,
+        1.0,
+        2.0
+      ],
+      "budget": 45000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_hull_block_4x2_b": {
+      "objects": 1,
+      "size_m": [
+        4.0,
+        4.0,
+        2.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        2.0,
+        1.0
+      ],
+      "triangles": 4902,
+      "materials": [
+        "Carbon",
+        "Chrome",
+        "Emissive_Line",
+        "Glass_Black",
+        "Glass_Dark",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Paint_White",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        4.0,
+        1.0,
+        2.0
+      ],
+      "budget": 45000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_hull_edge_cap": {
+      "objects": 1,
+      "size_m": [
+        0.16,
+        4.0,
+        1.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.08,
+        1.0
+      ],
+      "triangles": 260,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        0.16,
+        1.0,
+        1.0
+      ],
+      "budget": 45000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_hull_edge_cap_l": {
+      "objects": 1,
+      "size_m": [
+        0.16,
+        4.0,
+        1.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        -0.08,
+        1.0
+      ],
+      "triangles": 260,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -0.16,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        0.0,
+        1.0,
+        1.0
+      ],
+      "budget": 45000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_hull_top_trim_1": {
+      "objects": 1,
+      "size_m": [
+        1.0,
+        2.0,
+        0.26
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.5,
+        0.0
+      ],
+      "triangles": 344,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Light_Panel",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "bounds_max": [
+        1.0,
+        1.0,
+        0.26
+      ],
+      "budget": 45000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_lamp_post": {
+      "objects": 1,
+      "size_m": [
+        0.34,
+        0.26,
+        2.54
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 798,
+      "materials": [
+        "Carbon",
+        "Emissive_Lamp",
+        "Emissive_Line",
+        "Glass_Black",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -0.17,
+        -0.13,
+        0.0
+      ],
+      "bounds_max": [
+        0.17,
+        0.13,
+        2.54
+      ],
+      "budget": 6000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_platform_grate_2": {
+      "objects": 1,
+      "size_m": [
+        2.0,
+        2.0,
+        0.45
+      ],
+      "min_z": -0.3,
+      "center_xy": [
+        1.0,
+        0.0
+      ],
+      "triangles": 2312,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Neon_Violet",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.3
+      ],
+      "bounds_max": [
+        2.0,
+        1.0,
+        0.15
+      ],
+      "budget": 25000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_platform_grate_3": {
+      "objects": 1,
+      "size_m": [
+        3.0,
+        2.0,
+        0.45
+      ],
+      "min_z": -0.3,
+      "center_xy": [
+        1.5,
+        0.0
+      ],
+      "triangles": 2512,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Neon_Violet",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.3
+      ],
+      "bounds_max": [
+        3.0,
+        1.0,
+        0.15
+      ],
+      "budget": 25000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_platform_grate_4": {
+      "objects": 1,
+      "size_m": [
+        4.0,
+        2.0,
+        0.45
+      ],
+      "min_z": -0.3,
+      "center_xy": [
+        2.0,
+        0.0
+      ],
+      "triangles": 2712,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Neon_Violet",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.3
+      ],
+      "bounds_max": [
+        4.0,
+        1.0,
+        0.15
+      ],
+      "budget": 25000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_prop_a": {
+      "objects": 1,
+      "size_m": [
+        4.2,
+        1.24,
+        5.4
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 3790,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -2.1,
+        -0.62,
+        0.0
+      ],
+      "bounds_max": [
+        2.1,
+        0.62,
+        5.4
+      ],
+      "budget": 25000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_prop_b": {
+      "objects": 1,
+      "size_m": [
+        2.0,
+        2.0,
+        6.2
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 13936,
+      "materials": [
+        "Carbon",
+        "Chrome",
+        "Emissive_Line",
+        "Neon_Cyan",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -1.0,
+        -1.0,
+        0.0
+      ],
+      "bounds_max": [
+        1.0,
+        1.0,
+        6.2
+      ],
+      "budget": 25000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_prop_c": {
+      "objects": 1,
+      "size_m": [
+        2.49,
+        1.0,
+        2.958
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 1816,
+      "materials": [
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Glass_Dark",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -1.245,
+        -0.5,
+        0.0
+      ],
+      "bounds_max": [
+        1.245,
+        0.5,
+        2.958
+      ],
+      "budget": 25000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "dc_prop_d": {
+      "objects": 1,
+      "size_m": [
+        5.6,
+        0.946,
+        4.2
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        -0.053
+      ],
+      "triangles": 4268,
+      "materials": [
+        "Carbon",
+        "Chrome",
+        "Emissive_Line",
+        "Glass_Black",
+        "Glass_Dark",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Paint_White",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -2.8,
+        -0.42,
+        0.0
+      ],
+      "bounds_max": [
+        2.8,
+        0.526,
+        4.2
+      ],
+      "budget": 25000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "debris_a": {
       "objects": 1,
       "size_m": [
         0.51,
