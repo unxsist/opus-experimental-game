@@ -1804,10 +1804,13 @@ void SSparkMenu::PaintLevels(FPainter& P, const FVector2f& Screen, float T, floa
 		P.Text(TEXT("LEVEL"), Font_Label, X + CardWidth - Pad, Y + 44.0f, WithAlpha(Lt, 0.9f * Ac * Faint), 1.0f);
 
 		// The place itself, or the lock on it.
-		const FVector2f Picture(MidX, Y + 0.5f * (126.0f + NameDrop - 30.0f - Lift) + 10.0f);
+		// (between the number and the name; smaller when long names leave it less room)
+		const float Room = NameDrop - 30.0f - Lift - 126.0f;
+		const float PictureScale = FMath::Clamp(0.5f * Room / 90.0f, 0.55f, 1.0f);
+		const FVector2f Picture(MidX, Y + 126.0f + 0.5f * Room + 6.0f);
 		if (bOpen)
 		{
-			PaintEmblem(P, Levels[i].Biome, i, Picture, CardWidth < 340.0f ? 0.8f : 1.0f, Color, Ac * FMath::Lerp(0.6f, 1.0f, Heat), EmblemClock[i]);
+			PaintEmblem(P, Levels[i].Biome, i, Picture, PictureScale, Color, Ac * FMath::Lerp(0.6f, 1.0f, Heat), EmblemClock[i]);
 		}
 		else
 		{
@@ -1818,7 +1821,7 @@ void SSparkMenu::PaintLevels(FPainter& P, const FVector2f& Screen, float T, floa
 			Ln(P, Picture.X + 8.0f, Picture.Y - 9.0f, Picture.X + 8.0f, Picture.Y - 2.0f, 1.5f, White(Lock), White(Lock));
 			P.Box(Picture + FVector2f(-12.0f, -2.0f), FVector2f(24.0f, 18.0f), Srgb(InkRgb, 0.6f * Lock), 3.0f, White(Lock), 1.5f);
 			P.Disc(Picture + FVector2f(0.0f, 6.0f), 2.0f, White(Lock));
-			P.Text(TEXT("LOCKED"), Font_Notice, MidX, Picture.Y + 54.0f, White(0.7f * Ac), 0.5f);
+			P.Text(TEXT("LOCKED"), Font_Notice, MidX, Picture.Y + 30.0f + 24.0f * PictureScale, White(0.7f * Ac), 0.5f);
 		}
 
 		// Name and line.

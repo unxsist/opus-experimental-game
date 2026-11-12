@@ -342,9 +342,9 @@ function paintLevels(T, A) {
     const tag = open ? lv.tag : `Clear ${title(Levels[i - 1].name)} to open the way.`;
     const names = wrap(lv.name, F.Name, cw - 2 * pad), tags = wrap(tag, F.Body, cw - 2 * pad);
     const by = y + CardHeight - 176;
-    const ey = y + (126 + 354 - lift) / 2 + 10, ek = cw < 340 ? 0.8 : 1;
+    const room = 354 - lift - 126, ek = Math.max(0.55, Math.min(1, room / 2 / 90)), ey = y + 126 + room / 2 + 6;   // smaller when long names leave it less room
     if (open) emblem(lv.biome, x + cw / 2, ey, ek, col, a * (sel ? 1 : 0.6), sel ? 1 : 0.25);
-    else { P.glow(x + cw / 2, ey, 90, WhiteC, 0.06 * a); padlock(x + cw / 2, ey, 0.7 * a); P.text('LOCKED', F.Notice, x + cw / 2, ey + 54, WhiteC, 0.7 * a, 0.5); }
+    else { P.glow(x + cw / 2, ey, 90, WhiteC, 0.06 * a); padlock(x + cw / 2, ey, 0.7 * a); P.text('LOCKED', F.Notice, x + cw / 2, ey + 30 + 24 * ek, WhiteC, 0.7 * a, 0.5); }
     let ty = y + 384 - lift;
     names.forEach((l, k) => P.text(l, F.Name, x + pad - 1, ty + k * 34, WhiteC, a * (open ? 1 : 0.6))); ty += names.length * 34;
     tags.forEach((l, k) => P.text(l, F.Body, x + pad, ty + k * 24, WhiteC, ink(open ? 0.66 : 0.45) * a));
