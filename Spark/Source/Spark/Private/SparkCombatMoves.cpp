@@ -1138,7 +1138,9 @@ bool ASparkCharacter::TickBot(ASparkLevel* Level, float DeltaTime)
 		CastOverdrive();
 	}
 	// Above a knot of them with the dash ready: come down like a hammer.
-	if (!bGrounded && bDashAvailable && !bDashing && DashCooldown <= 0.0f && Move->Velocity.Z < 200.0f && Level->CountEnemies(P - FVector(0, 0, 280.0f), 260.0f) >= 2 && Level->CountEnemies(P, 130.0f) == 0)
+	// (Never with something rising or grinding after it: down is where that is.)
+	if (!Level->IsSurgeActive() && !Level->IsChaseActive()
+		&& !bGrounded && bDashAvailable && !bDashing && DashCooldown <= 0.0f && Move->Velocity.Z < 200.0f && Level->CountEnemies(P - FVector(0, 0, 280.0f), 260.0f) >= 2 && Level->CountEnemies(P, 130.0f) == 0)
 	{
 		const FVector2D Keep = MoveInput;
 		MoveInput = FVector2D(0.0f, -1.0f);
