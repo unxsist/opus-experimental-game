@@ -187,13 +187,10 @@ def cr_block(b, W, H):
 def front_1x1(blk):
     """Quiet filler: one enamel panel a hair back from its frame, a steel service slot."""
     F = blk["+y"]
-    F.recess(0.09, 0.91, 0.27, 0.91, 0.014, None, 0.014)
-    fasteners(F, 0.09, 0.91, 0.27, 0.91, -0.014, 0.011, STEEL, inset=0.055)
-    F.recess(0.60, 0.82, 0.775, 0.835, 0.022, GBLACK, 0.004)                  # label window
-    F.recess(0.09, 0.91, 0.09, 0.19, 0.03, STEEL, 0.008)
-    for k in range(4):
-        u = 0.20 + 0.20 * k
-        F.box(u - 0.065, u + 0.065, 0.125, 0.155, -0.034, -0.024, CARBON, 0.003)
+    F.recess(0.09, 0.91, 0.27, 0.91, 0.026, None, 0.022)
+    fasteners(F, 0.09, 0.91, 0.27, 0.91, -0.026, 0.011, STEEL, inset=0.06)
+    F.recess(0.60, 0.80, 0.755, 0.815, 0.034, GBLACK, 0.004)                  # label window
+    F.recess(0.09, 0.91, 0.09, 0.19, 0.03, STEEL, 0.008)                      # steel skirting
 
 
 def front_2x1(blk):
@@ -234,6 +231,10 @@ def front_2x2_a(blk):
     light(F, 0.62, 1.38, 1.765, 1.845, -D)
     F.recess(0.12, 1.88, 0.10, 0.36, 0.034, CARBON, 0.008)
     hazard(F, 0.135, 1.865, 0.115, 0.345, -0.034)
+    F.rivet_rect(0.065, 1.935, 0.41, 1.935, 0.0, 0.208, 0.011, STEEL, sides="LRT")
+    F.box(1.50, 1.74, 0.56, 0.64, -D - 0.004, -D + 0.008, GBLACK, 0.003)             # port label
+    for k in range(3):
+        F.box(0.28 + 0.07 * k, 0.32 + 0.07 * k, 0.58, 0.62, -D - 0.004, -D + 0.008, LIGHT if k < 2 else CARBON, 0.003)
 
 
 def front_2x2_b(blk):
@@ -321,6 +322,7 @@ def front_4x2_a(blk):
     F.recess(3.06, 3.82, 0.30, 1.00, 0.034, None, 0.012)
     steel_hatch(F, 3.12, 3.76, 0.36, 0.94, -0.034)
     F.recess(0.14, 3.86, 0.10, 0.20, 0.02, STEEL, 0.006)                               # skirting
+    F.rivet_rect(0.085, 2.915, 0.25, 1.915, 0.0, 0.202, 0.011, STEEL)                  # the bay frame is bolted on
 
 
 def front_4x2_b(blk):
@@ -353,8 +355,12 @@ def front_4x2_b(blk):
         F.box(u - 0.07, u + 0.07, 0.46, 0.66, -D - 0.004, -D + 0.14, WHITE, 0.012)
     F.recess(1.0, 3.0, 1.72, 1.88, 0.034, STEEL, 0.01)
     F.box(1.04, 2.96, 1.76, 1.84, -0.038, -0.012, LIGHT, 0.005)
-    F.recess(0.24, 3.76, 0.10, 0.34, 0.034, CARBON, 0.008)
-    hazard(F, 0.255, 3.745, 0.115, 0.325, -0.034)
+    F.recess(0.14, 3.86, 0.10, 0.20, 0.02, STEEL, 0.006)                               # skirting
+    F.rivet_rect(0.18, 3.82, 0.40, 1.68, 0.0, 0.202, 0.011, STEEL)                     # the bay frame is bolted on
+    for u in (1.30, 2.70):                                                             # drains under the saddles
+        F.recess(u - 0.16, u + 0.16, 0.255, 0.335, 0.03, CARBON, 0.006)
+        for k in range(4):
+            F.box(u - 0.135 + 0.075 * k, u - 0.09 + 0.075 * k, 0.26, 0.33, -0.034, -0.012, STEEL, 0.004)
 
 
 FRONTS = {
@@ -587,7 +593,7 @@ def build_wall():
     G = 0.06
     # floor line
     f.recess(0.0, 8.0, 0.12, 0.66, 0.07, STEEL, 0.02)
-    hazard(f, 0.08, 7.92, 0.20, 0.58, -0.07, t=0.03, pitch=0.5)
+    hazard(f, 0.08, 7.92, 0.28, 0.50, -0.07, t=0.03, pitch=0.3)
     hgap(f, 0.80, 0.0, 8.0, G, 0.05)
     # tier 1: two enamel panels and the observation window
     for k in range(2):
@@ -665,11 +671,34 @@ def rod(b, p0, p1, r, mat=STEEL, sides=6):
 
 
 def hazard_ring(b, c, r, z0, z1, n=20, t=0.06):
-    """Hazard band around a big drum: alternating yellow and black blocks."""
-    w = math.pi * r / n * 1.02
+    """Hazard band around a drum: a dark ring with raised yellow diagonals at 45 degrees."""
+    c = V(c)
+    h = z1 - z0
+    hard.ring(b, c + Z * z0, Z, r - 0.05, r + t * 0.45, h, CARBON, seg=max(24, n * 2), ch=min(0.01, t * 0.3))
+    lean = h / r
+    da = math.pi / n
+    e = min(0.012, h * 0.06)
+    m = max(1, int(math.ceil(lean / 0.07)))
     for k in range(n):
-        m = Matrix.Translation(V(c)) @ Matrix.Rotation(2 * math.pi * k / n, 4, "Z")
-        hard.cbox(b, (r - 0.05, -w, z0), (r + t, w, z1), HAZ if k % 2 == 0 else CARBON, 0.015, m=m)
+        a0 = 2 * math.pi * k / n
+        cols = []
+        for j in range(m + 1):
+            f_ = j / m
+            z = lerp(z0 + e, z1 - e, f_)
+            col = []
+            for a in (a0 + lean * f_, a0 + lean * f_ + da):
+                for rr in (r + t * 0.3, r + t):
+                    col.append(b.bm.verts.new(c + V((rr * math.cos(a), rr * math.sin(a), z))))
+            cols.append(col)                       # [left inner, left outer, right inner, right outer]
+        faces = []
+        for j in range(m):
+            p, q = cols[j], cols[j + 1]
+            for (i0, i1) in ((1, 3), (3, 2), (2, 0), (0, 1)):
+                faces.append(b.face([p[i0], p[i1], q[i1], q[i0]], HAZ))
+        faces.append(b.face([cols[0][0], cols[0][1], cols[0][3], cols[0][2]], HAZ))
+        faces.append(b.face([cols[m][0], cols[m][1], cols[m][3], cols[m][2]], HAZ))
+        hard.orient(b, faces)
+        b.uv_box(faces)
 
 
 def railing(b, c, r, z, h=1.1, n=20, tr=0.04):
@@ -701,7 +730,7 @@ def build_bg_a():
                    (0, 29.0)], o, Z, WHITE, 48)
     for z in (4.5, 6.8):
         hard.ring(b, (0, 0, z), Z, 3.8, 4.04, 0.32, STEEL, seg=48, ch=0.05)
-    hazard_ring(b, o, 3.9, 5.2, 6.4, 20)
+    hazard_ring(b, o, 3.9, 5.3, 6.3, 20)
     for z in (11.0, 15.0, 19.0, 23.0):
         hard.ring(b, (0, 0, z), Z, 2.7, 2.93, 0.5, LIGHT, seg=48, ch=0.03)
         for zz in (z - 0.17, z + 0.5):
@@ -760,6 +789,9 @@ def build_bg_b():
             for tt in (0.3, 0.62):
                 q = p0.lerp(p1, tt)
                 beam(b, q - (p1 - p0).normalized() * 0.3, q + (p1 - p0).normalized() * 0.3, 0.99, 1.44, STEEL, 0.05, side=X)
+            for tt in (0.13, 0.46, 0.80, 0.93):                                 # panel seams
+                q = p0.lerp(p1, tt)
+                beam(b, q - (p1 - p0).normalized() * 0.04, q + (p1 - p0).normalized() * 0.04, 0.875, 1.325, CARBON, 0.008, side=X)
         beam(b, (x, -1.75, 8.0), (x, 1.75, 8.0), 0.5, 0.9, STEEL, 0.05, side=X)
         # a ladder of light down the camera-side leg
         p0, p1 = V((x, 2.7, 1.5)), V((x, 0.55, top + 0.3))
@@ -836,7 +868,7 @@ def build_bg_c():
     o = V((0, 0, 0))
     hard.lathe(b, [(0, 0), (5.4, 0), (5.4, 0.9), (5.1, 1.2), (4.7, 1.2), (4.7, 4.6), (4.4, 5.0), (3.9, 5.0), (3.9, 5.5),
                    (0, 5.5)], o, Z, WHITE, 48)
-    hazard_ring(b, o, 4.7, 1.5, 2.4, 24)
+    hazard_ring(b, o, 4.7, 1.6, 2.4, 26)
     hard.ring(b, (0, 0, 3.2), Z, 4.6, 4.8, 0.5, LIGHT, seg=48, ch=0.03)
     for zz in (2.95, 3.72):
         hard.ring(b, (0, 0, zz), Z, 4.6, 4.9, 0.2, STEEL, seg=48, ch=0.04)
@@ -935,7 +967,7 @@ def build_prop_a():
     hard.lathe(b, [(0, 0), (1.15, 0), (1.15, 0.09), (1.12, 0.12), (0.84, 0.12), (0.78, 0.17), (0.78, 0.95), (0.9, 1.0),
                    (0.9, 1.12), (0, 1.12)], o, Z, STEEL, 40)
     hard.bolt_circle(b, (0, 0, 0.12), Z, 0.99, 12, 0.04, BRASS)
-    hazard_ring(b, o, 0.78, 0.32, 0.80, 12, t=0.025)
+    hazard_ring(b, o, 0.78, 0.40, 0.72, 14, t=0.025)
     hard.ring(b, (0, 0, 1.115), Z, 0.8, 0.905, 0.045, CARBON, seg=40)
     hard.lathe(b, [(0.88, 1.15), (0.88, 1.24), (0.80, 1.34), (0.80, 1.80), (0.62, 2.0), (0, 2.0)], o, Z, WHITE, 40)
     S, E, W, T = V((0, 0, 2.35)), V((-1.55, 0, 5.05)), V((1.95, 0, 4.7)), V((2.75, 0, 4.0))
@@ -996,9 +1028,9 @@ def build_prop_b():
             if (r, c) in ((1, 2), (4, 0), (3, 3), (0, 0), (0, 1)):
                 continue
             u = -0.84 + 0.56 * c
-            f.lathe([(0, 0.0), (0.235, 0.0), (0.235, 0.018), (0.225, 0.028), (0.075, 0.028), (0.06, 0.04), (0, 0.04)],
-                    u, v0 + 0.33, -D + 0.13, CHROME, 28)
-            f.lathe([(0, 0.036), (0.055, 0.036), (0.055, 0.052), (0, 0.052)], u, v0 + 0.33, -D + 0.13, CARBON, 14)
+            f.lathe([(0.182, 0.0), (0.245, 0.0), (0.245, 0.02), (0.235, 0.03), (0.195, 0.03), (0.182, 0.02)],
+                    u, v0 + 0.33, -D + 0.13, STEEL, 28)                      # a wafer on its frame
+            f.lathe([(0, 0.0), (0.19, 0.0), (0.19, 0.014), (0, 0.014)], u, v0 + 0.33, -D + 0.134, CHROME, 28)
             f.box(u - 0.2, u + 0.2, v0 + 0.02, v0 + 0.07, -D + 0.07, -D + 0.22, STEEL, 0.008)
             for su in (-0.13, 0.13):
                 f.box(u + su - 0.02, u + su + 0.02, v0 + 0.06, v0 + 0.2, -D + 0.09, -D + 0.125, STEEL, 0.006)
@@ -1041,7 +1073,7 @@ def build_prop_c():
         hard.bolt_circle(b, (0, 0, z + 0.09), Z, R + 0.085, 28, 0.034, BRASS)
     for z in (2.62, 3.5):
         hard.ring(b, (0, 0, z), Z, R - 0.05, R + 0.012, 0.05, CARBON, seg=48)
-    hazard_ring(b, o, R, 2.16, 2.46, 18, t=0.02)
+    hazard_ring(b, o, R, 2.18, 2.40, 30, t=0.02)
     for ang, glass in ((50, GDARK), (90, LIGHT), (130, GDARK)):
         d = V((math.cos(math.radians(ang)), math.sin(math.radians(ang)), 0))
         c = d * (R - 0.06) + Z * 3.06
@@ -1179,9 +1211,15 @@ def build_deco_a():
     return core.finalize(b, sharp_angle=50.0)
 
 
-def carrier(b, m):
+def carrier(b, m, handle=False):
     """A sealed wafer carrier: enamel shell, frosted window, steel latches, a brass tag."""
     hard.cbox(b, (-0.23, -0.2, 0.02), (0.23, 0.2, 0.34), WHITE, 0.03, m=m)
+    hard.cbox(b, (-0.233, -0.203, 0.068), (0.233, 0.203, 0.08), CARBON, 0.002, m=m)          # lid seam
+    hard.cbox(b, (-0.155, 0.186, 0.085), (0.155, 0.204, 0.285), STEEL, 0.004, m=m)          # window frame
+    if handle:
+        pts = [m @ V(q) for q in ((-0.11, 0, 0.35), (-0.11, 0, 0.40), (-0.09, 0, 0.425), (0.09, 0, 0.425), (0.11, 0, 0.40),
+                                  (0.11, 0, 0.35))]
+        b.tube(pts, 0.012, STEEL, sides=8)
     hard.cbox(b, (-0.24, -0.21, 0.0), (0.24, 0.21, 0.045), CARBON, 0.008, m=m)
     hard.cbox(b, (-0.2, -0.17, 0.33), (0.2, 0.17, 0.36), STEEL, 0.008, m=m)
     hard.cbox(b, (-0.14, 0.19, 0.10), (0.14, 0.208, 0.27), FROST, 0.004, m=m)
@@ -1194,8 +1232,8 @@ def carrier(b, m):
 def build_deco_b():
     b = core.Builder("cr_deco_b")
     for k, (dx, rz) in enumerate(((0.0, 0.0), (0.012, 3.0), (-0.008, -2.0))):
-        carrier(b, Matrix.Translation((-0.22 + dx, 0, 0.36 * k)) @ Matrix.Rotation(math.radians(rz), 4, "Z"))
-    carrier(b, Matrix.Translation((0.33, 0.03, 0)) @ Matrix.Rotation(math.radians(-7), 4, "Z"))
+        carrier(b, Matrix.Translation((-0.22 + dx, 0, 0.36 * k)) @ Matrix.Rotation(math.radians(rz), 4, "Z"), handle=k == 2)
+    carrier(b, Matrix.Translation((0.33, 0.03, 0)) @ Matrix.Rotation(math.radians(-7), 4, "Z"), handle=True)
     return core.finalize(b, sharp_angle=50.0)
 
 

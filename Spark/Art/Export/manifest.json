@@ -552,7 +552,7 @@
         36.2
       ],
       "origin": "ground level, center of the footprint",
-      "triangles": 18560,
+      "triangles": 18880,
       "material_slots": [
         "Steel_Brushed",
         "Carbon",
@@ -582,7 +582,7 @@
         24.6
       ],
       "origin": "ground level, center of the footprint",
-      "triangles": 9188,
+      "triangles": 9892,
       "material_slots": [
         "Carbon",
         "Hazard_Paint",
@@ -615,11 +615,11 @@
         29.6
       ],
       "origin": "ground level, center of the footprint",
-      "triangles": 14724,
+      "triangles": 15020,
       "material_slots": [
         "Paint_White",
-        "Hazard_Paint",
         "Carbon",
+        "Hazard_Paint",
         "Light_Panel",
         "Steel_Brushed",
         "Glass_Frost",
@@ -649,7 +649,7 @@
         8.0
       ],
       "origin": "lower-left corner of the front face: x 0..8, z 0..8, y -1.2..0; tiles in X and Z",
-      "triangles": 14152,
+      "triangles": 14448,
       "material_slots": [
         "Carbon",
         "Hazard_Paint",
@@ -707,7 +707,7 @@
       "size_m": [
         1.071,
         0.49,
-        1.08
+        1.156
       ],
       "bounds_min": [
         -0.478,
@@ -717,10 +717,10 @@
       "bounds_max": [
         0.593,
         0.268,
-        1.08
+        1.156
       ],
       "origin": "floor level, center of the stack's footprint; windows toward +Y",
-      "triangles": 1584,
+      "triangles": 2120,
       "material_slots": [
         "Paint_White",
         "Carbon",
@@ -875,11 +875,11 @@
         1.0
       ],
       "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
-      "triangles": 1228,
+      "triangles": 1052,
       "material_slots": [
         "Steel_Brushed",
-        "Carbon",
         "Paint_White",
+        "Carbon",
         "Glass_Black",
         "Hazard_Paint",
         "Light_Panel"
@@ -939,7 +939,7 @@
       "category": "tile",
       "size_m": [
         2.0,
-        4.0,
+        4.007,
         2.0
       ],
       "bounds_min": [
@@ -949,11 +949,11 @@
       ],
       "bounds_max": [
         2.0,
-        1.0,
+        1.007,
         2.0
       ],
       "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
-      "triangles": 4444,
+      "triangles": 5852,
       "material_slots": [
         "Steel_Brushed",
         "Metal_Brass",
@@ -961,7 +961,8 @@
         "Glass_Dark",
         "Light_Panel",
         "Carbon",
-        "Hazard_Paint"
+        "Hazard_Paint",
+        "Glass_Black"
       ],
       "notes": "Pass-through airlock port (steel flange, enamel door, dark porthole, brass hinges) under a Light_Panel strip, hazard-striped kick plate. Counterpart of hull_block_2x2_a: spans y -3..+1, nothing stands more than 1 cm proud of the nominal box. Light_Panel strip on the underside.",
       "tile_size_m": [
@@ -1075,7 +1076,7 @@
         2.0
       ],
       "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
-      "triangles": 6354,
+      "triangles": 8818,
       "material_slots": [
         "Steel_Brushed",
         "Paint_White",
@@ -1105,7 +1106,7 @@
       "category": "tile",
       "size_m": [
         4.0,
-        4.0,
+        4.007,
         2.0
       ],
       "bounds_min": [
@@ -1115,11 +1116,11 @@
       ],
       "bounds_max": [
         4.0,
-        1.0,
+        1.007,
         2.0
       ],
       "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
-      "triangles": 12832,
+      "triangles": 15512,
       "material_slots": [
         "Paint_White",
         "Steel_Brushed",
@@ -1475,12 +1476,12 @@
         5.57
       ],
       "origin": "floor level, center of the pedestal; the arm reaches toward +X",
-      "triangles": 11592,
+      "triangles": 12128,
       "material_slots": [
         "Steel_Brushed",
         "Metal_Brass",
-        "Hazard_Paint",
         "Carbon",
+        "Hazard_Paint",
         "Paint_White",
         "Light_Panel",
         "Chrome",
@@ -1507,7 +1508,7 @@
         7.95
       ],
       "origin": "floor level, center of the footprint; front toward +Y",
-      "triangles": 12348,
+      "triangles": 13412,
       "material_slots": [
         "Paint_White",
         "Steel_Brushed",
@@ -1515,10 +1516,10 @@
         "Glass_Dark",
         "Glass_Black",
         "Chrome",
-        "Carbon",
         "Glass_Frost",
         "Enamel_Red",
         "Metal_Brass",
+        "Carbon",
         "Hazard_Paint"
       ],
       "notes": "Wafer-stocker tower, 2.8 x 1.4 x 7.95 m: six shelves of chrome discs in front of a dark pane, light down both jambs and across the head, a frosted drawer front, console with a black screen and a steel load hatch, rooftop unit with an exhaust stub."
@@ -1542,7 +1543,7 @@
         6.136
       ],
       "origin": "floor level, center of the footprint; front toward +Y",
-      "triangles": 19516,
+      "triangles": 20284,
       "material_slots": [
         "Steel_Brushed",
         "Paint_White",
