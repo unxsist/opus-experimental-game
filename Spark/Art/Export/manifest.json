@@ -1130,6 +1130,43 @@
       ],
       "meshing": "gears with the same module mesh (large + medium): center distance = sum of pitch radii; turn one by 180/teeth degrees; speed ratio = inverse tooth ratio, opposite direction. gear_small has its own finer module and meshes only with itself."
     },
+    "gh_bg_wall_panel_8x8": {
+      "file": "gh_bg_wall_panel_8x8.glb",
+      "category": "background",
+      "size_m": [
+        8.0,
+        1.221,
+        8.0
+      ],
+      "bounds_min": [
+        0.0,
+        -1.2,
+        0.0
+      ],
+      "bounds_max": [
+        8.0,
+        0.021,
+        8.0
+      ],
+      "origin": "lower-left corner of the front face: x 0..8, z 0..8, y -1.2..0; tiles in X and Z",
+      "triangles": 28232,
+      "material_slots": [
+        "Metal_Brass",
+        "Paint_White",
+        "Rubber_Black",
+        "Glass_Frost",
+        "Metal_Bare",
+        "Vine",
+        "Leaf_Lush",
+        "Flower_Cool"
+      ],
+      "notes": "Greenhouse wall: deep white posts at x = 0, 4, 8, panelled spandrel band with two brass louvre vents, two bays of 6 x 3 tall frosted panes, an arched fanlight with a brass hub and keystone per bay, round brass ventilators, a brass irrigation line with droppers, climbers with Flower_Cool racemes. Twelve panes are missing or broken: those are real holes through the wall. Counterpart of bg_wall_panel_8x8.",
+      "tile_size_m": [
+        8,
+        1.2,
+        8
+      ]
+    },
     "gh_hull_block_1x1": {
       "file": "gh_hull_block_1x1.glb",
       "category": "tile",
