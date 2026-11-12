@@ -93,7 +93,7 @@ void ASparkEnvironment::BeginPlay()
 	{
 		// The workshop is shot close: the robot sharp, the room soft behind it.
 		S.bOverride_DepthOfFieldFstop = true; S.DepthOfFieldFstop = 2.2f;
-		S.bOverride_DepthOfFieldFocalDistance = true; S.DepthOfFieldFocalDistance = 740.0f;
+		S.bOverride_DepthOfFieldFocalDistance = true; S.DepthOfFieldFocalDistance = 650.0f;
 		S.bOverride_DepthOfFieldSensorWidth = true; S.DepthOfFieldSensorWidth = 60.0f;
 	}
 	else if (FParse::Value(FCommandLine::Get(), TEXT("fstop="), Fstop) && Fstop > 0.0f)

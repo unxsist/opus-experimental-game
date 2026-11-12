@@ -847,11 +847,23 @@ void ASparkCharacter::UpdateCombatVisual(float DeltaTime)
 	if (bShown)
 	{
 		Visual->SetVisibility(!(HurtTime > 0.0f && FMath::Fmod(HurtTime, 0.1f) > 0.05f), true);
+		if (bAugFins)
+		{
+			// The burner pods replaced the bulb's own fins; they stay off.
+			if (FinL) { FinL->SetVisibility(false); }
+			if (FinR) { FinR->SetVisibility(false); }
+		}
 	}
 
 	// The gun floats where the robot aims, kicks back when it fires.
-	const FRotator AimRot = FRotationMatrix::MakeFromX(AimDir).Rotator();
-	const FVector OrbAt = P + AimDir * (64.0f - 20.0f * Recoil) + FVector(0.0f, 46.0f, 10.0f + FMath::Sin(Clock * 4.0f) * 3.0f);
+	FRotator AimRot = FRotationMatrix::MakeFromX(AimDir).Rotator();
+	FVector OrbAt = P + AimDir * (64.0f - 20.0f * Recoil) + FVector(0.0f, 46.0f, 10.0f + FMath::Sin(Clock * 4.0f) * 3.0f);
+	if (bHub)
+	{
+		// On the bench the emitter is docked at the robot's side, idling.
+		OrbAt = P + FVector(58.0f, 62.0f, -40.0f + FMath::Sin(Clock * 1.3f) * 2.0f);
+		AimRot = FRotator(6.0f + FMath::Sin(Clock * 0.7f) * 3.0f, 24.0f, 0.0f);
+	}
 	if (OrbWeapon != Weapon)
 	{
 		// Each emitter is its own piece of hardware.
@@ -870,7 +882,7 @@ void ASparkCharacter::UpdateCombatVisual(float DeltaTime)
 	}
 	GunOrb->SetVisibility(bShown && !bFinished);
 	GunOrb->SetWorldLocationAndRotation(OrbAt, AimRot);   // snapped, not eased: the gun is where the hand is
-	GunOrb->SetWorldScale3D(FVector(bKitRobot ? 1.5f : 0.2f) * (1.0f + 0.25f * FMath::Min(MuzzleFlash, 1.0f) + 0.3f * LanceCharge));
+	GunOrb->SetWorldScale3D(FVector(bKitRobot ? (bHub ? 1.15f : 1.5f) : 0.2f) * (1.0f + 0.25f * FMath::Min(MuzzleFlash, 1.0f) + 0.3f * LanceCharge));
 	MuzzleLight->SetWorldLocation(P + AimDir * 90.0f + FVector(0, 120.0f, 0));
 	MuzzleLight->SetLightColor(Hot);
 	MuzzleLight->SetIntensity(bShown ? 420.0f * MuzzleFlash + 260.0f * LanceCharge + (BladeTime > 0.0f ? 500.0f : 0.0f) : 0.0f);

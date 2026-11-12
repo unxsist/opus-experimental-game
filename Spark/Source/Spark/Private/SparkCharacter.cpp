@@ -816,8 +816,8 @@ void ASparkCharacter::TickHub(float DeltaTime)
 	// A close, still shot with the robot left of center (the screens live on the right), breathing a little.
 	const FVector P = GetActorLocation();
 	const float Breath = FMath::Sin(Clock * 0.35f);
-	Camera->SetWorldLocation(FVector(P.X + 128.0f + Breath * 7.0f, 740.0f, P.Z + 20.0f + Breath * 3.0f));
-	Camera->SetWorldRotation(FRotator(-2.0f, -90.0f, 0.0f));
+	Camera->SetWorldLocation(FVector(P.X + 112.0f + Breath * 7.0f, 650.0f, P.Z + 42.0f + Breath * 3.0f));
+	Camera->SetWorldRotation(FRotator(-3.0f, -90.0f, 0.0f));
 }
 
 void ASparkCharacter::RebuildAugments()
@@ -862,6 +862,7 @@ void ASparkCharacter::RebuildAugments()
 		}
 	}
 	// The courier's burner pods sit where the bulb's own little fins were.
+	bAugFins = bFins;
 	if (FinL) { FinL->SetVisibility(!bFins); }
 	if (FinR) { FinR->SetVisibility(!bFins); }
 }

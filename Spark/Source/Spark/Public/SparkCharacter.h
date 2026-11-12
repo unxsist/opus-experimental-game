@@ -209,6 +209,7 @@ private:
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> RotorBlades;
 	int32 OrbWeapon = -1;
+	bool bAugFins = false;
 	int32 LumenRun = 0;
 	float MirrorCooldown = 0.0f;
 	FVector DashFrom = FVector::ZeroVector;
