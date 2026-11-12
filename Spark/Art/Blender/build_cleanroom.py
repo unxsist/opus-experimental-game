@@ -190,7 +190,10 @@ def front_1x1(blk):
     F.recess(0.09, 0.91, 0.27, 0.91, 0.026, None, 0.022)
     fasteners(F, 0.09, 0.91, 0.27, 0.91, -0.026, 0.011, STEEL, inset=0.06)
     F.recess(0.60, 0.80, 0.755, 0.815, 0.034, GBLACK, 0.004)                  # label window
-    F.recess(0.09, 0.91, 0.09, 0.19, 0.03, STEEL, 0.008)                      # steel skirting
+    F.recess(0.09, 0.91, 0.09, 0.19, 0.03, STEEL, 0.008)                      # return-air skirting
+    for k in range(11):
+        u = 0.20 + 0.06 * k
+        F.box(u - 0.011, u + 0.011, 0.108, 0.172, -0.034, -0.025, CARBON, 0.003)
 
 
 def front_2x1(blk):
@@ -1317,24 +1320,34 @@ def build_hang_a():
 
 
 def build_hang_b():
-    """Suspended luminous panel, 2.6 x 0.84 m, on four thin rods 3.4 m long."""
+    """Suspended luminous panel, 2.6 x 0.84 m, on four thin rods, tipped 24 degrees toward the
+    camera like a theatre light so its lit face shows in the side view."""
     b = core.Builder("cr_hang_b")
+    th = math.radians(24)
+    m = Matrix.Translation((0, 0, -3.3)) @ Matrix.Rotation(th, 4, "X")
     for sx in (-0.9, 0.9):
-        hard.cbox(b, (sx - 0.12, -0.36, -0.03), (sx + 0.12, 0.36, 0.0), STEEL, 0.006)
+        tops = []
         for sy in (-0.28, 0.28):
-            rod(b, (sx, sy, -0.02), (sx, sy, -3.43), 0.009, STEEL, 6)
-            hard.cyl(b, (sx, sy, -3.22), (sx, sy, -3.08), 0.022, BRASS, 10, ch=0.004)
-            hard.cyl(b, (sx, sy, -3.47), (sx, sy, -3.40), 0.032, STEEL, 10, ch=0.004)
-            hard.bolt(b, (sx, sy * 0.4, -0.03), -Z, 0.012, BRASS)
-    hard.cbox(b, (-1.3, -0.42, -3.57), (1.3, 0.42, -3.43), WHITE, 0.02)
-    hard.cbox(b, (-1.24, -0.36, -3.615), (1.24, 0.36, -3.56), LIGHT, 0.01)
+            p = m @ V((sx, sy, 0.07))
+            tops.append(p)
+            rod(b, (p.x, p.y, -0.02), p, 0.009, STEEL, 6)
+            hard.cyl(b, (p.x, p.y, p.z + 0.22), (p.x, p.y, p.z + 0.36), 0.022, BRASS, 10, ch=0.004)
+            hard.sphere(b, p, 0.03, STEEL, 10, 6)
+            hard.bolt(b, (p.x, p.y * 0.4, -0.03), -Z, 0.012, BRASS)
+        hard.cbox(b, (sx - 0.12, tops[0].y - 0.1, -0.03), (sx + 0.12, tops[1].y + 0.1, 0.0), STEEL, 0.006)
+    hard.cbox(b, (-1.3, -0.42, -0.07), (1.3, 0.42, 0.07), WHITE, 0.02, m=m)
+    hard.cbox(b, (-1.24, -0.36, -0.115), (1.24, 0.36, -0.06), LIGHT, 0.01, m=m)
+    for k in (-1, 0, 1):                                                       # diffuser bars
+        hard.cbox(b, (k * 0.83 - 0.012, -0.37, -0.122), (k * 0.83 + 0.012, 0.37, -0.10), STEEL, 0.004, m=m)
     for sy in (-1, 1):
-        hard.cbox(b, (-1.2, sy * 0.415 - 0.012, -3.535), (1.2, sy * 0.415 + 0.012, -3.465), LIGHT, 0.004)
+        hard.cbox(b, (-1.2, sy * 0.415 - 0.012, -0.035), (1.2, sy * 0.415 + 0.012, 0.035), LIGHT, 0.004, m=m)
     for sx in (-1, 1):
-        hard.cbox(b, (sx * 1.305 - 0.018, -0.43, -3.585), (sx * 1.305 + 0.018, 0.43, -3.415), STEEL, 0.006)
+        hard.cbox(b, (sx * 1.305 - 0.018, -0.43, -0.085), (sx * 1.305 + 0.018, 0.43, 0.085), STEEL, 0.006, m=m)
+    hard.cbox(b, (-0.3, -0.12, 0.06), (0.3, 0.12, 0.13), WHITE, 0.012, m=m)                  # driver housing
+    hard.cbox(b, (-0.22, 0.118, 0.075), (0.22, 0.126, 0.115), CARBON, 0.003, m=m)
     hard.lathe(b, [(0.06, 0.0), (0.06, 0.02), (0.02, 0.05), (0.0, 0.05)], (0, 0, 0), -Z, STEEL, 14)
-    b.tube(core.catmull([(0, 0, -0.04), (0.05, 0, -1.2), (-0.04, 0, -2.4), (0, 0, -3.44)], 6), 0.012, RUBBER, sides=6)
-    hard.cbox(b, (-0.12, -0.08, -3.43), (0.12, 0.08, -3.39), STEEL, 0.008)
+    end = m @ V((0, 0, 0.125))
+    b.tube(core.catmull([(0, 0, -0.04), (0.05, 0, -1.1), (-0.04, 0, -2.2), end], 6), 0.012, RUBBER, sides=6)
     return core.finalize(b, sharp_angle=50.0)
 
 
@@ -1343,9 +1356,11 @@ job("cr_hang_a", build_hang_a, "hanging", "top center of the ceiling plate; hang
     "and a connector head with a hazard band, a Light_Panel status ring, four brass couplings and a pull handle.",
     shot=dict(az=70, el=2, lens=70, ground=False), pivot="origin (top)")
 job("cr_hang_b", build_hang_b, "hanging", "ceiling level, center between the two ceiling plates; hangs down -Z",
-    "Suspended luminous panel, 2.6 x 0.84 m, underside 3.6 m below the origin: enamel frame, Light_Panel diffuser "
-    "underneath and a lit edge front and back, four thin rods with brass turnbuckles, a feed cable.",
-    shot=dict(az=64, el=-8, lens=70, ground=False), pivot="origin (top)", light=[0.0, 0.0, -3.7])
+    "Suspended luminous panel, 2.6 x 0.84 m, centered 3.3 m below the origin and tipped 24 degrees toward the "
+    "camera: enamel frame, Light_Panel diffuser underneath and a lit edge front and back, four thin rods with "
+    "brass turnbuckles, a feed cable.",
+    shot=dict(az=64, el=-4, lens=70, ground=False), pivot="origin (top)", light=[0.0, 0.1, -3.5],
+    light_dir=[0.0, 0.407, -0.914])
 
 
 # ----------------------------------------------------------------------------------------------
@@ -1493,8 +1508,8 @@ def assembly(args, B):
             place(B("cr_platform_grate_4"), 9.8, 5.4), place(B("cr_platform_grate_2"), 4.6, 6.6),
             place(B("cr_prop_a"), 2.2, 2, y=-1.9), place(B("cr_prop_c"), 9.6, 2, y=-1.6),
             place(B("cr_prop_b"), 15.6, 2, y=-2.2), place(B("cr_prop_d"), 22.6, 0, y=-1.6),
-            place(B("cr_hang_a"), 7.2, 11.2, y=-0.6), place(B("cr_hang_b"), 15.5, 10.9, y=0.0),
-            place(B("cr_fg_a"), -1.3, 0, y=2.6),
+            place(B("cr_hang_a"), 7.2, 11.2, y=-0.6), place(B("cr_hang_b"), 4.9, 12.6, y=0.3),
+            place(B("cr_fg_a"), 18.6, 0, y=2.8),
             place(B("cr_bg_c"), 8.5, 0, y=-38.0), place(B("cr_bg_a"), 30.0, 0, y=-46.0), place(B("cr_bg_b"), -14.0, 0, y=-52.0)]
     robot = []
     path = os.path.join(args.out, "robot_body.glb")

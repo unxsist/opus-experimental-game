@@ -882,16 +882,17 @@
       "objects": 1,
       "size_m": [
         2.646,
-        0.86,
-        3.615
+        0.85,
+        3.56
       ],
-      "min_z": -3.615,
+      "min_z": -3.56,
       "center_xy": [
         0.0,
         0.0
       ],
-      "triangles": 1730,
+      "triangles": 1986,
       "materials": [
+        "Carbon",
         "Light_Panel",
         "Metal_Brass",
         "Paint_White",
@@ -900,12 +901,12 @@
       ],
       "bounds_min": [
         -1.323,
-        -0.43,
-        -3.615
+        -0.425,
+        -3.56
       ],
       "bounds_max": [
         1.323,
-        0.43,
+        0.425,
         0.0
       ],
       "budget": 6000,
@@ -928,7 +929,7 @@
         0.5,
         1.0
       ],
-      "triangles": 1052,
+      "triangles": 1536,
       "materials": [
         "Carbon",
         "Glass_Black",

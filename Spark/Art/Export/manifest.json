@@ -826,34 +826,40 @@
       "category": "hanging",
       "size_m": [
         2.646,
-        0.86,
-        3.615
+        0.85,
+        3.56
       ],
       "bounds_min": [
         -1.323,
-        -0.43,
-        -3.615
+        -0.425,
+        -3.56
       ],
       "bounds_max": [
         1.323,
-        0.43,
+        0.425,
         0.0
       ],
       "origin": "ceiling level, center between the two ceiling plates; hangs down -Z",
-      "triangles": 1730,
+      "triangles": 1986,
       "material_slots": [
         "Steel_Brushed",
         "Metal_Brass",
         "Paint_White",
         "Light_Panel",
+        "Carbon",
         "Rubber_Black"
       ],
-      "notes": "Suspended luminous panel, 2.6 x 0.84 m, underside 3.6 m below the origin: enamel frame, Light_Panel diffuser underneath and a lit edge front and back, four thin rods with brass turnbuckles, a feed cable.",
+      "notes": "Suspended luminous panel, 2.6 x 0.84 m, centered 3.3 m below the origin and tipped 24 degrees toward the camera: enamel frame, Light_Panel diffuser underneath and a lit edge front and back, four thin rods with brass turnbuckles, a feed cable.",
       "pivot": "origin (top)",
       "light": [
         0.0,
+        0.1,
+        -3.5
+      ],
+      "light_dir": [
         0.0,
-        -3.7
+        0.407,
+        -0.914
       ]
     },
     "cr_hull_block_1x1": {
@@ -875,11 +881,11 @@
         1.0
       ],
       "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
-      "triangles": 1052,
+      "triangles": 1536,
       "material_slots": [
         "Steel_Brushed",
-        "Paint_White",
         "Carbon",
+        "Paint_White",
         "Glass_Black",
         "Hazard_Paint",
         "Light_Panel"
