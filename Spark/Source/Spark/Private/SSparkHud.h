@@ -17,6 +17,8 @@ namespace SparkHud
 		Font_Title, Font_Sub, Font_Count, Font_CountTotal, Font_Label, Font_Timer, Font_Notice, Font_Key,
 		Font_Kicker, Font_Hero, Font_Stat, Font_StatSmall, Font_Rating, Font_Goal, Font_Prompt,
 		Font_Tiny, Font_Combo, Font_Moment,
+		// The screens (workbench, story): tab titles, a part's name, running text, small print, a story caption.
+		Font_Tab, Font_Name, Font_Body, Font_Small, Font_Caption,
 		Font_Num
 	};
 
@@ -115,6 +117,9 @@ public:
 
 	SSparkHud();
 	void Construct(const FArguments& InArgs);
+
+	/** The one type scale every SPARK screen draws with: fills Font_Num fonts and their tracking (em / 1000). */
+	static void SetupFonts(FSlateFontInfo* OutFonts, float* OutTracking);
 
 	void SetFrame(const FSparkHudFrame& InFrame) { Frame = InFrame; }
 	void HandleEvent(ESparkEvent Type, float Value);
