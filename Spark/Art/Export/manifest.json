@@ -1353,6 +1353,64 @@
       ],
       "notes": "Slatted white crate with a brass watering can on it, a tray of 24 seedlings and a small fern beside it, 0.75 m."
     },
+    "gh_hang_a": {
+      "file": "gh_hang_a.glb",
+      "category": "hanging",
+      "size_m": [
+        1.185,
+        0.246,
+        5.06
+      ],
+      "bounds_min": [
+        -0.43,
+        -0.107,
+        -5.06
+      ],
+      "bounds_max": [
+        0.756,
+        0.139,
+        0.0
+      ],
+      "origin": "top (brass ceiling hook); hangs down -Z",
+      "triangles": 10604,
+      "material_slots": [
+        "Metal_Brass",
+        "Vine",
+        "Leaf_Lush",
+        "Flower_Cool"
+      ],
+      "notes": "Flowering vines, 4.9 m: six leafy strands from a brass hook with hanging Flower_Cool racemes."
+    },
+    "gh_hang_b": {
+      "file": "gh_hang_b.glb",
+      "category": "hanging",
+      "size_m": [
+        1.271,
+        1.226,
+        5.303
+      ],
+      "bounds_min": [
+        -0.66,
+        -0.635,
+        -5.303
+      ],
+      "bounds_max": [
+        0.611,
+        0.591,
+        0.0
+      ],
+      "origin": "top (brass ceiling hook); hangs down -Z",
+      "triangles": 11158,
+      "material_slots": [
+        "Metal_Brass",
+        "Moss",
+        "Soil",
+        "Leaf_Lush",
+        "Flower_Warm",
+        "Vine"
+      ],
+      "notes": "Hanging basket, 5.3 m: three brass chains down to a moss-lined brass basket at z = -2.7, a bush with Flower_Warm flowers on top, nine trailing strands below."
+    },
     "gh_hull_block_1x1": {
       "file": "gh_hull_block_1x1.glb",
       "category": "tile",
