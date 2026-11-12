@@ -64,7 +64,7 @@ def spectrogram(x, rate, path, title, t0=0.0, fmax=12000, width=16):
     fig.tight_layout(); fig.savefig(path, dpi=70); plt.close(fig)
 
 print(f"{'file':<22}{'peak dBFS':>10}{'rms dBFS':>10}{'LUFS':>8}{'centroid':>10}{'<120Hz':>8}{'L/R corr':>9}")
-for name in ["ambience.wav", "music.wav", "cues.wav", "play.wav", "impulse.wav", "stress.wav", "combat.wav", "boss.wav", "combat_music.wav"]:
+for name in ["ambience.wav", "music.wav", "cues.wav", "play.wav", "impulse.wav", "stress.wav", "combat.wav", "boss.wav", "combat_music.wav", "hub.wav", "biomes.wav", "workshop.wav", "story.wav"]:
     if not os.path.exists(os.path.join(d, name)):
         continue
     rate, x = load(name)
@@ -90,7 +90,7 @@ def health(x):
 
 # The fights: loudness over time (the busiest moments should sit around -16..-14 LUFS momentary),
 # how much of the energy is above 6 kHz (harshness), DC and clicks.
-for name in ["combat.wav", "boss.wav", "combat_music.wav", "stress.wav"]:
+for name in ["combat.wav", "boss.wav", "combat_music.wav", "stress.wav", "hub.wav", "story.wav"]:
     if not os.path.exists(os.path.join(d, name)):
         continue
     rate, x = load(name)
@@ -104,6 +104,21 @@ for name in ["combat.wav", "boss.wav", "combat_music.wav", "stress.wav"]:
         for t0 in range(0, int(len(x) / rate), 10):
             seg = x[t0 * rate:(t0 + 10) * rate]
             spectrogram(seg, rate, os.path.join(d, name.replace(".wav", f"_{t0:02d}.png")), f"{name} {t0}..{t0 + 10} s", t0=t0, fmax=16000)
+
+# The four places, each 15 s from a fresh start: level and color once the start fade has settled,
+# and the first second on its own (the fade must come up without a step).
+if os.path.exists(os.path.join(d, "biomes.wav")):
+    rate, x = load("biomes.wav")
+    print(f"\n{'place':<12}{'peak dBFS':>10}{'rms dBFS':>10}{'LUFS':>8}{'centroid':>10}{'<120Hz':>8}{'>2k dB':>8}{'>6k dB':>8}{'L/R corr':>9}{'DC':>9}{'step':>7}{'1st s step':>11}{'1st s peak':>11}")
+    for i, place in enumerate(["sump", "glasshouse", "datacore", "cleanroom"]):
+        seg = x[i * 15 * rate:(i + 1) * 15 * rate]
+        body = seg[3 * rate:]
+        peak, rms, centroid, lo, corr = stats(body, rate)
+        dc, jump = health(body)
+        first = seg[:rate]
+        print(f"{place:<12}{db(peak):>10.1f}{db(rms):>10.1f}{lufs(body, rate):>8.1f}{centroid:>10.0f}{lo:>8.2f}{band_share(body, rate, 2000):>8.1f}{band_share(body, rate, 6000):>8.1f}{corr:>9.2f}{dc:>9.5f}{jump:>7.3f}"
+              f"{np.abs(np.diff(first, axis=0)).max():>11.4f}{db(np.abs(first).max()):>11.1f}")
+        spectrogram(seg, rate, os.path.join(d, f"biome_{i}_{place}.png"), f"{place}: ambience alone, 15 s from the start", fmax=16000)
 
 rate, x = load("cues.wav")
 print(f"\n{'cue':<20}{'peak dBFS':>10}{'rms dBFS':>10}{'centroid':>10}{'t60-ish':>9}{'mom LUFS':>9}{'>6k dB':>8}{'DC':>9}{'step':>7}")

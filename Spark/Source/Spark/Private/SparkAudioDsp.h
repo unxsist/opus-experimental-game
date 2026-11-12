@@ -13,6 +13,10 @@
 //   combat     the gun, the blade, skills and the grapple; explosions, arenas and the boss; and a
 //              driving layer of the music (kick, gated bass, hats, snare, arpeggio, stabs) that grows
 //              with FParams::Combat, in the same key and on the same chords as the pad
+//   places     the ambience is re-voiced per place (FParams::Biome): the dark sump, a glasshouse (wind,
+//              water, small life), a data core (a precise hum, ticking, far sweeps), a cleanroom (a hush
+//              and a faint high tone); the hub (FParams::Hub) is a workshop with its own calm music
+//   screens    a cue for everything the menus, the workbench and the story panels do
 //   space      one long hall reverb, a far-wall echo, and a limiter on the way out
 //
 // Signal flow: voices write into four buses (ambience, music, sfx, and "hit" for the few sounds that
@@ -81,6 +85,10 @@ namespace SparkDsp
 		float LowHealth = 0.0f;   // 1 on the last point of health: a heartbeat
 		float Charge = 0.0f;      // the lance charging, 0..1 (0 when it is not): a rising whine
 		float Skid = 0.0f;        // sliding along the ground
+		float Hub = 0.0f;         // 1 in the hub (title, menus, workbench): the workshop's hum and a calm, warm music; no combat
+		float Biome = 0.0f;       // the place, which re-voices the ambience: 0 sump, 1 glasshouse, 2 data core, 3 cleanroom
+		float MusicVolume = 1.0f; // the player's settings, 0..1: the music...
+		float SfxVolume = 1.0f;   // ...and the effects (the ambience follows the effects)
 		float Volume = 1.0f;
 	};
 
@@ -144,6 +152,23 @@ namespace SparkDsp
 		BossStart,
 		BossPhase,      // A: the phase beginning (2, 3)
 		BossDown,
+		// Progression and story.
+		AugmentFound,   // the biggest reward: a fanfare
+		LumenGained,    // A: how much. Tiny, and thins itself out
+		LampLine,       // A: characters in the line: an intercom chirp, then a blip per character
+		MirrorFlash,    // A: pan -1..1, B: nearness 0..1
+		// The screens.
+		UiHover,        // tiny, and thins itself out
+		UiPress,
+		UiBack,
+		UiOpen,         // a screen arriving
+		UiDeny,
+		UiInstall,      // a part bolted on
+		UiRemove,
+		UiBuy,          // a filament node lighting
+		PanelIn,        // A: which panel in the row (0, 1, 2, ...): each hits differently
+		PanelText,      // a typing tick; thins itself out
+		UiStart,        // leaving for a level
 	};
 
 	struct FEvent
@@ -1124,6 +1149,143 @@ namespace SparkDsp
 	}
 
 	// ---------------------------------------------------------------------------------------------
+	// Brass: two sawtooths a hair apart through a low-pass that opens with the note's level, the way
+	// a horn brightens when it is blown harder. The fanfare.
+
+	struct FBrassSpec
+	{
+		float Freq = 293.66f;
+		float Amp = 0.1f;
+		float Attack = 0.03f;
+		float Hold = 0.1f;
+		float Release = 0.4f;         // seconds to -60 dB
+		float Bright = 5.0f;          // how far the filter opens at full level, in multiples of Freq
+		float Pan = 0.0f;
+		float Send = 0.5f;
+		float Echo = 0.2f;
+	};
+
+	struct FBrass
+	{
+		bool bActive = false;
+		FBrassSpec Spec;
+		FSvf Lp;
+		float Phase[2] = {}, Inc[2] = {};
+		float Delay = 0.0f, Time = 0.0f;
+		float Env = 0.0f, AttackInc = 0.0f, Dec = 0.0f;
+		int32_t Stage = 0, HoldSamples = 0;
+		float GainL = 0.7f, GainR = 0.7f;
+
+		void Start(const FBrassSpec& InSpec, float InDelay, float SampleRate)
+		{
+			Spec = InSpec;
+			Delay = InDelay;
+			Time = 0.0f;
+			Phase[0] = 0.0f;
+			Phase[1] = 0.37f;
+			Env = 0.0f;
+			Stage = 0;
+			AttackInc = 1.0f / (Clamp(Spec.Attack, 0.002f, 2.0f) * SampleRate);
+			HoldSamples = static_cast<int32_t>(Spec.Hold * SampleRate);
+			Dec = DecayPerSample(Spec.Release, SampleRate);
+			Lp.Reset();
+			PanGains(Spec.Pan, GainL, GainR);
+			bActive = true;
+			Control(SampleRate, 0.0f);
+		}
+
+		void Control(float SampleRate, float StepSeconds)
+		{
+			if (Delay > 0.0f)
+			{
+				Delay -= StepSeconds;
+				return;
+			}
+			Time += StepSeconds;
+			// A held note starts to sing: the vibrato arrives late.
+			const float Bend = 1.0f + 0.0035f * Smoothstep((Time - 0.3f) / 0.4f) * std::sin(2.0f * Pi * 5.6f * Time);
+			Inc[0] = Spec.Freq * 0.9978f * Bend / SampleRate;
+			Inc[1] = Spec.Freq * 1.0022f * Bend / SampleRate;
+			Lp.Set(SampleRate, Spec.Freq * (1.3f + Spec.Bright * Env * Env), 0.85f);
+		}
+
+		float Tick()
+		{
+			if (Delay > 0.0f)
+			{
+				return 0.0f;
+			}
+			if (Stage == 0)
+			{
+				Env += AttackInc;
+				if (Env >= 1.0f)
+				{
+					Env = 1.0f;
+					Stage = 1;
+				}
+			}
+			else if (Stage == 1)
+			{
+				if (--HoldSamples <= 0)
+				{
+					Stage = 2;
+				}
+			}
+			else
+			{
+				Env *= Dec;
+				if (Env < 1.e-4f)
+				{
+					bActive = false;
+				}
+			}
+			float Saw = 0.0f;
+			for (int32_t i = 0; i < 2; ++i)
+			{
+				Phase[i] += Inc[i];
+				if (Phase[i] >= 1.0f)
+				{
+					Phase[i] -= 1.0f;
+				}
+				Saw += 2.0f * Phase[i] - 1.0f - PolyBlep(Phase[i], Inc[i]);
+			}
+			Lp.Process(0.5f * Saw);
+			return Lp.Low * Env * Spec.Amp;
+		}
+	};
+
+	/** A pip: a sine that dies in a few milliseconds. The data core's ticking. */
+	struct FPip
+	{
+		float Phase = 0.0f, Inc = 0.0f, Env = 0.0f, Dec = 0.99f;
+		float GainL = 0.7f, GainR = 0.7f;
+
+		void Trigger(float Freq, float Amp, float Seconds, float Pan, float SampleRate)
+		{
+			Phase = 0.0f;
+			Inc = Freq / SampleRate;
+			Env = Amp;
+			Dec = DecayPerSample(Seconds, SampleRate);
+			PanGains(Pan, GainL, GainR);
+		}
+
+		float Tick()
+		{
+			Phase += Inc;
+			if (Phase >= 1.0f)
+			{
+				Phase -= 1.0f;
+			}
+			const float Out = Env * SinTurn(Phase);
+			Env *= Dec;
+			return Out;
+		}
+	};
+
+	/** The places the ambience can be: the four biomes, and the hub's workshop. */
+	enum EPlace : int32_t { Place_Sump, Place_Glass, Place_Data, Place_Clean, Place_Hub, Place_Num };
+
+	// ---------------------------------------------------------------------------------------------
 	// Scale
 
 	/** Semitones above D for a scale degree: D minor (cyan) or D major (amber), five notes each. */
@@ -1185,6 +1347,22 @@ namespace SparkDsp
 			SkidBand.Set(SampleRate, 1900.0f, 1.0f);
 			SkidHiss.Set(SampleRate, 4600.0f, 0.8f);
 			SeqRandom.Seed(Seed * 29u + 17u);
+			UiRandom.Seed(Seed * 43u + 29u);
+			PlaceRandom.Seed(Seed * 47u + 31u);
+			for (int32_t i = 0; i < 2; ++i)
+			{
+				WindNoise[i].Seed(Seed * 53u + 37u * static_cast<uint32_t>(i + 1));
+				CleanNoise[i].Seed(Seed * 59u + 41u * static_cast<uint32_t>(i + 1));
+				CleanLp[i].SetCutoff(SampleRate, 620.0f);
+				CleanAir[i].SetCutoff(SampleRate, 5200.0f);
+				WindBand[i].Reset();
+				WindHigh[i].Reset();
+			}
+			WorkNoise.Seed(Seed * 61u + 43u);
+			WorkBand.Set(SampleRate, 260.0f, 0.5f);
+			Whistle.Reset();
+			DataWord = 0x8A25u;
+			DataPitch = 0x5C31u;
 			Hat.Random.Seed(Seed * 37u + 19u);
 			Hat.bHigh = true;
 			Hat.Filter.Set(SampleRate, 7200.0f, 1.2f);
@@ -1229,7 +1407,8 @@ namespace SparkDsp
 
 		void Trigger(const FEvent& Event)
 		{
-			const bool bAmber = Params.Amber > 0.5f;
+			// The hub is always in the warm light: its music is major, so its cues are too.
+			const bool bAmber = Params.Amber > 0.5f || Params.Hub > 0.5f;
 			switch (Event.Cue)
 			{
 			case ECue::Jump:
@@ -3535,6 +3714,520 @@ namespace SparkDsp
 				Duck(0.0f, 0.6f);
 				break;
 			}
+
+			// --- Progression and story ---
+			case ECue::AugmentFound:
+			{
+				// The biggest reward in the game: a part taken up (a ratchet turning under the notes),
+				// four brass notes climbing the chord, and on the last one it locks home: a heavy latch,
+				// the whole section holding the chord, and glass running up out of it.
+				const float Third = ScaleSemis(bAmber, 2);
+				const float Steps[4] = { 0.0f, 7.0f, 12.0f, 12.0f + Third };
+				const float When[4] = { 0.0f, 0.17f, 0.34f, 0.53f };
+				for (int32_t i = 0; i < 4; ++i)
+				{
+					const bool bLast = i == 3;
+					FBrassSpec Note;
+					Note.Freq = MidiToHz(RootMidi + Steps[i]);
+					Note.Amp = bLast ? 0.2f : 0.19f;
+					Note.Attack = 0.022f;
+					Note.Hold = bLast ? 0.8f : 0.1f;
+					Note.Release = bLast ? 1.1f : 0.22f;
+					Note.Bright = bLast ? 7.0f : 6.0f;
+					Note.Pan = -0.2f + 0.13f * static_cast<float>(i);
+					Note.Send = 0.5f;
+					Note.Echo = bLast ? 0.3f : 0.15f;
+					Play(Note, When[i]);
+					// The octave below, for weight.
+					Note.Freq *= 0.5f;
+					Note.Amp *= 0.6f;
+					Note.Bright = 5.0f;
+					Note.Pan = -Note.Pan;
+					Play(Note, When[i]);
+				}
+				// The rest of the section comes in under the last note.
+				const float Under[3] = { -12.0f, 0.0f, 7.0f };
+				for (int32_t i = 0; i < 3; ++i)
+				{
+					FBrassSpec Note;
+					Note.Freq = MidiToHz(RootMidi + Under[i]);
+					Note.Amp = 0.105f;
+					Note.Attack = 0.03f;
+					Note.Hold = 0.8f;
+					Note.Release = 1.1f;
+					Note.Bright = 5.0f;
+					Note.Pan = -0.45f + 0.45f * static_cast<float>(i);
+					Note.Send = 0.55f;
+					Note.Echo = 0.25f;
+					Play(Note, When[3]);
+				}
+				// The mechanism: a ratchet between the notes...
+				for (int32_t i = 0; i < 3; ++i)
+				{
+					FSweepSpec Click = NoiseSweep(0.2f, Filter_Band, 1900.0f + 350.0f * static_cast<float>(i), 1500.0f + 300.0f * static_cast<float>(i), 0.008f, 5.0f, 0.0f, 0.02f);
+					Click.Attack = 0.0005f;
+					Click.Pan0 = Click.Pan1 = (i & 1) ? 0.3f : -0.3f;
+					Click.Send = 0.25f;
+					Play(Click, 0.085f + 0.17f * static_cast<float>(i));
+				}
+				// ...and the lock: latch, bolt, and the floor answering.
+				FSweepSpec Latch = NoiseSweep(0.34f, Filter_Band, 2400.0f, 1200.0f, 0.02f, 2.2f, 0.003f, 0.05f);
+				Latch.Attack = 0.0005f;
+				Latch.Echo = 0.3f;
+				Play(Latch, When[3] - 0.035f);
+				FSweepSpec Bolt = ToneSweep(0.42f, 210.0f, 58.0f, 0.06f, 0.015f, 0.22f, 0.35f);
+				Bolt.Noise = 0.22f;
+				Bolt.Filter = Filter_Low;
+				Bolt.Q = 0.8f;
+				Bolt.Send = 0.3f;
+				Bolt.Echo = 0.25f;
+				Play(Bolt, When[3]);
+				FSweepSpec Floor = ToneSweep(0.3f, 110.0f, MidiToHz(RootMidi - 36.0f), 0.12f, 0.05f, 0.9f, 0.2f);
+				Floor.Send = 0.3f;
+				Play(Floor, When[3]);
+				for (int32_t i = 0; i < 6; ++i)
+				{
+					FBellSpec Glint;
+					Glint.Timbre = Timbre_Glass;
+					Glint.Freq = MidiToHz(RootMidi + 24.0f + ScaleSemis(bAmber, i < 5 ? i : 5));
+					Glint.Amp = 0.06f - 0.004f * static_cast<float>(i);
+					Glint.Decay = i == 5 ? 2.2f : 1.2f;
+					Glint.Pan = -0.6f + 0.24f * static_cast<float>(i);
+					Glint.Send = 0.8f;
+					Glint.Echo = 0.3f;
+					Play(Glint, When[3] + 0.16f + 0.075f * static_cast<float>(i));
+				}
+				PadLift = 1.0f;
+				Duck(0.0f, 0.45f);
+				break;
+			}
+			case ECue::LumenGained:
+			{
+				// A trickle of light into the meter: one to four tiny notes, running on up the scale
+				// from wherever the last trickle stopped. Every mote and every kill sends one.
+				if (SinceLumen < 0.055f)
+				{
+					break;
+				}
+				SinceLumen = 0.0f;
+				const int32_t Notes = Event.A >= 20.0f ? 4 : (Event.A >= 5.0f ? 3 : (Event.A >= 2.0f ? 2 : 1));
+				for (int32_t i = 0; i < Notes; ++i)
+				{
+					FBellSpec Drop;
+					Drop.Timbre = Timbre_Pure;
+					Drop.Freq = MidiToHz(RootMidi + 24.0f + ScaleSemis(bAmber, 2 + LumenStep + i));
+					Drop.Amp = 0.024f - 0.003f * static_cast<float>(i);
+					Drop.Decay = 0.16f;
+					Drop.Attack = 0.002f;
+					Drop.Pan = UiRandom.Range(-0.45f, 0.45f);
+					Drop.Send = 0.3f;
+					Play(Drop, 0.038f * static_cast<float>(i));
+				}
+				LumenStep = (LumenStep + 1) % 5;
+				break;
+			}
+			case ECue::LampLine:
+			{
+				// An old intercom opening: the carrier catching, two warm notes (a fourth up), and then
+				// the line itself, a soft blip per character (Control plays those).
+				FSweepSpec Catch = NoiseSweep(0.09f, Filter_Band, 2100.0f, 1500.0f, 0.03f, 2.5f, 0.012f, 0.05f);
+				Catch.Send = 0.2f;
+				Play(Catch);
+				FSweepSpec Note = ToneSweep(0.085f, MidiToHz(RootMidi + 7.0f), MidiToHz(RootMidi + 7.0f), 0.1f, 0.075f, 0.1f, 0.55f);
+				Note.Curve = 1.0f;
+				Note.Fm = 0.006f;
+				Note.Attack = 0.01f;
+				Note.Send = 0.3f;
+				Note.Echo = 0.15f;
+				Play(Note, 0.03f);
+				Note.F0 = Note.F1 = MidiToHz(RootMidi + 12.0f);
+				Note.Hold = 0.1f;
+				Note.Decay = 0.3f;
+				Play(Note, 0.15f);
+				FBellSpec Warmth;
+				Warmth.Timbre = Timbre_Warm;
+				Warmth.Freq = MidiToHz(RootMidi);
+				Warmth.Amp = 0.05f;
+				Warmth.Decay = 0.6f;
+				Warmth.Attack = 0.012f;
+				Warmth.Send = 0.35f;
+				Play(Warmth, 0.15f);
+				TalkLeft = static_cast<int32_t>(Clamp(Event.A, 0.0f, 240.0f));
+				TalkTimer = 0.42f;
+				break;
+			}
+			case ECue::MirrorFlash:
+			{
+				// The mirror plate throws a hit back: a flash of glass.
+				const float Pan = Clamp(Event.A, -1.0f, 1.0f);
+				const float Near = Lerp(0.5f, 1.0f, Clamp01(Event.B));
+				FBellSpec Ping;
+				Ping.Timbre = Timbre_Crystal;
+				Ping.Freq = MidiToHz(RootMidi + 31.0f);
+				Ping.Amp = 0.12f * Near;
+				Ping.Decay = 0.55f;
+				Ping.Attack = 0.001f;
+				Ping.Pan = 0.7f * Pan;
+				Ping.Send = 0.5f;
+				Ping.Echo = 0.35f;
+				Play(Ping);
+				Ping.Timbre = Timbre_Glass;
+				Ping.Freq = MidiToHz(RootMidi + 24.0f);
+				Ping.Amp = 0.09f * Near;
+				Ping.Decay = 0.8f;
+				Play(Ping);
+				FSweepSpec Flash = NoiseSweep(0.2f * Near, Filter_High, 6500.0f, 9500.0f, 0.03f, 0.8f, 0.002f, 0.05f);
+				Flash.Attack = 0.0006f;
+				Flash.Pan0 = Flash.Pan1 = 0.7f * Pan;
+				Flash.Send = 0.4f;
+				Flash.Echo = 0.3f;
+				Play(Flash);
+				break;
+			}
+
+			// --- The screens. All of it sits well under the game's own cues. ---
+			case ECue::UiHover:
+			{
+				// The pointer crossing a button: a tick of glass, alternating between two notes so a
+				// sweep down a list patters instead of buzzing.
+				if (SinceHover < 0.05f)
+				{
+					break;
+				}
+				SinceHover = 0.0f;
+				bHoverFlip = !bHoverFlip;
+				FBellSpec Tick;
+				Tick.Timbre = Timbre_Pure;
+				Tick.Freq = MidiToHz(RootMidi + (bHoverFlip ? 24.0f : 26.0f));
+				Tick.Amp = 0.02f;
+				Tick.Decay = 0.07f;
+				Tick.Attack = 0.002f;
+				Tick.Send = 0.15f;
+				Play(Tick);
+				break;
+			}
+			case ECue::UiPress:
+			case ECue::UiBack:
+			{
+				// A switch thrown, and two notes: root to fifth going in, fifth to root (an octave
+				// lower, softer) coming back out.
+				const bool bBack = Event.Cue == ECue::UiBack;
+				FSweepSpec Click = NoiseSweep(bBack ? 0.13f : 0.2f, Filter_Band, bBack ? 1700.0f : 2700.0f, bBack ? 1100.0f : 1800.0f, 0.012f, 3.0f, 0.0f, 0.025f);
+				Click.Attack = 0.0006f;
+				Click.Send = 0.12f;
+				Play(Click);
+				FSweepSpec Body = ToneSweep(bBack ? 0.07f : 0.1f, bBack ? 170.0f : 230.0f, bBack ? 110.0f : 150.0f, 0.03f, 0.0f, 0.06f);
+				Body.Send = 0.08f;
+				Play(Body);
+				FBellSpec Tone;
+				Tone.Timbre = Timbre_Warm;
+				Tone.Attack = 0.003f;
+				Tone.Send = 0.22f;
+				Tone.Freq = MidiToHz(RootMidi + (bBack ? 7.0f : 12.0f));
+				Tone.Amp = bBack ? 0.045f : 0.06f;
+				Tone.Decay = 0.2f;
+				Play(Tone, 0.004f);
+				Tone.Freq = MidiToHz(RootMidi + (bBack ? 0.0f : 19.0f));
+				Tone.Amp = bBack ? 0.04f : 0.05f;
+				Tone.Decay = bBack ? 0.3f : 0.26f;
+				Play(Tone, 0.055f);
+				break;
+			}
+			case ECue::UiOpen:
+			{
+				// A screen arriving: a breath of air and an open chord laid down softly.
+				FSweepSpec Air = NoiseSweep(0.07f, Filter_Band, 600.0f, 3000.0f, 0.16f, 1.4f, 0.02f, 0.13f);
+				Air.Curve = 1.2f;
+				Air.Attack = 0.1f;
+				Air.Pan0 = -0.25f;
+				Air.Pan1 = 0.25f;
+				Air.Send = 0.25f;
+				Play(Air);
+				static const float Notes[3] = { 12.0f, 19.0f, 26.0f };
+				for (int32_t i = 0; i < 3; ++i)
+				{
+					FBellSpec Note;
+					Note.Timbre = i == 0 ? Timbre_Warm : Timbre_Pure;
+					Note.Freq = MidiToHz(RootMidi + Notes[i]);
+					Note.Amp = 0.045f - 0.01f * static_cast<float>(i);
+					Note.Decay = 0.6f;
+					Note.Attack = 0.006f;
+					Note.Pan = -0.3f + 0.3f * static_cast<float>(i);
+					Note.Send = 0.35f;
+					Play(Note, 0.07f + 0.035f * static_cast<float>(i));
+				}
+				break;
+			}
+			case ECue::UiDeny:
+			{
+				// No: two blunt, low notes, stepping down.
+				FSweepSpec Buzz = ToneSweep(0.1f, MidiToHz(RootMidi - 12.0f), MidiToHz(RootMidi - 12.0f), 0.05f, 0.05f, 0.035f, 1.0f);
+				Buzz.Attack = 0.004f;
+				Buzz.Send = 0.12f;
+				Play(Buzz);
+				Buzz.F0 = Buzz.F1 = MidiToHz(RootMidi - 12.0f + ScaleSemis(bAmber, -1));
+				Buzz.Hold = 0.07f;
+				Play(Buzz, 0.11f);
+				FSweepSpec Knock = NoiseSweep(0.1f, Filter_Band, 900.0f, 600.0f, 0.015f, 2.0f, 0.0f, 0.03f);
+				Knock.Send = 0.1f;
+				Play(Knock);
+				break;
+			}
+			case ECue::UiInstall:
+			case ECue::UiRemove:
+			{
+				const bool bRemove = Event.Cue == ECue::UiRemove;
+				if (bRemove)
+				{
+					// Unbolted: the ratchet backing off, the part coming free, its power running down.
+					for (int32_t i = 0; i < 2; ++i)
+					{
+						FSweepSpec Click = NoiseSweep(0.17f, Filter_Band, 2300.0f - 400.0f * static_cast<float>(i), 1800.0f - 300.0f * static_cast<float>(i), 0.008f, 5.0f, 0.0f, 0.018f);
+						Click.Attack = 0.0005f;
+						Click.Send = 0.15f;
+						Play(Click, 0.065f * static_cast<float>(i));
+					}
+					FSweepSpec Free = ToneSweep(0.17f, 150.0f, 70.0f, 0.05f, 0.01f, 0.12f, 0.3f);
+					Free.Noise = 0.1f;
+					Free.Filter = Filter_Low;
+					Free.Q = 0.8f;
+					Play(Free, 0.13f);
+					FSweepSpec Down = ToneSweep(0.055f, MidiToHz(RootMidi), MidiToHz(RootMidi - 12.0f), 0.32f, 0.08f, 0.2f, 0.7f);
+					Down.Curve = 0.8f;
+					Down.Fm = 0.004f;
+					Down.Attack = 0.02f;
+					Down.Send = 0.25f;
+					Play(Down, 0.14f);
+					break;
+				}
+				// Bolted on: a ratchet tightening (each click closer and higher), the part seating
+				// with a clunk, its power coming up an octave, and a chime when it is live.
+				static const float Clicks[5] = { 0.0f, 0.075f, 0.14f, 0.195f, 0.24f };
+				for (int32_t i = 0; i < 5; ++i)
+				{
+					const float Freq = 1700.0f + 280.0f * static_cast<float>(i);
+					FSweepSpec Click = NoiseSweep(0.2f + 0.02f * static_cast<float>(i), Filter_Band, Freq, Freq * 0.8f, 0.008f, 5.0f, 0.0f, 0.018f);
+					Click.Attack = 0.0005f;
+					Click.Pan0 = Click.Pan1 = (i & 1) ? 0.18f : -0.18f;
+					Click.Send = 0.15f;
+					Play(Click, Clicks[i]);
+				}
+				FSweepSpec Clunk = ToneSweep(0.36f, 190.0f, 62.0f, 0.05f, 0.012f, 0.16f, 0.3f);
+				Clunk.Noise = 0.2f;
+				Clunk.Filter = Filter_Low;
+				Clunk.Q = 0.8f;
+				Clunk.Send = 0.18f;
+				Play(Clunk, 0.3f);
+				FSweepSpec Seat = NoiseSweep(0.22f, Filter_Band, 1400.0f, 650.0f, 0.03f, 1.2f, 0.004f, 0.06f);
+				Seat.Send = 0.2f;
+				Play(Seat, 0.3f);
+				FSweepSpec Power = ToneSweep(0.085f, MidiToHz(RootMidi - 12.0f), MidiToHz(RootMidi), 0.5f, 0.16f, 0.4f, 0.8f);
+				Power.Curve = 1.4f;
+				Power.Fm = 0.004f;
+				Power.Attack = 0.32f;
+				Power.Send = 0.3f;
+				Play(Power, 0.31f);
+				FBellSpec Live;
+				Live.Timbre = Timbre_Warm;
+				Live.Attack = 0.004f;
+				Live.Send = 0.4f;
+				Live.Echo = 0.15f;
+				Live.Freq = MidiToHz(RootMidi + 12.0f);
+				Live.Amp = 0.08f;
+				Live.Decay = 0.8f;
+				Play(Live, 0.82f);
+				Live.Freq = MidiToHz(RootMidi + 19.0f);
+				Live.Amp = 0.06f;
+				Live.Pan = 0.25f;
+				Play(Live, 0.86f);
+				break;
+			}
+			case ECue::UiBuy:
+			{
+				// A filament node lights: an arc of light climbing two octaves, fizzing as it goes,
+				// and the glass ringing where it lands.
+				FSweepSpec Arc = ToneSweep(0.085f, MidiToHz(RootMidi), MidiToHz(RootMidi + 24.0f), 0.36f, 0.03f, 0.16f, 0.35f);
+				Arc.Curve = 0.8f;
+				Arc.Fm = 0.006f;
+				Arc.Attack = 0.06f;
+				Arc.Pan0 = -0.35f;
+				Arc.Pan1 = 0.3f;
+				Arc.Send = 0.35f;
+				Arc.Echo = 0.2f;
+				Play(Arc);
+				FSweepSpec Fizz = NoiseSweep(0.07f, Filter_High, 3000.0f, 9000.0f, 0.36f, 0.9f, 0.03f, 0.14f);
+				Fizz.Attack = 0.22f;
+				Fizz.Pan0 = -0.35f;
+				Fizz.Pan1 = 0.3f;
+				Play(Fizz);
+				const float Land[3] = { 24.0f, 24.0f + ScaleSemis(bAmber, 2), 31.0f };
+				for (int32_t i = 0; i < 3; ++i)
+				{
+					FBellSpec Ring;
+					Ring.Timbre = Timbre_Glass;
+					Ring.Freq = MidiToHz(RootMidi + Land[i]);
+					Ring.Amp = 0.085f - 0.018f * static_cast<float>(i);
+					Ring.Decay = 0.9f;
+					Ring.Pan = 0.3f - 0.25f * static_cast<float>(i);
+					Ring.Send = 0.5f;
+					Ring.Echo = 0.25f;
+					Play(Ring, 0.35f + 0.045f * static_cast<float>(i));
+				}
+				FBellSpec Glow;
+				Glow.Timbre = Timbre_Warm;
+				Glow.Freq = MidiToHz(RootMidi);
+				Glow.Amp = 0.06f;
+				Glow.Decay = 0.7f;
+				Glow.Attack = 0.01f;
+				Glow.Send = 0.4f;
+				Play(Glow, 0.35f);
+				break;
+			}
+			case ECue::PanelIn:
+			{
+				// A story panel arrives: a blow from the floor, a dark wash, and a low chord left
+				// hanging. Four panels in a row get four different hits: on home; on home with a girder
+				// ringing and the ninth on top; a fourth down, on a struck plate; and a fourth up,
+				// with two warm notes above it, opening towards what comes next.
+				const int32_t Which = static_cast<int32_t>(Clamp(Event.A, 0.0f, 1000.0f)) & 3;
+				static const float Roots[4] = { 0.0f, 0.0f, -5.0f, 5.0f };
+				static const float Tops[4] = { 19.0f, 14.0f, 19.0f, 16.0f };
+				const float Bass = RootMidi - 24.0f + Roots[Which];
+				const float Land = MidiToHz(Bass - (Which == 2 ? 0.0f : 12.0f));    // D1, D1, A1, G1
+				FSweepSpec Boom = ToneSweep(0.42f, Land * 3.0f, Land, 0.22f, 0.07f, Which == 1 ? 1.5f : 1.2f, 0.4f);
+				Boom.Attack = 0.004f;
+				Boom.Send = 0.4f;
+				Boom.Echo = 0.2f;
+				Play(Boom);
+				FSweepSpec Crack = NoiseSweep(0.2f, Filter_Band, 1500.0f + 200.0f * static_cast<float>(Which), 480.0f, 0.07f, 0.9f, 0.008f, 0.16f);
+				Crack.Send = 0.45f;
+				Crack.Echo = 0.3f;
+				Play(Crack);
+				FSweepSpec Wash = NoiseSweep(0.2f, Filter_Band, 1000.0f, 190.0f, 0.5f, 0.7f, 0.04f, 0.9f);
+				Wash.Pan0 = (Which & 1) ? 0.3f : -0.3f;
+				Wash.Pan1 = -Wash.Pan0;
+				Wash.Send = 0.55f;
+				Wash.Echo = 0.3f;
+				Play(Wash);
+				FSwellSpec Chord;
+				Chord.Count = 4;
+				Chord.Freq[0] = MidiToHz(Bass);
+				Chord.Freq[1] = MidiToHz(Bass + 7.0f);
+				Chord.Freq[2] = MidiToHz(Bass + 12.0f);
+				Chord.Freq[3] = MidiToHz(Bass + Tops[Which]);
+				Chord.Amp = 0.042f;
+				Chord.Attack = 0.03f;
+				Chord.Hold = 0.3f;
+				Chord.Release = 2.4f;
+				Chord.Bright = 0.75f;
+				Chord.Send = 0.65f;
+				Play(Chord);
+				FBellSpec Ring;
+				Ring.Attack = 0.003f;
+				Ring.Send = 0.7f;
+				Ring.Echo = 0.35f;
+				if (Which == 1)
+				{
+					Ring.Timbre = Timbre_Beam;
+					Ring.Freq = MidiToHz(RootMidi - 24.0f);
+					Ring.Amp = 0.085f;
+					Ring.Decay = 2.6f;
+					Play(Ring);
+				}
+				else if (Which == 2)
+				{
+					Ring.Timbre = Timbre_Plate;
+					Ring.Freq = MidiToHz(RootMidi - 17.0f);
+					Ring.Amp = 0.06f;
+					Ring.Decay = 1.6f;
+					Ring.Pan = -0.3f;
+					Play(Ring);
+				}
+				else if (Which == 3)
+				{
+					Ring.Timbre = Timbre_Warm;
+					Ring.Freq = MidiToHz(RootMidi + 7.0f);
+					Ring.Amp = 0.06f;
+					Ring.Decay = 1.8f;
+					Ring.Pan = 0.25f;
+					Play(Ring, 0.05f);
+					Ring.Freq = MidiToHz(RootMidi + 14.0f);
+					Ring.Amp = 0.045f;
+					Ring.Pan = -0.25f;
+					Play(Ring, 0.17f);
+				}
+				Duck(0.0f, 0.3f);
+				break;
+			}
+			case ECue::PanelText:
+			{
+				// The caption being typed: the softest tick there is, never twice the same.
+				if (SinceType < 0.028f)
+				{
+					break;
+				}
+				SinceType = 0.0f;
+				const float Freq = UiRandom.Range(2500.0f, 3500.0f);
+				FSweepSpec Key = NoiseSweep(0.045f, Filter_Band, Freq, Freq * 0.8f, 0.006f, 3.5f, 0.0f, 0.016f);
+				Key.Attack = 0.0005f;
+				Key.Pan0 = Key.Pan1 = UiRandom.Range(-0.25f, 0.25f);
+				Key.Send = 0.08f;
+				Play(Key);
+				break;
+			}
+			case ECue::UiStart:
+			{
+				// Leaving for a level: the chord swells up from the floor, air rushes in, and it all
+				// lands on one blow and a ring of glass.
+				const float Notes[6] = { -24.0f, -17.0f, -12.0f, -5.0f, 0.0f, ScaleSemis(bAmber, 2) };
+				FSwellSpec Chord;
+				Chord.Count = 6;
+				for (int32_t i = 0; i < 6; ++i)
+				{
+					Chord.Freq[i] = MidiToHz(RootMidi + Notes[i]);
+				}
+				Chord.Amp = 0.04f;
+				Chord.Attack = 0.85f;
+				Chord.Hold = 0.3f;
+				Chord.Release = 1.7f;
+				Chord.Bright = 0.75f;
+				Chord.Send = 0.65f;
+				Play(Chord);
+				FSweepSpec Rush = NoiseSweep(0.2f, Filter_Band, 300.0f, 5200.0f, 0.95f, 1.6f, 0.04f, 0.12f);
+				Rush.Curve = 1.3f;
+				Rush.Attack = 0.9f;
+				Rush.Send = 0.4f;
+				Play(Rush);
+				FSweepSpec Rise = ToneSweep(0.08f, MidiToHz(RootMidi - 12.0f), MidiToHz(RootMidi), 0.95f, 0.05f, 0.1f, 0.5f);
+				Rise.Curve = 1.3f;
+				Rise.Attack = 0.85f;
+				Rise.Send = 0.4f;
+				Play(Rise);
+				const float Then = 0.98f;
+				FSweepSpec Blow = ToneSweep(0.4f, 150.0f, 44.0f, 0.09f, 0.02f, 0.6f, 0.3f);
+				Blow.Send = 0.35f;
+				Blow.Echo = 0.2f;
+				Play(Blow, Then);
+				FSweepSpec Snap = NoiseSweep(0.2f, Filter_Band, 2200.0f, 900.0f, 0.04f, 1.0f, 0.005f, 0.1f);
+				Snap.Echo = 0.3f;
+				Play(Snap, Then);
+				static const float Ring[3] = { 12.0f, 19.0f, 24.0f };
+				for (int32_t i = 0; i < 3; ++i)
+				{
+					FBellSpec Glass;
+					Glass.Timbre = Timbre_Glass;
+					Glass.Freq = MidiToHz(RootMidi + Ring[i]);
+					Glass.Amp = 0.075f - 0.012f * static_cast<float>(i);
+					Glass.Decay = 1.6f;
+					Glass.Pan = -0.4f + 0.4f * static_cast<float>(i);
+					Glass.Send = 0.7f;
+					Glass.Echo = 0.3f;
+					Play(Glass, Then + 0.02f * static_cast<float>(i));
+				}
+				PadLift = 1.0f;
+				Duck(0.0f, 0.3f);
+				break;
+			}
 			}
 		}
 
@@ -3633,6 +4326,13 @@ namespace SparkDsp
 					Bus[Bus_Sfx].Add(Lamp.Tick(SampleRate) * 0.5f, Lamp.GainL, Lamp.GainR, 0.45f, 0.1f);
 				}
 			}
+			for (FBrass& Horn : Brass)
+			{
+				if (Horn.bActive)
+				{
+					Bus[Bus_Sfx].Add(Horn.Tick(), Horn.GainL, Horn.GainR, Horn.Spec.Send, Horn.Spec.Echo);
+				}
+			}
 			for (FGroan& Groan : Groans)
 			{
 				if (Groan.bActive)
@@ -3648,9 +4348,10 @@ namespace SparkDsp
 
 			// Ducking: a hit on the robot pushes everything else down for a moment; the big blasts push the music.
 			const float Under = 1.0f - DuckAll;
-			const float GA = Mix.Ambience * Under;
-			const float GM = Mix.Music * MusicGain * Under * (1.0f - DuckMusic);
-			const float GS = Mix.Sfx;
+			// The player's two sliders come last (at 1 they change nothing); the ambience follows the effects.
+			const float GA = Mix.Ambience * Under * SfxVolume;
+			const float GM = Mix.Music * MusicGain * Under * (1.0f - DuckMusic) * MusicVolume;
+			const float GS = Mix.Sfx * SfxVolume;
 			const FBusFrame& Hit = Bus[Bus_Hit];
 			const FBusFrame& Sfx = Bus[Bus_Sfx];
 			float DryL = GA * Bus[Bus_Ambience].DryL + GM * Music.DryL + GS * (Under * Sfx.DryL + Hit.DryL);
@@ -3810,19 +4511,54 @@ namespace SparkDsp
 			Best->Start(Spec, SampleRate, Random);
 		}
 
+		void Play(const FBrassSpec& Spec, float Delay = 0.0f)
+		{
+			FBrass* Best = &Brass[0];
+			float BestLevel = 1.e9f;
+			for (FBrass& Horn : Brass)
+			{
+				const float Level = Horn.bActive ? (Horn.Delay > 0.0f || Horn.Stage < 2 ? 2.0f : Horn.Env) : -1.0f;
+				if (Level < BestLevel)
+				{
+					BestLevel = Level;
+					Best = &Horn;
+				}
+			}
+			Best->Start(Spec, Delay, SampleRate);
+		}
+
 		// ---- control rate: timers, slow motion, filter updates ----
 
 		void Control()
 		{
 			const float Dt = StepSeconds;
-			const bool bAmber = Params.Amber > 0.5f;
+			const bool bHub = Params.Hub > 0.5f;
+			// The hub is always warm: the amber light's major scale and its soft timbre.
+			const bool bAmber = Params.Amber > 0.5f || bHub;
 			const bool bFinished = Params.Finished > 0.5f;
 
 			Volume += SlewCoef(0.05f, Dt) * (Clamp(Params.Volume, 0.0f, 2.0f) - Volume);
+			// The sliders are heard as loudness, so they work on the square: half way is -12 dB.
+			const float MusicNow = Clamp01(Params.MusicVolume);
+			const float SfxNow = Clamp01(Params.SfxVolume);
+			MusicVolume += SlewCoef(0.05f, Dt) * (MusicNow * MusicNow - MusicVolume);
+			SfxVolume += SlewCoef(0.05f, Dt) * (SfxNow * SfxNow - SfxVolume);
+			if (!bStarted)
+			{
+				// The first step: whatever the place is, it is there from the start (no fade from the sump).
+				bStarted = true;
+				HubBlend = bHub ? 1.0f : 0.0f;
+				if (bHub)
+				{
+					ModeBlend = 1.0f;
+					Richness = HubRichness;
+				}
+			}
+			HubBlend += SlewCoef(0.6f, Dt) * ((bHub ? 1.0f : 0.0f) - HubBlend);
 			MasterFade += (1.0f - MasterFade) * SlewCoef(0.9f, Dt);
 			// After the finish the light is home: major, and fully awake.
 			ModeBlend += SlewCoef(0.35f, Dt) * ((bAmber || bFinished ? 1.0f : 0.0f) - ModeBlend);
-			Richness += SlewCoef(2.5f, Dt) * ((bFinished ? 1.0f : Clamp01(Params.Richness)) - Richness);
+			Richness += SlewCoef(2.5f, Dt) * ((bFinished ? 1.0f : (bHub ? HubRichness : Clamp01(Params.Richness))) - Richness);
 			LampBed += SlewCoef(2.0f, Dt) * (Clamp01(Params.Lamps) - LampBed);
 			const float DeadNow = Params.Dead > 0.5f ? 1.0f : 0.0f;
 			Dark += SlewCoef(DeadNow > Dark ? 0.05f : 1.3f, Dt) * (DeadNow - Dark);
@@ -3851,6 +4587,32 @@ namespace SparkDsp
 			ShotHeat -= ShotHeat * SlewCoef(0.3f, Dt);
 			BlastHeat -= BlastHeat * SlewCoef(0.45f, Dt);
 			SinceKill += Dt;
+			SinceHover += Dt;
+			SinceType += Dt;
+			SinceLumen += Dt;
+			// A lamp's line: a soft blip per character, in the three notes both scales share, with a
+			// gap now and then where a word ends.
+			if (TalkLeft > 0)
+			{
+				TalkTimer -= Dt;
+				if (TalkTimer <= 0.0f)
+				{
+					TalkTimer += TalkSeconds;
+					--TalkLeft;
+					const float Pick = UiRandom.Unipolar();
+					if (Pick > 0.17f)
+					{
+						FBellSpec Blip;
+						Blip.Timbre = Timbre_Pure;
+						Blip.Freq = MidiToHz(RootMidi + (Pick < 0.5f ? 12.0f : (Pick < 0.78f ? 14.0f : 7.0f)));
+						Blip.Amp = 0.014f;
+						Blip.Decay = 0.055f;
+						Blip.Attack = 0.004f;
+						Blip.Send = 0.15f;
+						Play(Blip);
+					}
+				}
+			}
 			DuckAll += SlewCoef(DuckAllTarget > DuckAll ? 0.004f : 0.06f, Dt) * (DuckAllTarget - DuckAll);
 			DuckMusic += SlewCoef(DuckMusicTarget > DuckMusic ? 0.006f : 0.08f, Dt) * (DuckMusicTarget - DuckMusic);
 			if ((DuckAllHold -= Dt) <= 0.0f)
@@ -3939,6 +4701,13 @@ namespace SparkDsp
 					Lamp.Control(Dt);
 				}
 			}
+			for (FBrass& Horn : Brass)
+			{
+				if (Horn.bActive)
+				{
+					Horn.Control(SampleRate, Dt);
+				}
+			}
 			for (FGroan& Groan : Groans)
 			{
 				if (Groan.bActive)
@@ -3956,6 +4725,7 @@ namespace SparkDsp
 
 			ControlAmbience(Dt);
 			ControlMusic(Dt, bAmber || bFinished);
+			ControlHub(Dt);
 			ControlCombat(Dt, bAmber || bFinished);
 			ControlRobot(Dt);
 		}
@@ -3964,6 +4734,7 @@ namespace SparkDsp
 
 		void ControlAmbience(float Dt)
 		{
+			ControlPlaces(Dt);
 			// Breathing: a slow, lopsided cycle. In over four seconds, out over seven.
 			BreathPhase = Frac(BreathPhase + Dt / 11.0f);
 			const float Breath = BreathPhase < 0.36f ? Smoothstep(BreathPhase / 0.36f) : 1.0f - Smoothstep((BreathPhase - 0.36f) / 0.64f);
@@ -3984,7 +4755,10 @@ namespace SparkDsp
 			if (NextClank <= 0.0f)
 			{
 				NextClank = Random.Range(ClankMin, ClankMax);
-				Clank();
+				if (Place == Place_Sump)
+				{
+					Clank();
+				}
 			}
 			NextGroan -= Dt;
 			if (NextGroan <= 0.0f)
@@ -3992,7 +4766,7 @@ namespace SparkDsp
 				NextGroan = Random.Range(GroanMin, GroanMax);
 				for (FGroan& Groan : Groans)
 				{
-					if (!Groan.bActive)
+					if (!Groan.bActive && Place == Place_Sump)
 					{
 						Groan.Start(SampleRate, Random.State ^ 0x7F4A7C15u);
 						Random.Bipolar();
@@ -4004,14 +4778,17 @@ namespace SparkDsp
 			if (NextDrip <= 0.0f)
 			{
 				NextDrip = Random.Range(DripMin, DripMax);
-				Drip(Random.Range(0.6f, 1.0f), 0.0f);
-				if (Random.Unipolar() < 0.4f)
+				if (Place == Place_Sump)
 				{
-					Drip(Random.Range(0.25f, 0.5f), Random.Range(0.11f, 0.32f));
+					Drip(Random.Range(0.6f, 1.0f), 0.0f);
+					if (Random.Unipolar() < 0.4f)
+					{
+						Drip(Random.Range(0.25f, 0.5f), Random.Range(0.11f, 0.32f));
+					}
 				}
 			}
 			NextPump -= Dt;
-			if (NextPump <= 0.0f && Mix.Pump > 0.0f)
+			if (NextPump <= 0.0f && Mix.Pump > 0.0f && Place == Place_Sump)
 			{
 				NextPump = Random.Range(5.0f, 8.5f);
 				// Somewhere far below, something still turns over.
@@ -4115,10 +4892,11 @@ namespace SparkDsp
 			}
 			const float Sub = (0.55f * SinTurn(SubPhase[0]) + 0.5f * SinTurn(SubPhase[1]) + 0.22f * SinTurn(SubPhase[2])) * SubLevel * (0.55f + 0.45f * BreathLevel);
 			const float DroneGain = 0.05f * (0.4f + 0.6f * BreathLevel);
-			float L = DroneLp[0].Low * DroneGain + 0.016f * Sub;
-			float R = DroneLp[1].Low * DroneGain + 0.016f * Sub;
+			// (HallBed and HallAir are 1 in the sump; the other places keep only some of the hall.)
+			float L = (DroneLp[0].Low * DroneGain + 0.016f * Sub) * HallBed;
+			float R = (DroneLp[1].Low * DroneGain + 0.016f * Sub) * HallBed;
 			// Air moves with the breath: the hall exhales.
-			const float Air = 0.075f * AirLevel * (0.5f + 0.5f * BreathLevel);
+			const float Air = 0.075f * AirLevel * (0.5f + 0.5f * BreathLevel) * HallAir;
 			const float AirL = AirBand[0].Band * Air;
 			const float AirR = AirBand[1].Band * Air;
 			L += AirL;
@@ -4140,6 +4918,335 @@ namespace SparkDsp
 			Bus.DryR += R;
 			Bus.RevL += 0.8f * AirL;
 			Bus.RevR += 0.8f * AirR;
+			TickPlaces(Bus);
+		}
+
+		// ---- the places ----
+		//
+		// The sump is the hall above, untouched. Each other place keeps a share of the hall's drone
+		// and air (so they stay one world) and adds its own bed and its own small events:
+		//   glasshouse   wind through panes (two wandering bands and a high one, a whistle in the
+		//                gusts), water dripping close by, small life chirping, a pane ticking
+		//   data core    a precise hum on D (no breath in it), pips in sixteen-step patterns that
+		//                repeat and mutate, and slow far tones gliding between notes of the key
+		//   cleanroom    almost nothing: the hush of filtered air, a motor's low note, and one faint
+		//                high tone beating very slowly against itself
+		//   workshop     (the hub) a warm hum on A and D, a fan, now and then metal ticking as it cools
+		// Everything tonal uses D, E and A only: the notes the minor and the major scale share.
+
+		static constexpr float WindGain = 0.085f;
+		static constexpr float DataHumGain = 0.0052f;
+		static constexpr float DataPipLevel = 0.014f;
+		static constexpr float DataStepsPerSecond = 9.0f;
+		static constexpr float CleanHushGain = 0.034f;
+		static constexpr float CleanToneGain = 0.00045f;
+		static constexpr float WorkHumGain = 0.0048f;
+
+		void ControlPlaces(float Dt)
+		{
+			static const float BedScale[Place_Num] = { 1.0f, 0.3f, 0.35f, 0.1f, 0.5f };
+			static const float AirScale[Place_Num] = { 1.0f, 0.5f, 0.2f, 0.0f, 0.45f };
+			const int32_t Now = Params.Hub > 0.5f ? static_cast<int32_t>(Place_Hub) : static_cast<int32_t>(Clamp(Params.Biome + 0.5f, 0.0f, 3.5f));
+			if (!bPlaceSet)
+			{
+				// The first step: the place is simply there. (Later changes cross over in about a second.)
+				bPlaceSet = true;
+				for (int32_t i = 0; i < Place_Num; ++i)
+				{
+					PlaceGain[i] = i == Now ? 1.0f : 0.0f;
+				}
+			}
+			Place = Now;
+			HallBed = 0.0f;
+			HallAir = 0.0f;
+			for (int32_t i = 0; i < Place_Num; ++i)
+			{
+				PlaceGain[i] += SlewCoef(0.3f, Dt) * ((i == Place ? 1.0f : 0.0f) - PlaceGain[i]);
+				HallBed += PlaceGain[i] * BedScale[i];
+				HallAir += PlaceGain[i] * AirScale[i];
+			}
+
+			if (PlaceGain[Place_Glass] > 0.0005f)
+			{
+				WindWander[0].Step(PlaceRandom, Dt, 5.0f);
+				WindWander[1].Step(PlaceRandom, Dt, 6.5f);
+				WindGust.Step(PlaceRandom, Dt, 7.0f);
+				WhistleWander.Step(PlaceRandom, Dt, 4.0f);
+				const float Gust = WindGust.Value;
+				for (int32_t i = 0; i < 2; ++i)
+				{
+					WindBand[i].Set(SampleRate, 450.0f + 1500.0f * WindWander[i].Value + 500.0f * Gust, 0.7f);
+					WindHigh[i].Set(SampleRate, 3800.0f + 2500.0f * WindWander[1 - i].Value, 0.9f);
+				}
+				Whistle.Set(SampleRate, 1700.0f + 1300.0f * WhistleWander.Value, 16.0f);
+				WindLevel = 0.25f + 0.75f * Gust * Gust;
+				WhistleLevel = Smoothstep((Gust - 0.5f) / 0.3f);
+			}
+			if (Place == Place_Glass)
+			{
+				NextLeak -= Dt;
+				if (NextLeak <= 0.0f)
+				{
+					// Water finding its way down: a drop, often two or three in a run.
+					NextLeak = PlaceRandom.Range(0.8f, 3.4f);
+					const int32_t Drops = PlaceRandom.Unipolar() < 0.5f ? 1 : 2 + PlaceRandom.Int(2);
+					float When = 0.0f;
+					for (int32_t i = 0; i < Drops; ++i)
+					{
+						Drip(PlaceRandom.Range(0.5f, 1.0f) * (i == 0 ? 1.0f : 0.6f), When);
+						When += PlaceRandom.Range(0.12f, 0.3f);
+					}
+				}
+				NextChirp -= Dt;
+				if (NextChirp <= 0.0f)
+				{
+					NextChirp = PlaceRandom.Range(2.5f, 8.0f);
+					Chirps();
+				}
+				NextTink -= Dt;
+				if (NextTink <= 0.0f)
+				{
+					// A pane shifting in its frame.
+					NextTink = PlaceRandom.Range(6.0f, 15.0f);
+					FBellSpec Tink;
+					Tink.Bus = Bus_Ambience;
+					Tink.Timbre = Timbre_Glass;
+					Tink.Freq = PlaceRandom.Range(1500.0f, 3200.0f);
+					Tink.Amp = PlaceRandom.Range(0.005f, 0.011f);
+					Tink.Decay = PlaceRandom.Range(0.5f, 1.2f);
+					Tink.Attack = 0.001f;
+					Tink.Pan = PlaceRandom.Range(-0.85f, 0.85f);
+					Tink.Send = 3.0f;
+					Tink.Echo = 0.5f;
+					Play(Tink);
+					if (PlaceRandom.Unipolar() < 0.4f)
+					{
+						Tink.Amp *= 0.5f;
+						Tink.Freq *= 1.007f;
+						Play(Tink, PlaceRandom.Range(0.09f, 0.2f));
+					}
+				}
+			}
+
+			if (Place == Place_Data)
+			{
+				// The ticking: a sixteen-step word read at a steady nine steps a second. It plays
+				// twice, then changes (a few bits, or all of them). Some steps stutter.
+				DataClock += Dt * DataStepsPerSecond;
+				if (DataClock >= 1.0f)
+				{
+					DataClock -= 1.0f;
+					const uint32_t Bit = static_cast<uint32_t>(DataStep & 15);
+					if (Bit == 0 && (DataStep & 31) == 0 && DataStep > 0)
+					{
+						const uint32_t Fresh = PlaceRandom.State & (PlaceRandom.State >> 9) & 0xFFFFu;
+						PlaceRandom.Bipolar();
+						DataWord = PlaceRandom.Unipolar() < 0.5f ? (DataWord ^ (Fresh & 0x0F0Fu)) : Fresh;
+						DataWord |= 1u;
+						DataPitch = (PlaceRandom.State >> 7) & 0xFFFFu;
+						PlaceRandom.Bipolar();
+					}
+					if (((DataWord >> Bit) & 1u) != 0)
+					{
+						const bool bHigh = ((DataPitch >> Bit) & 1u) != 0;
+						DataPipFreq = MidiToHz(RootMidi + (bHigh ? 43.0f : 36.0f));       // A7 or D7
+						DataPipPan = (Bit & 1u) != 0 ? 0.55f : -0.55f;
+						DataPip[Bit & 1u].Trigger(DataPipFreq, DataPipLevel * (Bit == 0 ? 1.3f : 1.0f), 0.03f, DataPipPan, SampleRate);
+						if (bHigh && (Bit & 3u) == 3u)
+						{
+							DataBurst = 2;
+							DataBurstTimer = 1.0f / (3.0f * DataStepsPerSecond);
+						}
+					}
+					++DataStep;
+				}
+				if (DataBurst > 0)
+				{
+					DataBurstTimer -= Dt;
+					if (DataBurstTimer <= 0.0f)
+					{
+						DataBurstTimer += 1.0f / (3.0f * DataStepsPerSecond);
+						--DataBurst;
+						DataPip[DataBurst & 1].Trigger(DataPipFreq, 0.7f * DataPipLevel, 0.025f, DataPipPan, SampleRate);
+					}
+				}
+				NextDataSweep -= Dt;
+				if (NextDataSweep <= 0.0f)
+				{
+					// Something far off in the stacks changes its mind: a slow tone gliding from one
+					// note to another, nearly all of it hall.
+					NextDataSweep = PlaceRandom.Range(7.0f, 15.0f);
+					static const float Tones[3] = { 0.0f, 2.0f, 7.0f };
+					const int32_t From = PlaceRandom.Int(3);
+					const int32_t To = (From + 1 + PlaceRandom.Int(2)) % 3;
+					const float Octave = 12.0f + 12.0f * static_cast<float>(PlaceRandom.Int(2));
+					FSweepSpec Far = ToneSweep(0.0065f, MidiToHz(RootMidi + Octave + Tones[From]), MidiToHz(RootMidi + Octave + Tones[To]), 2.6f, 1.2f, 2.2f, 0.12f);
+					Far.Bus = Bus_Ambience;
+					Far.Curve = 1.6f;
+					Far.Attack = 1.3f;
+					Far.Pan0 = PlaceRandom.Range(-0.8f, 0.8f);
+					Far.Pan1 = -0.5f * Far.Pan0;
+					Far.Send = 4.0f;
+					Far.Echo = 0.6f;
+					Play(Far);
+				}
+			}
+
+			if (PlaceGain[Place_Clean] > 0.0005f)
+			{
+				CleanWander.Step(PlaceRandom, Dt, 17.0f);
+				CleanLevel = 0.85f + 0.3f * CleanWander.Value;
+			}
+
+			if (PlaceGain[Place_Hub] > 0.0005f)
+			{
+				WorkTremPhase = Frac(WorkTremPhase + 0.11f * Dt);
+				WorkTrem = 0.8f + 0.2f * std::sin(2.0f * Pi * WorkTremPhase);
+			}
+			if (Place == Place_Hub)
+			{
+				NextWorkTink -= Dt;
+				if (NextWorkTink <= 0.0f)
+				{
+					// Metal cooling somewhere on the bench.
+					NextWorkTink = PlaceRandom.Range(9.0f, 22.0f);
+					FBellSpec Tink;
+					Tink.Bus = Bus_Ambience;
+					Tink.Timbre = Timbre_Plate;
+					Tink.Freq = PlaceRandom.Range(700.0f, 1500.0f);
+					Tink.Amp = PlaceRandom.Range(0.004f, 0.008f);
+					Tink.Decay = PlaceRandom.Range(0.12f, 0.3f);
+					Tink.Attack = 0.001f;
+					Tink.Pan = PlaceRandom.Range(-0.7f, 0.7f);
+					Tink.Send = 2.0f;
+					Tink.Echo = 0.3f;
+					Play(Tink);
+				}
+			}
+		}
+
+		/** Small life in the glasshouse: a phrase of two to five quick, soft chirps from one spot. */
+		void Chirps()
+		{
+			const int32_t Count = 2 + PlaceRandom.Int(4);
+			const float Pan = PlaceRandom.Range(-0.85f, 0.85f);
+			const float Base = PlaceRandom.Range(2900.0f, 4600.0f);
+			const float Level = PlaceRandom.Range(0.006f, 0.012f);
+			const bool bUp = PlaceRandom.Unipolar() < 0.6f;
+			float When = 0.0f;
+			for (int32_t i = 0; i < Count; ++i)
+			{
+				const float Tune = 1.0f + 0.05f * PlaceRandom.Bipolar();
+				FSweepSpec Chirp = ToneSweep(Level * (i == 0 ? 1.0f : 0.8f), Base * Tune * (bUp ? 0.82f : 1.2f), Base * Tune * (bUp ? 1.2f : 0.85f), 0.05f, 0.015f, 0.05f);
+				Chirp.Bus = Bus_Ambience;
+				Chirp.Curve = 1.0f;
+				Chirp.Attack = 0.008f;
+				Chirp.Pan0 = Chirp.Pan1 = Pan;
+				Chirp.Send = 2.5f;
+				Chirp.Echo = 0.4f;
+				Play(Chirp, When);
+				When += PlaceRandom.Range(0.09f, 0.17f);
+			}
+		}
+
+		void TickPlaces(FBusFrame& Bus)
+		{
+			if (PlaceGain[Place_Glass] > 0.0005f)
+			{
+				float Wind[2];
+				float Mid = 0.0f;
+				for (int32_t i = 0; i < 2; ++i)
+				{
+					const float Pink = WindPink[i].Process(WindNoise[i].Bipolar());
+					WindBand[i].Process(Pink);
+					WindHigh[i].Process(Pink);
+					Wind[i] = (WindBand[i].Band + 0.35f * WindHigh[i].Band) * WindLevel;
+					Mid += 0.5f * Pink;
+				}
+				// The whistle: air finding a gap, only when it gusts.
+				Whistle.Process(Mid);
+				const float Thin = 0.5f * Whistle.Band * WhistleLevel * WindLevel;
+				const float Gain = WindGain * PlaceGain[Place_Glass];
+				const float L = (Wind[0] + Thin) * Gain;
+				const float R = (Wind[1] + 0.8f * Thin) * Gain;
+				Bus.DryL += L;
+				Bus.DryR += R;
+				Bus.RevL += 0.7f * L;
+				Bus.RevR += 0.7f * R;
+			}
+			if (PlaceGain[Place_Data] > 0.0005f)
+			{
+				DataPhase[0] += 73.416f / SampleRate;     // D2...
+				DataPhase[1] += 73.62f / SampleRate;      // ...and the same a hair sharp: the hum turns over every five seconds
+				for (float& P : DataPhase)
+				{
+					if (P >= 1.0f)
+					{
+						P -= 1.0f;
+					}
+				}
+				const float P0 = DataPhase[0];
+				const float P1 = DataPhase[1];
+				const float HumA = SinTurn(P0) + 0.7f * SinTurn(Frac(2.0f * P0)) + 0.4f * SinTurn(Frac(4.0f * P0)) + 0.16f * SinTurn(Frac(8.0f * P0)) + 0.03f * SinTurn(Frac(16.0f * P0));
+				const float HumB = 0.55f * SinTurn(Frac(3.0f * P1)) + 0.5f * SinTurn(Frac(2.0f * P1)) + 0.3f * SinTurn(Frac(6.0f * P1)) + 0.1f * SinTurn(Frac(12.0f * P1));
+				const float Gain = DataHumGain * PlaceGain[Place_Data];
+				Bus.DryL += (HumA + 0.5f * HumB) * Gain;
+				Bus.DryR += (0.5f * HumA + HumB) * Gain;
+				for (FPip& Pip : DataPip)
+				{
+					if (Pip.Env > 1.e-5f)
+					{
+						Bus.Add(Pip.Tick() * PlaceGain[Place_Data], Pip.GainL, Pip.GainR, 1.2f, 0.25f);
+					}
+				}
+			}
+			if (PlaceGain[Place_Clean] > 0.0005f)
+			{
+				CleanPhase[0] += 4698.64f / SampleRate;   // D8...
+				CleanPhase[1] += 4699.2f / SampleRate;    // ...twice, half a hertz apart
+				CleanPhase[2] += 55.0f / SampleRate;      // the air handler's motor, A1
+				for (float& P : CleanPhase)
+				{
+					if (P >= 1.0f)
+					{
+						P -= 1.0f;
+					}
+				}
+				const float Motor = 0.004f * SinTurn(CleanPhase[2]) + 0.0016f * SinTurn(Frac(2.0f * CleanPhase[2]));
+				const float Gain = PlaceGain[Place_Clean];
+				float Hush[2];
+				for (int32_t i = 0; i < 2; ++i)
+				{
+					const float White = CleanNoise[i].Bipolar();
+					Hush[i] = (CleanLp[i].Process(White) + 0.07f * (White - CleanAir[i].Process(White))) * CleanHushGain * CleanLevel;
+				}
+				Bus.DryL += (Hush[0] + Motor + CleanToneGain * (SinTurn(CleanPhase[0]) + 0.6f * SinTurn(CleanPhase[1]))) * Gain;
+				Bus.DryR += (Hush[1] + Motor + CleanToneGain * (0.6f * SinTurn(CleanPhase[0]) + SinTurn(CleanPhase[1]))) * Gain;
+			}
+			if (PlaceGain[Place_Hub] > 0.0005f)
+			{
+				WorkPhase[0] += 55.0f / SampleRate;       // A1 and its harmonics...
+				WorkPhase[1] += 73.416f / SampleRate;     // ...over D2: an open fifth, warm
+				for (float& P : WorkPhase)
+				{
+					if (P >= 1.0f)
+					{
+						P -= 1.0f;
+					}
+				}
+				const float P0 = WorkPhase[0];
+				const float P1 = WorkPhase[1];
+				const float Hum = 0.5f * SinTurn(P0) + 0.9f * SinTurn(Frac(2.0f * P0)) + 0.45f * SinTurn(Frac(3.0f * P0)) + 0.2f * SinTurn(Frac(4.0f * P0)) + 0.08f * SinTurn(Frac(6.0f * P0))
+					+ 0.35f * SinTurn(P1) + 0.4f * SinTurn(Frac(2.0f * P1)) + 0.12f * SinTurn(Frac(4.0f * P1));
+				WorkBand.Process(WorkPink.Process(WorkNoise.Bipolar()));
+				const float Gain = PlaceGain[Place_Hub];
+				const float Fan = 0.028f * WorkBand.Band * Gain;
+				const float Bed = WorkHumGain * WorkTrem * Hum * Gain;
+				Bus.DryL += Bed + Fan;
+				Bus.DryR += 0.92f * Bed + 0.9f * Fan;
+				Bus.RevL += 0.5f * Fan;
+				Bus.RevR += 0.5f * Fan;
+			}
 		}
 
 		// ---- music ----
@@ -4250,7 +5357,7 @@ namespace SparkDsp
 			const float PadCutoff = Lerp(2600.0f, 1500.0f, ModeBlend) * (0.75f + 0.5f * R) * (1.0f - 0.8f * Dark);
 			PadLp[0].SetCutoff(SampleRate, PadCutoff);
 			PadLp[1].SetCutoff(SampleRate, PadCutoff);
-			PadLevel = (0.022f + 0.016f * R) * (1.0f + 0.7f * PadLift);
+			PadLevel = (0.022f + 0.016f * R) * (1.0f + 0.7f * PadLift) * (1.0f + HubPadLift * HubBlend);
 
 			const float MusicCutoff = Lerp(9000.0f, 420.0f, Dark);
 			MusicLp[0].SetCutoff(SampleRate, MusicCutoff);
@@ -4349,6 +5456,64 @@ namespace SparkDsp
 			Bus.DryR += R;
 			Bus.RevL += 0.8f * L;
 			Bus.RevR += 0.8f * R;
+
+			// The hub's pulse.
+			if (HubBlend > 0.001f)
+			{
+				const float Beat = HubPulse.Tick(SampleRate) + HubPulseHigh.Tick(SampleRate);
+				Bus.DryL += 0.7071f * Beat;
+				Bus.DryR += 0.7071f * Beat;
+				Bus.RevL += 0.1f * Beat;
+				Bus.RevR += 0.1f * Beat;
+			}
+		}
+
+		// ---- the hub's music ----
+		//
+		// The same pad and the same bells, held warm and half awake (major, HubRichness), and under
+		// them a slow pulse on the chord's root: strong, weak, strong, weak, like something patient
+		// idling. Every eighth beat a low warm note answers a fifth up. No drums, no bass line.
+
+		static constexpr float HubRichness = 0.6f;
+		static constexpr float HubPadLift = 0.35f;      // the pad is the main thing here: a little more of it
+		static constexpr float HubBeatSeconds = 1.25f;  // 48 beats a minute
+		static constexpr float HubPulseLevel = 0.085f;
+
+		void ControlHub(float Dt)
+		{
+			if (HubBlend < 0.001f)
+			{
+				HubBeatTimer = 0.6f;
+				HubBeat = 0;
+				return;
+			}
+			HubBeatTimer -= Dt;
+			if (HubBeatTimer > 0.0f)
+			{
+				return;
+			}
+			HubBeatTimer += HubBeatSeconds;
+			const bool bStrong = (HubBeat & 1) == 0;
+			const float Level = HubPulseLevel * HubBlend * (bStrong ? 1.0f : 0.55f) * Smoothstep(ChordFade + 0.4f);
+			const float Root = MidiToHz(RootMidi - 24.0f + static_cast<float>(ChordRoot));     // D2, G2 or A1
+			HubPulse.Trigger(Level, SampleRate, Root, 0.12f * Root, 0.95f, 0.06f, 1.4f);
+			// An octave up, so the pulse is still there on small speakers.
+			HubPulseHigh.Trigger(0.35f * Level, SampleRate, 2.0f * Root, 0.0f, 0.5f, 0.05f, 1.2f);
+			if ((HubBeat & 7) == 6)
+			{
+				FBellSpec Answer;
+				Answer.Bus = Bus_Music;
+				Answer.Timbre = Timbre_Warm;
+				Answer.Freq = MidiToHz(RootMidi - 5.0f + static_cast<float>(ChordRoot));
+				Answer.Amp = 0.035f * HubBlend;
+				Answer.Decay = 2.4f;
+				Answer.Attack = 0.02f;
+				Answer.Pan = (HubBeat & 8) ? 0.3f : -0.3f;
+				Answer.Send = 0.8f;
+				Answer.Echo = 0.2f;
+				Play(Answer, 0.5f * HubBeatSeconds);
+			}
+			++HubBeat;
 		}
 
 		// ---- combat music ----
@@ -4370,9 +5535,10 @@ namespace SparkDsp
 
 		void ControlCombat(float Dt, bool bAmber)
 		{
-			const float Wanted = Clamp01(Params.Combat);
+			const bool bHub = Params.Hub > 0.5f;     // no fight, and no heartbeat, in the hub
+			const float Wanted = bHub ? 0.0f : Clamp01(Params.Combat);
 			Combat += SlewCoef(Wanted > Combat ? 0.7f : 1.3f, Dt) * (Wanted - Combat);
-			const float LowNow = Params.LowHealth > 0.5f && Params.Dead < 0.5f ? 1.0f : 0.0f;
+			const float LowNow = Params.LowHealth > 0.5f && Params.Dead < 0.5f && !bHub ? 1.0f : 0.0f;
 			HeartGain += SlewCoef(0.25f, Dt) * (LowNow - HeartGain);
 			KickDuck += SlewCoef(0.003f, Dt) * (KickDuckTarget - KickDuck);
 			KickDuckTarget -= KickDuckTarget * SlewCoef(0.09f, Dt);
@@ -4842,6 +6008,7 @@ namespace SparkDsp
 		FSweep Sweeps[44];
 		FSwell Swells[6];
 		FLamp Lamps[3];
+		FBrass Brass[12];
 		FGroan Groans[2];
 		FPending Pending[160];
 
@@ -4864,6 +6031,61 @@ namespace SparkDsp
 		float GrindGain = 0.0f;
 		float SurgeBlend = 0.0f;
 		float GlideGain = 0.0f;
+
+		float MusicVolume = 1.0f, SfxVolume = 1.0f;     // the sliders, squared
+		float HubBlend = 0.0f;
+		bool bStarted = false;
+
+		// The hub's pulse
+		FThump HubPulse, HubPulseHigh;
+		float HubBeatTimer = 0.6f;
+		int32_t HubBeat = 0;
+
+		// Progression, story and the screens
+		FNoise UiRandom;
+		float SinceHover = 10.0f, SinceType = 10.0f, SinceLumen = 10.0f;
+		bool bHoverFlip = false;
+		int32_t LumenStep = 0;
+		int32_t TalkLeft = 0;         // characters of a lamp's line still to blip
+		float TalkTimer = 0.0f;
+		static constexpr float TalkSeconds = 0.06f;     // per character: the pace the subtitle is typed at
+
+		// The places (see ControlPlaces)
+		FNoise PlaceRandom;
+		int32_t Place = Place_Sump;
+		bool bPlaceSet = false;
+		float PlaceGain[Place_Num] = { 1.0f, 0.0f, 0.0f, 0.0f, 0.0f };
+		float HallBed = 1.0f, HallAir = 1.0f;
+		// glasshouse
+		FNoise WindNoise[2];
+		FPink WindPink[2];
+		FSvf WindBand[2], WindHigh[2], Whistle;
+		FWander WindWander[2], WindGust, WhistleWander;
+		float WindLevel = 0.3f, WhistleLevel = 0.0f;
+		float NextLeak = 1.5f, NextChirp = 3.0f, NextTink = 7.0f;
+		// data core
+		float DataPhase[2] = { 0.0f, 0.0f };
+		float DataClock = 0.0f;
+		int32_t DataStep = 0;
+		uint32_t DataWord = 0x8A25u, DataPitch = 0x5C31u;
+		FPip DataPip[2];
+		float DataPipFreq = 2349.3f, DataPipPan = 0.0f;
+		int32_t DataBurst = 0;
+		float DataBurstTimer = 0.0f;
+		float NextDataSweep = 5.0f;
+		// cleanroom
+		FNoise CleanNoise[2];
+		FOnePole CleanLp[2], CleanAir[2];
+		FWander CleanWander;
+		float CleanPhase[3] = { 0.0f, 0.0f, 0.0f };
+		float CleanLevel = 1.0f;
+		// workshop
+		FNoise WorkNoise;
+		FPink WorkPink;
+		FSvf WorkBand;
+		float WorkPhase[2] = { 0.0f, 0.0f };
+		float WorkTremPhase = 0.0f, WorkTrem = 1.0f;
+		float NextWorkTink = 9.0f;
 
 		// Ambience
 		FNoise DroneNoise[2], AirNoise[2];

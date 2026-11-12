@@ -2,8 +2,8 @@
 // The game writes Saved/Autopilot/audio.txt when run with -capture (see ASparkAudio):
 //   <time> C <cue> <a> <b> [<c>]                                              a one-shot
 //   <time> P <speed> <slide> <barrier> <dead> <amber> <richness> <lamps> <finished> <grinder> [<glide> <surge>
-//            [<combat> <overdrive> <lowhealth> <charge> <skid>]]
-// (older scripts end at <grinder> or at <surge>; cues are stored by their number in ECue)
+//            [<combat> <overdrive> <lowhealth> <charge> <skid> [<hub> <biome>]]]
+// (older scripts end at <grinder>, at <surge> or at <skid>; cues are stored by their number in ECue)
 //
 //   replay <audio.txt> <out.wav> [seconds] [seed]
 //
@@ -66,9 +66,10 @@ int main(int Argc, char** Argv)
 		{
 			FParams& P = Line.Params;
 			// Scripts from before the enemies end at the grinder, those from before the combat at the
-			// surge: whatever a line does not have stays 0.
-			if (std::sscanf(Text + Used, "%f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f", &P.Speed, &P.Slide, &P.Barrier, &P.Dead, &P.Amber, &P.Richness, &P.Lamps, &P.Finished, &P.Grinder, &P.Glide, &P.Surge,
-				&P.Combat, &P.Overdrive, &P.LowHealth, &P.Charge, &P.Skid) >= 9)
+			// surge, those from before the hub and the biomes at the skid: whatever a line does not
+			// have stays 0 (the sump, in a level).
+			if (std::sscanf(Text + Used, "%f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f %f", &P.Speed, &P.Slide, &P.Barrier, &P.Dead, &P.Amber, &P.Richness, &P.Lamps, &P.Finished, &P.Grinder, &P.Glide, &P.Surge,
+				&P.Combat, &P.Overdrive, &P.LowHealth, &P.Charge, &P.Skid, &P.Hub, &P.Biome) >= 9)
 			{
 				Lines.push_back(Line);
 			}

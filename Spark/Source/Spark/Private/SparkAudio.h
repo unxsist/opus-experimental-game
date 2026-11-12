@@ -5,11 +5,12 @@
 #include "GameFramework/Actor.h"
 #include "SparkAudioDsp.h"
 #include "SparkEvents.h"
+#include "SparkFlow.h"
 #include <atomic>
 #include "SparkAudio.generated.h"
 
 /**
- * Everything you hear, synthesized live (SparkAudioDsp.h): the hall, the music and the robot.
+ * Everything you hear, synthesized live (SparkAudioDsp.h): the places, the music, the robot and the screens.
  * Not spatialized: the listener rides with the robot. Levels are set from the game thread through
  * atomics; cues go through a lock-free queue. Nothing here allocates on the audio thread.
  */
@@ -51,6 +52,10 @@ private:
 	std::atomic<float> LowHealth{ 0.0f };
 	std::atomic<float> Charge{ 0.0f };
 	std::atomic<float> Skid{ 0.0f };
+	std::atomic<float> Hub{ 0.0f };
+	std::atomic<float> Biome{ 0.0f };
+	std::atomic<float> MusicVolume{ 1.0f };
+	std::atomic<float> SfxVolume{ 1.0f };
 	std::atomic<float> Volume{ 1.0f };
 
 	SparkDsp::FEventQueue Queue;
@@ -60,8 +65,11 @@ private:
 };
 
 /**
- * Listens to the game and plays it: turns FSparkEvents into cues and the robot's state into levels.
- * Spawned by the game mode; "spark.Volume 0.5" sets the overall level, -nosparkaudio turns it off.
+ * Listens to the game and plays it: turns FSparkEvents and the screens' cues (FSparkFlow::OnCue) into
+ * cues, and the robot's state, the place and the player's volume settings into levels.
+ * Spawned by the game mode in the hub and in every level; "spark.Volume 0.5" sets the overall level,
+ * -nosparkaudio turns it off. It ticks while the game is paused: the screens still sound, and the
+ * volume sliders in the settings are heard as they move.
  */
 UCLASS()
 class SPARK_API ASparkAudio : public AActor
@@ -79,6 +87,10 @@ protected:
 
 private:
 	void OnSparkEvent(ESparkEvent Type, float Value, const FVector& Where);
+	void OnFlowCue(FSparkFlow::ECue Which);
+
+	/** Where we are (hub, or which biome) and the player's volume settings. */
+	void FillPlaceAndVolumes(SparkDsp::FParams& Params) const;
 
 	/** The death cue, once: Die and a PlayerHurt that takes the last health both end up here. */
 	void PlayDeath();
@@ -87,6 +99,7 @@ private:
 	TObjectPtr<USparkSynth> Synth;
 
 	FDelegateHandle EventHandle;
+	FDelegateHandle FlowCueHandle;
 	FVector ListenerLocation = FVector::ZeroVector;
 	bool bHadDash = true;
 	float QuietRefill = 0.0f;      // seconds during which a returning dash makes no ping (respawn, crystal)
@@ -109,6 +122,16 @@ private:
 	float SinceMote = 100.0f;
 	int32 MoteStreak = 0;
 	int32 LampsWoken = 0;
+
+	// Lumen comes with every mote and kill: at most one trickle per LumenGap, carrying all that was gained.
+	float LumenQuiet = 0.0f;
+	float WaitingLumen = 0.0f;
+
+	// The screens. Their clocks are real time (FPlatformTime), so they also run while the game is paused.
+	double LastHover = -100.0;     // when the last hover tick and typing tick were let through
+	double LastType = -100.0;
+	double LastPanel = -100.0;     // when the last story panel arrived
+	int32 PanelCount = 0;          // panels so far in this row: each one hits differently
 
 	/** With -capture: the run's sound as a script (Saved/Autopilot/audio.txt). Tools/Audio/replay.sh turns it into the video's soundtrack. */
 	bool bTrace = false;

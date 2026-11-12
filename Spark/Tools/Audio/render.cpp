@@ -13,6 +13,12 @@
 //   combat.wav     a scripted 60 s fight: Combat rising 0 -> 0.8, sustained fire, kills, explosions
 //                  (a five-barrel chain at 30 s), a bullet storm, a hurt, a Nova, 3 s of Overdrive, the arena clearing
 //   boss.wav       the boss: Combat 1.0, its entrance, two phases, low health, its fall
+//   hub.wav        40 s of the hub: its music and the workshop's hum, with the screens' cues (hovers, presses,
+//                  screens opening, an install at 12 s, a deny, a remove, two buys at 23 and 26 s, the start at 36 s)
+//   biomes.wav     the ambience alone in each of the four places, 15 s each, back to back (each from a fresh start)
+//   workshop.wav   15 s of the hub's ambience alone
+//   story.wav      four story panels arriving (2, 7, 12, 17 s) with their captions typed, the start (22 s),
+//                  then a level (the glasshouse) and a lamp speaking a 60-character line (28 s)
 
 #include "../../Source/Spark/Private/SparkAudioDsp.h"
 
@@ -236,6 +242,31 @@ int main(int Argc, char** Argv)
 			{ "boss_phase_2", 3.5f, { Cue(0.0f, ECue::BossPhase, 2.0f) } },
 			{ "boss_phase_3", 3.5f, { Cue(0.0f, ECue::BossPhase, 3.0f) } },
 			{ "boss_down", 10.0f, { Cue(0.0f, ECue::BossDown) } },
+			// Progression and story.
+			{ "augment_found", 5.0f, { Cue(0.0f, ECue::AugmentFound) } },
+			{ "augment_found_amber", 5.0f, { Set(0.0f, &FParams::Amber, 1.0f), Cue(0.0f, ECue::AugmentFound), Set(4.5f, &FParams::Amber, 0.0f) } },
+			{ "lumen", 1.0f, { Cue(0.0f, ECue::LumenGained, 1.0f) } },
+			{ "lumen_kill", 1.0f, { Cue(0.0f, ECue::LumenGained, 5.0f) } },
+			{ "lumen_arena", 1.2f, { Cue(0.0f, ECue::LumenGained, 50.0f) } },
+			{ "lumen_motes_x6", 3.0f, { } },    // filled in below: six motes, each with its lumen
+			{ "lamp_line", 4.5f, { Cue(0.0f, ECue::LampLine, 48.0f) } },
+			{ "mirror_flash", 2.0f, { Cue(0.0f, ECue::MirrorFlash, 0.3f, 1.0f) } },
+			// The screens, in the hub's light.
+			{ "ui_hover", 0.8f, { Set(0.0f, &FParams::Hub, 1.0f), Cue(0.0f, ECue::UiHover) } },
+			{ "ui_hover_x8", 1.6f, { } },       // filled in below: a sweep down a list, twelve a second
+			{ "ui_press", 1.2f, { Cue(0.0f, ECue::UiPress) } },
+			{ "ui_back", 1.2f, { Cue(0.0f, ECue::UiBack) } },
+			{ "ui_open", 1.8f, { Cue(0.0f, ECue::UiOpen) } },
+			{ "ui_deny", 1.2f, { Cue(0.0f, ECue::UiDeny) } },
+			{ "ui_install", 3.0f, { Cue(0.0f, ECue::UiInstall) } },
+			{ "ui_remove", 1.8f, { Cue(0.0f, ECue::UiRemove) } },
+			{ "ui_buy", 2.5f, { Cue(0.0f, ECue::UiBuy) } },
+			{ "panel_in_0", 4.5f, { Cue(0.0f, ECue::PanelIn, 0.0f) } },
+			{ "panel_in_1", 4.5f, { Cue(0.0f, ECue::PanelIn, 1.0f) } },
+			{ "panel_in_2", 4.5f, { Cue(0.0f, ECue::PanelIn, 2.0f) } },
+			{ "panel_in_3", 4.5f, { Cue(0.0f, ECue::PanelIn, 3.0f) } },
+			{ "panel_text_2s", 3.0f, { } },     // filled in below: thirty characters a second
+			{ "ui_start", 5.0f, { Cue(0.0f, ECue::UiStart), Set(4.9f, &FParams::Hub, 0.0f) } },
 		};
 		{
 			FNoise Rnd;
@@ -260,6 +291,28 @@ int main(int Argc, char** Argv)
 					Named.Events.push_back(Set(1.22f, &FParams::Charge, 0.0f));
 					Named.Events.push_back(Cue(1.22f, ECue::ShotLance, 1.0f));
 				}
+				else if (Name == "lumen_motes_x6")
+				{
+					for (int i = 0; i < 6; ++i)
+					{
+						Named.Events.push_back(Cue(0.3f * static_cast<float>(i), ECue::Mote, static_cast<float>(i)));
+						Named.Events.push_back(Cue(0.3f * static_cast<float>(i), ECue::LumenGained, 1.0f));
+					}
+				}
+				else if (Name == "ui_hover_x8")
+				{
+					for (int i = 0; i < 8; ++i)
+					{
+						Named.Events.push_back(Cue(static_cast<float>(i) / 12.0f, ECue::UiHover));
+					}
+				}
+				else if (Name == "panel_text_2s")
+				{
+					for (int i = 0; i < 60; ++i)
+					{
+						Named.Events.push_back(Cue(static_cast<float>(i) / 30.0f, ECue::PanelText));
+					}
+				}
 			}
 		}
 		std::vector<FTimed> Script;
@@ -267,7 +320,7 @@ int main(int Argc, char** Argv)
 		float Time = 3.0f;   // let the start fade settle
 		for (const FNamed& Named : Cues)
 		{
-			std::fprintf(Index, "%s %.3f %.3f\n", Named.Name, Time, Named.Length);
+			std::fprintf(Index, "%s %.3f %.3f\n", Named.Name, static_cast<double>(Time), static_cast<double>(Named.Length));
 			for (const FTimed& Event : Named.Events)
 			{
 				Script.push_back({ Time + Event.Time, Event.Do });
@@ -600,6 +653,102 @@ int main(int Argc, char** Argv)
 		FParams Params;
 		Params.Richness = 0.6f;
 		WriteWav(Dir + "/combat_music.wav", Render(Proc, Params, 56.0f, { Set(26.0f, &FParams::Amber, 1.0f) }, [](float T, FParams& P) { P.Combat = T < 4.0f ? 0.0f : (T < 44.0f ? (T - 4.0f) / 40.0f : (T < 50.0f ? 1.0f : 0.0f)); }));
+	}
+	{
+		// The hub: the title, into the menu, the workbench (a part bolted on, one refused, one taken
+		// off, another on, two filament nodes bought), back out, and off to a level.
+		FProcessor Proc;
+		Proc.Init(Rate);
+		FParams Params;
+		Params.Hub = 1.0f;
+		std::vector<FTimed> Script;
+		const auto Hovers = [&Script](float Start, int Count, float Gap)
+		{
+			for (int i = 0; i < Count; ++i)
+			{
+				Script.push_back(Cue(Start + Gap * static_cast<float>(i), ECue::UiHover));
+			}
+		};
+		Script.push_back(Cue(2.0f, ECue::UiPress));
+		Script.push_back(Cue(2.05f, ECue::UiOpen));         // the main menu
+		Hovers(3.2f, 4, 0.22f);
+		Script.push_back(Cue(4.6f, ECue::UiPress));
+		Script.push_back(Cue(4.65f, ECue::UiOpen));         // settings
+		Hovers(5.5f, 3, 0.3f);
+		Script.push_back(Cue(7.0f, ECue::UiBack));
+		Hovers(7.8f, 2, 0.25f);
+		Script.push_back(Cue(9.0f, ECue::UiPress));
+		Script.push_back(Cue(9.05f, ECue::UiOpen));         // the workbench
+		Hovers(10.2f, 6, 0.09f);
+		Script.push_back(Cue(12.0f, ECue::UiInstall));
+		Hovers(14.2f, 3, 0.2f);
+		Script.push_back(Cue(15.5f, ECue::UiDeny));
+		Hovers(16.2f, 2, 0.3f);
+		Script.push_back(Cue(17.0f, ECue::UiRemove));
+		Hovers(18.3f, 2, 0.2f);
+		Script.push_back(Cue(19.0f, ECue::UiInstall));
+		Hovers(21.4f, 5, 0.12f);
+		Script.push_back(Cue(23.0f, ECue::UiBuy));
+		Hovers(24.8f, 3, 0.15f);
+		Script.push_back(Cue(26.0f, ECue::UiBuy));
+		Script.push_back(Cue(29.0f, ECue::UiBack));
+		Script.push_back(Cue(29.05f, ECue::UiOpen));
+		Hovers(30.5f, 3, 0.25f);
+		Script.push_back(Cue(32.0f, ECue::UiPress));
+		Script.push_back(Cue(32.05f, ECue::UiOpen));        // level select
+		Hovers(33.0f, 4, 0.2f);
+		Script.push_back(Cue(36.0f, ECue::UiStart));
+		std::stable_sort(Script.begin(), Script.end(), [](const FTimed& A, const FTimed& B) { return A.Time < B.Time; });
+		WriteWav(Dir + "/hub.wav", Render(Proc, Params, 40.0f, Script));
+	}
+	{
+		// The four places: the ambience alone, each from a fresh start, as when its level loads.
+		std::vector<float> All;
+		for (int Biome = 0; Biome < 4; ++Biome)
+		{
+			FProcessor Proc;
+			Proc.Init(Rate);
+			Proc.Mix.Music = 0.0f;
+			Proc.Mix.Sfx = 0.0f;
+			FParams Params;
+			Params.Biome = static_cast<float>(Biome);
+			const std::vector<float> Part = Render(Proc, Params, 15.0f, {});
+			All.insert(All.end(), Part.begin(), Part.end());
+		}
+		WriteWav(Dir + "/biomes.wav", All);
+	}
+	{
+		FProcessor Proc;
+		Proc.Init(Rate);
+		Proc.Mix.Music = 0.0f;
+		Proc.Mix.Sfx = 0.0f;
+		FParams Params;
+		Params.Hub = 1.0f;
+		WriteWav(Dir + "/workshop.wav", Render(Proc, Params, 15.0f, {}));
+	}
+	{
+		// The story: four panels with their captions typed out, the start, and then, in the level,
+		// a lamp speaking.
+		FProcessor Proc;
+		Proc.Init(Rate);
+		FParams Params;
+		Params.Hub = 1.0f;
+		std::vector<FTimed> Script;
+		for (int Panel = 0; Panel < 4; ++Panel)
+		{
+			const float At = 2.0f + 5.0f * static_cast<float>(Panel);
+			Script.push_back(Cue(At, ECue::PanelIn, static_cast<float>(Panel)));
+			const int Characters = 50 + 12 * Panel;
+			for (int i = 0; i < Characters; ++i)
+			{
+				Script.push_back(Cue(At + 0.5f + static_cast<float>(i) / 30.0f, ECue::PanelText));
+			}
+		}
+		Script.push_back(Cue(22.0f, ECue::UiStart));
+		Script.push_back({ 25.5f, [](FProcessor&, FParams& P) { P.Hub = 0.0f; P.Biome = 1.0f; P.Speed = 1.0f; } });
+		Script.push_back(Cue(28.0f, ECue::LampLine, 60.0f));
+		std::stable_sort(Script.begin(), Script.end(), [](const FTimed& A, const FTimed& B) { return A.Time < B.Time; });
+		WriteWav(Dir + "/story.wav", Render(Proc, Params, 35.0f, Script));
 	}
 	return 0;
 }
