@@ -34,6 +34,7 @@
     "Neon_Magenta",
     "Neon_Violet",
     "Paint_White",
+    "Plastic_Orange",
     "Robot_Shell",
     "Rubber_Black",
     "Soil",
@@ -6053,6 +6054,1067 @@
         "Neon_Violet"
       ],
       "notes": "Tape picker, 5.2 x 4.2 m: an aluminium rail frame with chrome guide rods, a gantry mast on trucks, the picker head (Neon_Cyan visor, Light_Panel eye) holding one cartridge in its gripper, seven shelves of cartridges behind the left half, a drag cable, an Emissive_Line strip on the head rail, a status panel on the right post."
+    },
+    "cr_bg_a": {
+      "file": "cr_bg_a.glb",
+      "category": "background",
+      "size_m": [
+        13.61,
+        8.4,
+        36.2
+      ],
+      "bounds_min": [
+        -8.41,
+        -4.2,
+        0.0
+      ],
+      "bounds_max": [
+        5.2,
+        4.2,
+        36.2
+      ],
+      "origin": "ground level, center of the footprint",
+      "triangles": 18880,
+      "material_slots": [
+        "Steel_Brushed",
+        "Carbon",
+        "Hazard_Paint",
+        "Paint_White",
+        "Light_Panel",
+        "Metal_Brass"
+      ],
+      "notes": "Air-handling stack, 36 m: louvred enamel plinth with a hazard floor line, hazard-banded drum, a white stack with four Light_Panel rings between steel lips, railed gallery, finned crown under a lit cap, a steel duct elbowing in from the left and an enamel riser on the right."
+    },
+    "cr_bg_b": {
+      "file": "cr_bg_b.glb",
+      "category": "background",
+      "size_m": [
+        29.0,
+        7.2,
+        24.6
+      ],
+      "bounds_min": [
+        -14.5,
+        -3.6,
+        0.0
+      ],
+      "bounds_max": [
+        14.5,
+        3.6,
+        24.6
+      ],
+      "origin": "ground level, center of the footprint",
+      "triangles": 9892,
+      "material_slots": [
+        "Carbon",
+        "Hazard_Paint",
+        "Paint_White",
+        "Light_Panel",
+        "Steel_Brushed",
+        "Glass_Black",
+        "Metal_Brass",
+        "Glass_Dark",
+        "Rubber_Black"
+      ],
+      "notes": "Gantry crane, 29 m span, 24 m tall: A-frame enamel legs on hazard-striped end trucks, a panelled box girder with a line of light, a trolley, and a sealed white pod (5.4 m across, steel bands, dark window band, light ring) hanging on a spreader. Operator's cabin under the girder."
+    },
+    "cr_bg_c": {
+      "file": "cr_bg_c.glb",
+      "category": "background",
+      "size_m": [
+        10.94,
+        10.8,
+        29.6
+      ],
+      "bounds_min": [
+        -5.54,
+        -5.4,
+        0.0
+      ],
+      "bounds_max": [
+        5.4,
+        5.4,
+        29.6
+      ],
+      "origin": "ground level, center of the footprint",
+      "triangles": 15020,
+      "material_slots": [
+        "Paint_White",
+        "Carbon",
+        "Hazard_Paint",
+        "Light_Panel",
+        "Steel_Brushed",
+        "Glass_Frost",
+        "Metal_Brass",
+        "Glass_Black",
+        "Enamel_Red",
+        "Rubber_Black"
+      ],
+      "notes": "Specimen cylinder, 30 m: plinth with a hazard band and a light ring, a 7.2 m frosted tube in a steel cage (the half toward the camera is open, since glass is opaque here), lit from the cap and the floor, and a black ribbed machine with six folded limbs and one Enamel_Red lens hanging in it."
+    },
+    "cr_bg_wall_panel_8x8": {
+      "file": "cr_bg_wall_panel_8x8.glb",
+      "category": "background",
+      "size_m": [
+        8.0,
+        1.229,
+        8.0
+      ],
+      "bounds_min": [
+        0.0,
+        -1.2,
+        0.0
+      ],
+      "bounds_max": [
+        8.0,
+        0.029,
+        8.0
+      ],
+      "origin": "lower-left corner of the front face: x 0..8, z 0..8, y -1.2..0; tiles in X and Z",
+      "triangles": 14448,
+      "material_slots": [
+        "Carbon",
+        "Hazard_Paint",
+        "Steel_Brushed",
+        "Glass_Black",
+        "Metal_Brass",
+        "Light_Panel",
+        "Enamel_Red",
+        "Paint_White",
+        "Glass_Dark"
+      ],
+      "notes": "Cleanroom wall: hazard-striped floor line, two 1.6 x 2.6 m enamel panels and a 3.3 x 2.1 m observation window (Glass_Dark, steel mullions, a small black camera dome with a red lens), a band of four Light_Panel panels, two steel air ducts with brass-bolted flanges in a 0.95 m coffer that runs on across tiles, a diffuser box with a light slot. Counterpart of bg_wall_panel_8x8.",
+      "tile_size_m": [
+        8,
+        1.2,
+        8
+      ]
+    },
+    "cr_deco_a": {
+      "file": "cr_deco_a.glb",
+      "category": "deco",
+      "size_m": [
+        0.964,
+        0.501,
+        1.099
+      ],
+      "bounds_min": [
+        -0.534,
+        -0.25,
+        0.001
+      ],
+      "bounds_max": [
+        0.43,
+        0.251,
+        1.1
+      ],
+      "origin": "floor level, center of the footprint; drawers toward +Y",
+      "triangles": 2804,
+      "material_slots": [
+        "Rubber_Black",
+        "Steel_Brushed",
+        "Paint_White",
+        "Carbon",
+        "Hazard_Paint",
+        "Metal_Brass",
+        "Chrome",
+        "Glass_Frost",
+        "Glass_Black"
+      ],
+      "notes": "Tool cart, 0.95 x 0.5 x 1.1 m: four enamel drawers with steel pulls over a hazard kick strip, steel-rimmed top with a chrome canister, a carrier and a tablet, push handle, four castors."
+    },
+    "cr_deco_b": {
+      "file": "cr_deco_b.glb",
+      "category": "deco",
+      "size_m": [
+        1.071,
+        0.49,
+        1.156
+      ],
+      "bounds_min": [
+        -0.478,
+        -0.222,
+        0.0
+      ],
+      "bounds_max": [
+        0.593,
+        0.268,
+        1.156
+      ],
+      "origin": "floor level, center of the stack's footprint; windows toward +Y",
+      "triangles": 2120,
+      "material_slots": [
+        "Paint_White",
+        "Carbon",
+        "Steel_Brushed",
+        "Glass_Frost",
+        "Metal_Brass"
+      ],
+      "notes": "Sealed white carriers: a stack of three and one beside it, each 0.48 x 0.42 x 0.36 m with a frosted window, steel latches and a brass tag."
+    },
+    "cr_deco_c": {
+      "file": "cr_deco_c.glb",
+      "category": "deco",
+      "size_m": [
+        1.34,
+        0.34,
+        1.055
+      ],
+      "bounds_min": [
+        -0.67,
+        -0.17,
+        0.0
+      ],
+      "bounds_max": [
+        0.67,
+        0.17,
+        1.055
+      ],
+      "origin": "floor level, midway between the two posts (posts at x = -0.5 and +0.5)",
+      "triangles": 2724,
+      "material_slots": [
+        "Carbon",
+        "Paint_White",
+        "Hazard_Paint",
+        "Steel_Brushed",
+        "Light_Panel"
+      ],
+      "notes": "Safety bollard pair, 1.06 m: hazard-banded posts on heavy feet with Light_Panel beacon tops and a hazard-striped belt between them."
+    },
+    "cr_fg_a": {
+      "file": "cr_fg_a.glb",
+      "category": "foreground",
+      "size_m": [
+        3.9,
+        1.1,
+        8.05
+      ],
+      "bounds_min": [
+        -1.25,
+        -0.55,
+        0.0
+      ],
+      "bounds_max": [
+        2.65,
+        0.55,
+        8.05
+      ],
+      "origin": "floor level, center of the column (the girder stub reaches toward +X)",
+      "triangles": 2440,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Paint_White",
+        "Carbon",
+        "Light_Panel",
+        "Hazard_Paint"
+      ],
+      "notes": "Foreground gantry leg, 8.05 m: 0.8 x 0.64 m enamel column on a brass-bolted steel foot, hazard stripes around the bottom 1.2 m, two Light_Panel slots up the face, steel collars, a brass conduit, and a girder stub (x -1.25..+2.65) with a knee brace at the top."
+    },
+    "cr_hang_a": {
+      "file": "cr_hang_a.glb",
+      "category": "hanging",
+      "size_m": [
+        0.632,
+        0.43,
+        4.07
+      ],
+      "bounds_min": [
+        -0.332,
+        -0.215,
+        -4.07
+      ],
+      "bounds_max": [
+        0.3,
+        0.215,
+        0.0
+      ],
+      "origin": "top center of the ceiling plate; hangs down -Z",
+      "triangles": 4288,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Paint_White",
+        "Rubber_Black",
+        "Hazard_Paint",
+        "Carbon",
+        "Light_Panel"
+      ],
+      "notes": "Ceiling utility drop, 4.07 m: clamped bundle of two cables, two steel gas lines and a brass one, a coiled hose, and a connector head with a hazard band, a Light_Panel status ring, four brass couplings and a pull handle.",
+      "pivot": "origin (top)"
+    },
+    "cr_hang_b": {
+      "file": "cr_hang_b.glb",
+      "category": "hanging",
+      "size_m": [
+        2.646,
+        0.85,
+        3.56
+      ],
+      "bounds_min": [
+        -1.323,
+        -0.425,
+        -3.56
+      ],
+      "bounds_max": [
+        1.323,
+        0.425,
+        0.0
+      ],
+      "origin": "ceiling level, center between the two ceiling plates; hangs down -Z",
+      "triangles": 1986,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Paint_White",
+        "Light_Panel",
+        "Carbon",
+        "Rubber_Black"
+      ],
+      "notes": "Suspended luminous panel, 2.6 x 0.84 m, centered 3.3 m below the origin and tipped 24 degrees toward the camera: enamel frame, Light_Panel diffuser underneath and a lit edge front and back, four thin rods with brass turnbuckles, a feed cable.",
+      "pivot": "origin (top)",
+      "light": [
+        0.0,
+        0.1,
+        -3.5
+      ],
+      "light_dir": [
+        0.0,
+        0.407,
+        -0.914
+      ]
+    },
+    "cr_hull_block_1x1": {
+      "file": "cr_hull_block_1x1.glb",
+      "category": "tile",
+      "size_m": [
+        1.0,
+        4.0,
+        1.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 1536,
+      "material_slots": [
+        "Steel_Brushed",
+        "Carbon",
+        "Paint_White",
+        "Glass_Black",
+        "Hazard_Paint",
+        "Light_Panel"
+      ],
+      "notes": "Quiet filler: an enamel panel a hair back from its frame and a steel service slot. Counterpart of hull_block_1x1: spans y -3..+1, nothing stands more than 1 cm proud of the nominal box. Light_Panel strip on the underside.",
+      "tile_size_m": [
+        1,
+        4,
+        1
+      ],
+      "grid_cells": [
+        1,
+        1
+      ]
+    },
+    "cr_hull_block_2x1": {
+      "file": "cr_hull_block_2x1.glb",
+      "category": "tile",
+      "size_m": [
+        2.0,
+        4.008,
+        1.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        2.0,
+        1.008,
+        1.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 2032,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Light_Panel",
+        "Paint_White",
+        "Carbon",
+        "Hazard_Paint"
+      ],
+      "notes": "Brushed service hatch on brass fasteners, louvred return-air grille under a Light_Panel status strip. Counterpart of hull_block_2x1: spans y -3..+1, nothing stands more than 1 cm proud of the nominal box. Light_Panel strip on the underside.",
+      "tile_size_m": [
+        2,
+        4,
+        1
+      ],
+      "grid_cells": [
+        2,
+        1
+      ]
+    },
+    "cr_hull_block_2x2_a": {
+      "file": "cr_hull_block_2x2_a.glb",
+      "category": "tile",
+      "size_m": [
+        2.0,
+        4.007,
+        2.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        2.0,
+        1.007,
+        2.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 5852,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Paint_White",
+        "Glass_Dark",
+        "Light_Panel",
+        "Carbon",
+        "Hazard_Paint",
+        "Glass_Black"
+      ],
+      "notes": "Pass-through airlock port (steel flange, enamel door, dark porthole, brass hinges) under a Light_Panel strip, hazard-striped kick plate. Counterpart of hull_block_2x2_a: spans y -3..+1, nothing stands more than 1 cm proud of the nominal box. Light_Panel strip on the underside.",
+      "tile_size_m": [
+        2,
+        4,
+        2
+      ],
+      "grid_cells": [
+        2,
+        2
+      ]
+    },
+    "cr_hull_block_2x2_b": {
+      "file": "cr_hull_block_2x2_b.glb",
+      "category": "tile",
+      "size_m": [
+        2.0,
+        4.0,
+        2.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        2.0,
+        1.0,
+        2.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 7732,
+      "material_slots": [
+        "Paint_White",
+        "Metal_Brass",
+        "Steel_Brushed",
+        "Rubber_Black",
+        "Metal_Bare",
+        "Carbon",
+        "Hazard_Paint",
+        "Light_Panel"
+      ],
+      "notes": "Two pleated filter modules over a cable tray with a steel conduit and a valved brass gas line. Counterpart of hull_block_2x2_b: spans y -3..+1, nothing stands more than 1 cm proud of the nominal box. Light_Panel strip on the underside.",
+      "tile_size_m": [
+        2,
+        4,
+        2
+      ],
+      "grid_cells": [
+        2,
+        2
+      ]
+    },
+    "cr_hull_block_4x1": {
+      "file": "cr_hull_block_4x1.glb",
+      "category": "tile",
+      "size_m": [
+        4.0,
+        4.0,
+        1.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        4.0,
+        1.0,
+        1.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 2940,
+      "material_slots": [
+        "Light_Panel",
+        "Steel_Brushed",
+        "Carbon",
+        "Hazard_Paint",
+        "Metal_Brass",
+        "Glass_Dark",
+        "Metal_Bare",
+        "Paint_White"
+      ],
+      "notes": "A 2.4 m Light_Panel strip over a hazard kick plate, steel hatch with a brass gauge. Counterpart of hull_block_4x1: spans y -3..+1, nothing stands more than 1 cm proud of the nominal box. Light_Panel strip on the underside.",
+      "tile_size_m": [
+        4,
+        4,
+        1
+      ],
+      "grid_cells": [
+        4,
+        1
+      ]
+    },
+    "cr_hull_block_4x2_a": {
+      "file": "cr_hull_block_4x2_a.glb",
+      "category": "tile",
+      "size_m": [
+        4.0,
+        4.008,
+        2.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        4.0,
+        1.008,
+        2.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 8818,
+      "material_slots": [
+        "Steel_Brushed",
+        "Paint_White",
+        "Metal_Brass",
+        "Chrome",
+        "Light_Panel",
+        "Glass_Frost",
+        "Enamel_Red",
+        "Carbon",
+        "Glass_Dark",
+        "Glass_Black",
+        "Hazard_Paint"
+      ],
+      "notes": "Set piece: wafer bay (dark back pane, chrome wafers in cassettes, frosted sash left ajar, downlight), control column with a black screen. Counterpart of hull_block_4x2_a: spans y -3..+1, nothing stands more than 1 cm proud of the nominal box. Light_Panel strip on the underside.",
+      "tile_size_m": [
+        4,
+        4,
+        2
+      ],
+      "grid_cells": [
+        4,
+        2
+      ]
+    },
+    "cr_hull_block_4x2_b": {
+      "file": "cr_hull_block_4x2_b.glb",
+      "category": "tile",
+      "size_m": [
+        4.0,
+        4.007,
+        2.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        4.0,
+        1.007,
+        2.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 15512,
+      "material_slots": [
+        "Paint_White",
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Glass_Dark",
+        "Light_Panel",
+        "Carbon",
+        "Hazard_Paint"
+      ],
+      "notes": "Set piece: white process tube with portholes in a 0.36 m brushed bay, brass feed line, Light_Panel strip, hazard kick plate. Counterpart of hull_block_4x2_b: spans y -3..+1, nothing stands more than 1 cm proud of the nominal box. Light_Panel strip on the underside.",
+      "tile_size_m": [
+        4,
+        4,
+        2
+      ],
+      "grid_cells": [
+        4,
+        2
+      ]
+    },
+    "cr_hull_edge_cap": {
+      "file": "cr_hull_edge_cap.glb",
+      "category": "tile",
+      "size_m": [
+        0.19,
+        4.0,
+        1.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        0.19,
+        1.0,
+        1.0
+      ],
+      "origin": "contact plane x = 0 against the block side, y = 0, z = 0 (bottom)",
+      "triangles": 860,
+      "material_slots": [
+        "Paint_White",
+        "Light_Panel",
+        "Carbon",
+        "Steel_Brushed"
+      ],
+      "notes": "Enamel pilaster for an exposed +X (right) block side: 0.16 m thick, 1 m tall, y -3..+1, stack in Z. A vertical Light_Panel slot down the front face.",
+      "tile_size_m": [
+        0.16,
+        4,
+        1
+      ]
+    },
+    "cr_hull_edge_cap_l": {
+      "file": "cr_hull_edge_cap_l.glb",
+      "category": "tile",
+      "size_m": [
+        0.19,
+        4.0,
+        1.0
+      ],
+      "bounds_min": [
+        -0.19,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        -0.0,
+        1.0,
+        1.0
+      ],
+      "origin": "contact plane x = 0 against the block side, y = 0, z = 0 (bottom)",
+      "triangles": 860,
+      "material_slots": [
+        "Paint_White",
+        "Light_Panel",
+        "Carbon",
+        "Steel_Brushed"
+      ],
+      "notes": "Enamel pilaster for an exposed -X (left) block side: 0.16 m thick, 1 m tall, y -3..+1, stack in Z. A vertical Light_Panel slot down the front face.",
+      "tile_size_m": [
+        0.16,
+        4,
+        1
+      ]
+    },
+    "cr_hull_top_trim_1": {
+      "file": "cr_hull_top_trim_1.glb",
+      "category": "tile",
+      "size_m": [
+        1.0,
+        2.004,
+        0.303
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "bounds_max": [
+        1.0,
+        1.004,
+        0.303
+      ],
+      "origin": "x = 0 (left end), y = 0 (gameplay plane), z = 0 (sits on the block top)",
+      "triangles": 1692,
+      "material_slots": [
+        "Paint_White",
+        "Carbon",
+        "Steel_Brushed",
+        "Hazard_Paint"
+      ],
+      "notes": "Perforated raised-floor walkway edge, 1 m wide, covers y -1..+1, deck 0.10 m above the block top, steel lip with a yellow safety line and a slim toe rail (one stanchion at the x = 0 end). Tiles in X.",
+      "tile_size_m": [
+        1,
+        2,
+        0.1
+      ],
+      "deck_height_m": 0.1
+    },
+    "cr_lamp_post": {
+      "file": "cr_lamp_post.glb",
+      "category": "lamp",
+      "size_m": [
+        0.524,
+        0.38,
+        2.54
+      ],
+      "bounds_min": [
+        -0.262,
+        -0.19,
+        0.0
+      ],
+      "bounds_max": [
+        0.262,
+        0.19,
+        2.54
+      ],
+      "origin": "bottom center",
+      "triangles": 3724,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Paint_White",
+        "Hazard_Paint",
+        "Carbon",
+        "Glass_Black",
+        "Emissive_Lamp"
+      ],
+      "notes": "2.54 m inspection light mast: bolted steel foot, slim enamel mast with a hazard-banded base and a small service box, a 0.52 m ring light in Emissive_Lamp facing the camera (and the back). Counterpart of lamp_post.",
+      "light": [
+        0.0,
+        0.0,
+        2.24
+      ]
+    },
+    "cr_platform_grate_2": {
+      "file": "cr_platform_grate_2.glb",
+      "category": "platform",
+      "size_m": [
+        2.0,
+        2.008,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.3
+      ],
+      "bounds_max": [
+        2.0,
+        1.008,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 6372,
+      "material_slots": [
+        "Paint_White",
+        "Carbon",
+        "Light_Panel",
+        "Steel_Brushed",
+        "Hazard_Paint",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "notes": "White composite walkway 2 m wide, 2 m deep (y -1..+1), 0.3 m overall below z = 0: a 6 cm slotted deck between steel edge rails, hazard stripe on the camera-side rail, fish-belly steel brackets, a brass line and a Light_Panel line underneath. Hanger lugs with 48 mm eyes at the four corners rise to z = +0.15, as on platform_grate_2.",
+      "tile_size_m": [
+        2,
+        2,
+        0.3
+      ],
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            1.8599999999999999,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            1.8599999999999999,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
+    },
+    "cr_platform_grate_3": {
+      "file": "cr_platform_grate_3.glb",
+      "category": "platform",
+      "size_m": [
+        3.0,
+        2.008,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.3
+      ],
+      "bounds_max": [
+        3.0,
+        1.008,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 8176,
+      "material_slots": [
+        "Paint_White",
+        "Carbon",
+        "Light_Panel",
+        "Steel_Brushed",
+        "Hazard_Paint",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "notes": "White composite walkway 3 m wide, 2 m deep (y -1..+1), 0.3 m overall below z = 0: a 6 cm slotted deck between steel edge rails, hazard stripe on the camera-side rail, fish-belly steel brackets, a brass line and a Light_Panel line underneath. Hanger lugs with 48 mm eyes at the four corners rise to z = +0.15, as on platform_grate_3.",
+      "tile_size_m": [
+        3,
+        2,
+        0.3
+      ],
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            2.86,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            2.86,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
+    },
+    "cr_platform_grate_4": {
+      "file": "cr_platform_grate_4.glb",
+      "category": "platform",
+      "size_m": [
+        4.0,
+        2.008,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.3
+      ],
+      "bounds_max": [
+        4.0,
+        1.008,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 9972,
+      "material_slots": [
+        "Paint_White",
+        "Carbon",
+        "Light_Panel",
+        "Steel_Brushed",
+        "Hazard_Paint",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "notes": "White composite walkway 4 m wide, 2 m deep (y -1..+1), 0.3 m overall below z = 0: a 6 cm slotted deck between steel edge rails, hazard stripe on the camera-side rail, fish-belly steel brackets, a brass line and a Light_Panel line underneath. Hanger lugs with 48 mm eyes at the four corners rise to z = +0.15, as on platform_grate_4.",
+      "tile_size_m": [
+        4,
+        2,
+        0.3
+      ],
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            3.86,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            3.86,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
+    },
+    "cr_prop_a": {
+      "file": "cr_prop_a.glb",
+      "category": "prop",
+      "size_m": [
+        5.862,
+        2.3,
+        5.57
+      ],
+      "bounds_min": [
+        -2.07,
+        -1.15,
+        0.0
+      ],
+      "bounds_max": [
+        3.792,
+        1.15,
+        5.57
+      ],
+      "origin": "floor level, center of the pedestal; the arm reaches toward +X",
+      "triangles": 12128,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Carbon",
+        "Hazard_Paint",
+        "Paint_White",
+        "Light_Panel",
+        "Chrome",
+        "Rubber_Black"
+      ],
+      "notes": "Six-axis assembly robot frozen mid-reach: steel pedestal with a hazard band, enamel links with dark inlays and light slots, steel joint caps on brass bolts, a chrome wafer held up in a three-finger gripper, black cable dress. 5.7 m tall, reaches from x -2.1 to +4.0."
+    },
+    "cr_prop_b": {
+      "file": "cr_prop_b.glb",
+      "category": "prop",
+      "size_m": [
+        2.8,
+        1.411,
+        7.95
+      ],
+      "bounds_min": [
+        -1.4,
+        -0.7,
+        0.0
+      ],
+      "bounds_max": [
+        1.4,
+        0.711,
+        7.95
+      ],
+      "origin": "floor level, center of the footprint; front toward +Y",
+      "triangles": 13412,
+      "material_slots": [
+        "Paint_White",
+        "Steel_Brushed",
+        "Light_Panel",
+        "Glass_Dark",
+        "Glass_Black",
+        "Chrome",
+        "Glass_Frost",
+        "Enamel_Red",
+        "Metal_Brass",
+        "Carbon",
+        "Hazard_Paint"
+      ],
+      "notes": "Wafer-stocker tower, 2.8 x 1.4 x 7.95 m: six shelves of chrome discs in front of a dark pane, light down both jambs and across the head, a frosted drawer front, console with a black screen and a steel load hatch, rooftop unit with an exhaust stub."
+    },
+    "cr_prop_c": {
+      "file": "cr_prop_c.glb",
+      "category": "prop",
+      "size_m": [
+        4.633,
+        3.066,
+        6.136
+      ],
+      "bounds_min": [
+        -2.31,
+        -1.533,
+        0.0
+      ],
+      "bounds_max": [
+        2.323,
+        1.533,
+        6.136
+      ],
+      "origin": "floor level, center of the footprint; front toward +Y",
+      "triangles": 20284,
+      "material_slots": [
+        "Steel_Brushed",
+        "Paint_White",
+        "Metal_Brass",
+        "Carbon",
+        "Hazard_Paint",
+        "Glass_Dark",
+        "Light_Panel",
+        "Glass_Black",
+        "Enamel_Red"
+      ],
+      "notes": "Sealed process chamber, 6 m with its pipework: enamel vessel on four steel legs, two brass-bolted flange bands, three portholes (the middle one Light_Panel: something is running inside), a steel vent line over the top and a valved brass line."
+    },
+    "cr_prop_d": {
+      "file": "cr_prop_d.glb",
+      "category": "prop",
+      "size_m": [
+        4.5,
+        1.95,
+        8.0
+      ],
+      "bounds_min": [
+        -2.25,
+        -1.1,
+        0.0
+      ],
+      "bounds_max": [
+        2.25,
+        0.85,
+        8.0
+      ],
+      "origin": "floor level, center of the footprint; front toward +Y",
+      "triangles": 14864,
+      "material_slots": [
+        "Steel_Brushed",
+        "Carbon",
+        "Hazard_Paint",
+        "Paint_White",
+        "Light_Panel",
+        "Metal_Brass",
+        "Glass_Black"
+      ],
+      "notes": "Filter-fan unit bank, 4.5 m wide, 8 m tall: three fans in an enamel plenum on hazard-footed steel legs, Light_Panel outlets on the underside, two flanged ducts going up (one elbows back)."
     }
   },
   "coordinates": "All numbers here are GAME (Unreal) coordinates in meters. The .glb files are Y-mirrored on purpose: Unreal's glTF import maps UE.Y = -Blender.Y, so after import the meshes match these numbers (front faces toward +Y, the camera)."

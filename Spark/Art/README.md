@@ -185,3 +185,41 @@ and indicator lights. `Emissive_Lamp` is only the lamp's bar.
 `previews/dc_assembly.jpg` is the whole kit assembled in a side view like the game's, next to
 `robot_body`; `dc_assembly_close.jpg` is the same from closer. Rebuild one asset with
 `--only dc_prop_b`; `DC_FAST=1` in the environment skips the daylight previews.
+## The Cleanroom (`build_cleanroom.py`, prefix `cr_`)
+
+Level 4: "White. Silent. Spotless. You are the dirtiest thing that has ever been in here." A
+semiconductor fab crossed with an operating theatre, by the same engineers as the dark halls: white
+enamel with 2.4 cm dark shadow gaps, brushed steel, luminous panels, hazard yellow as the only loud
+color, brass bolts and fittings. The game picks a themed asset by prefix and falls back to the
+dark-hall one, so every counterpart keeps the original's name, origin and outer dimensions.
+
+| Asset | Counterpart of | Origin |
+| --- | --- | --- |
+| `cr_hull_block_1x1`, `_2x1`, `_2x2_a/_b`, `_4x1`, `_4x2_a/_b` | `hull_block_*` | lower-left on the gameplay plane; y -3..+1 |
+| `cr_hull_top_trim_1`, `cr_hull_edge_cap`, `cr_hull_edge_cap_l` | `hull_top_trim_1`, `hull_edge_cap(_l)` | as the originals |
+| `cr_platform_grate_2/3/4` | `platform_grate_*` | left end of the walk surface (z = 0), same hanger eyes |
+| `cr_lamp_post` | `lamp_post` | bottom center; `light` at z = 2.24 (a ring light, `Emissive_Lamp`) |
+| `cr_bg_wall_panel_8x8` | `bg_wall_panel_8x8` | lower-left of the front face; x 0..8, z 0..8, y -1.2..0 |
+| `cr_bg_a`, `cr_bg_b`, `cr_bg_c` | new (far set pieces, 25-36 m) | ground center |
+| `cr_prop_a/_b/_c/_d` | new (mid-distance, 5.6-8 m) | floor center, front toward +Y |
+| `cr_deco_a/_b/_c` | new (on the walkways, about 1.1 m) | floor center |
+| `cr_hang_a`, `cr_hang_b` | new (hang 4.1 and 3.6 m) | top |
+| `cr_fg_a` | new (foreground gantry leg, 8 m) | floor, center of the column |
+
+Slots used: `Paint_White`, `Steel_Brushed`, `Chrome`, `Glass_Frost`, `Glass_Dark`, `Glass_Black`,
+`Light_Panel`, `Hazard_Paint`, `Carbon`, `Rubber_Black`, `Metal_Bare`, `Metal_Brass`, `Enamel_Red`,
+`Emissive_Lamp`. Their preview colors in `kit/core.py` are the sRGB equivalents of the engine's kit
+materials.
+
+Notes for the engine side:
+
+- All glass slots are opaque in the engine, so "glass-fronted" things (the wafer bay in
+  `cr_hull_block_4x2_a`, `cr_prop_b`, the specimen tube `cr_bg_c`) show their contents in front of a
+  dark or frosted back pane. The tube of `cr_bg_c` is only the half away from the camera.
+- Every hull block carries a `Light_Panel` strip on its underside (blocks overhead become a lit
+  ceiling) and a painted yellow safety line on its top behind the steel nosing.
+- Tile seams are dark V grooves (`Carbon` chamfers), the same width as the gaps inside the tiles.
+- `Enamel_Red` appears exactly three times as a small lens or pip: the wall's camera dome, the
+  screens' status pip, and the eye of the sleeper in `cr_bg_c`. Keep red for the Warden.
+- Previews: `previews/cr_<name>.jpg` (one bright, even shot per asset), `cr_assembly_tiles.jpg`,
+  `cr_assembly.jpg` and `cr_assembly_close.jpg`.

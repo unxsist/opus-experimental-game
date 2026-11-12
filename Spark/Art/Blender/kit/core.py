@@ -63,6 +63,10 @@ MATERIALS = {
     "Flower_Warm": ((0.93, 0.51, 0.35), 0.50, 0.0, {}),
     "Flower_Cool": ((0.70, 0.58, 0.95), 0.50, 0.0, {}),
     "Light_Panel": ((1.00, 0.98, 0.94), 0.4, 0.0, {"emit": 5.0}),
+    # Themed-level slots (build_cleanroom.py and the other level kits). The colors are the sRGB
+    # equivalents of the engine's kit materials (Spark/Tools/Editor/build_materials.py).
+    "Glass_Black": ((0.117, 0.125, 0.152), 0.04, 0.0, {}),
+    "Plastic_Orange": ((0.93, 0.585, 0.222), 0.40, 0.0, {}),
 }
 
 
