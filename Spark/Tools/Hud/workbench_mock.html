@@ -217,6 +217,10 @@ function paintHeader(A) {
   for (let i = 0; i < 2; i++) {
     const name = i === 0 ? 'AUGMENTS' : 'FILAMENT', on = S.tab === i, hot = S.focus === 'tab' + i;
     const w = P.text(name, F.Tab, x, 122, WhiteC, (on ? 1 : hot ? 0.75 : 0.38) * A);
+    const have = i === 0 ? Profile.owned.length : Profile.nodes.length, total = i === 0 ? Augments.length : Nodes.length;
+    const news = i === 0 ? Profile.unseen.length > 0 : Nodes.some(n => canBuy(n.id) === null), beat = 0.5 + 0.5 * Math.sin(S.time * 5);
+    P.text(`${have} / ${total}`, F.Tiny, x + w, 122 - 34, WhiteC, (on ? 0.6 : 0.34) * A, 1);
+    if (news) { const c = i === 0 ? Amber : Gold, dy = 122 - capH(22) / 2; P.glow(x - 12, dy, 12 + 6 * beat, c, (0.6 + 0.4 * beat) * A); P.diamond(x - 12, dy, 3.5, mix(c, WhiteC, 0.5), A, true); }
     if (on) { P.glowE(x + w / 2, 136, w * 0.7, 26, Light, 0.5 * A); P.line(x, 136, x + w, 136, 2, Lt, A, A); P.diamond(x + w, 136, 3, WhiteC, A, true); }
     else P.line(x, 136, x + w, 136, 1, WhiteC, 0.16 * A, 0.16 * A);
     x += w + 54;
