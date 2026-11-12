@@ -73,11 +73,13 @@ void FSparkFlow::Bind(UWorld* InWorld, bool bStartInLevel, int32 InLevel)
 				: (Name == TEXT("settings") ? ESparkScreen::Settings : (Name == TEXT("intro") ? ESparkScreen::Intro : ESparkScreen::Title))));
 		}
 	}
-	if (bStartInLevel)
+	static bool bFirstBind = true;
+	if (bStartInLevel || bFirstBind)
 	{
-		bHub = false;
+		bHub = !bStartInLevel;
 		LevelIdx = InLevel;
 	}
+	bFirstBind = false;
 	Spark::LevelIndex = LevelIdx;
 	Current = bHub ? OpenInHub : ESparkScreen::None;
 	OnScreen().Broadcast(ESparkScreen::None, Current);

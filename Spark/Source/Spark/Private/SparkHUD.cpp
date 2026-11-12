@@ -4,7 +4,11 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/CommandLine.h"
+#include "Framework/Application/SlateApplication.h"
 #include "SSparkHud.h"
+#include "SSparkIntro.h"
+#include "SSparkMenu.h"
+#include "SSparkWorkbench.h"
 #include "SparkCharacter.h"
 #include "SparkFlow.h"
 #include "SparkProfile.h"
@@ -28,6 +32,15 @@ void ASparkHUD::BeginPlay()
 	}
 	Widget = SNew(SSparkHud);
 	Viewport->AddViewportWidgetContent(Widget.ToSharedRef(), 10);
+	Menu = SNew(SSparkMenu);
+	Workbench = SNew(SSparkWorkbench);
+	Intro = SNew(SSparkIntro);
+	Viewport->AddViewportWidgetContent(Menu.ToSharedRef(), 20);
+	Viewport->AddViewportWidgetContent(Workbench.ToSharedRef(), 21);
+	Viewport->AddViewportWidgetContent(Intro.ToSharedRef(), 22);
+	Menu->SetVisibility(EVisibility::Collapsed);
+	Workbench->SetVisibility(EVisibility::Collapsed);
+	Intro->SetVisibility(EVisibility::Collapsed);
 	EventHandle = FSparkEvents::OnEvent().AddUObject(this, &ASparkHUD::OnSparkEvent);
 }
 
@@ -42,6 +55,16 @@ void ASparkHUD::EndPlay(const EEndPlayReason::Type EndPlayReason)
 		}
 		Widget.Reset();
 	}
+	if (UGameViewportClient* Viewport = GetWorld()->GetGameViewport())
+	{
+		if (Menu.IsValid()) { Viewport->RemoveViewportWidgetContent(Menu.ToSharedRef()); }
+		if (Workbench.IsValid()) { Viewport->RemoveViewportWidgetContent(Workbench.ToSharedRef()); }
+		if (Intro.IsValid()) { Viewport->RemoveViewportWidgetContent(Intro.ToSharedRef()); }
+	}
+	Menu.Reset();
+	Workbench.Reset();
+	Intro.Reset();
+	Focused.Reset();
 	Super::EndPlay(EndPlayReason);
 }
 
@@ -53,12 +76,76 @@ void ASparkHUD::OnSparkEvent(ESparkEvent Type, float Value, const FVector& Where
 	}
 }
 
+void ASparkHUD::ShowScreen(ESparkScreen Screen)
+{
+	// One screen at a time; whichever is up owns the keyboard, the pad and the pointer.
+	TSharedPtr<SWidget> Up;
+	if (SSparkMenu::Handles(Screen)) { Up = Menu; }
+	if (SSparkWorkbench::Handles(Screen)) { Up = Workbench; }
+	if (SSparkIntro::Handles(Screen)) { Up = Intro; }
+	for (const TSharedPtr<SWidget>& Each : { TSharedPtr<SWidget>(Menu), TSharedPtr<SWidget>(Workbench), TSharedPtr<SWidget>(Intro) })
+	{
+		if (Each.IsValid())
+		{
+			Each->SetVisibility(Each == Up ? EVisibility::Visible : EVisibility::Collapsed);
+		}
+	}
+	APlayerController* PC = GetOwningPlayerController();
+	if (Up.IsValid())
+	{
+		if (PC)
+		{
+			PC->bShowMouseCursor = true;
+			if (FSparkFlow::IsHub())
+			{
+				PC->CurrentMouseCursor = EMouseCursor::Default;
+			}
+		}
+		FSlateApplication::Get().SetAllUserFocus(Up, EFocusCause::SetDirectly);
+		FSlateApplication::Get().SetKeyboardFocus(Up, EFocusCause::SetDirectly);
+	}
+	else
+	{
+		FSlateApplication::Get().SetAllUserFocusToGameViewport();
+	}
+	Focused = Up;
+}
+
+void ASparkHUD::TickTour(float DeltaSeconds)
+{
+	// -tour in the hub: walk through every screen on a clock, for a recording nobody has to click through.
+	static float Clock = 0.0f;
+	static int32 Step = 0;
+	struct FStop { float At; ESparkScreen Screen; };
+	static const FStop Stops[] = { { 6.0f, ESparkScreen::MainMenu }, { 17.0f, ESparkScreen::LevelSelect }, { 27.0f, ESparkScreen::Settings },
+		{ 41.0f, ESparkScreen::Workbench }, { 86.0f, ESparkScreen::MainMenu } };
+	Clock += DeltaSeconds;
+	if (Step < UE_ARRAY_COUNT(Stops) && Clock >= Stops[Step].At)
+	{
+		FSparkFlow::Show(Stops[Step].Screen);
+		++Step;
+	}
+}
+
 void ASparkHUD::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	if (!Widget.IsValid())
 	{
 		return;
+	}
+	static const bool bTour = FParse::Param(FCommandLine::Get(), TEXT("tour")) && !FParse::Param(FCommandLine::Get(), TEXT("still"));
+	if (bTour && FSparkFlow::IsHub())
+	{
+		TickTour(DeltaSeconds);
+	}
+	const ESparkScreen Screen = FSparkFlow::Screen();
+	// Re-assert the focus if something took it (a click on the bare viewport, alt-tab).
+	const bool bLostFocus = Focused.IsValid() && !Focused->HasAnyUserFocus().IsSet();
+	if (ShownScreen != static_cast<int32>(Screen) || bLostFocus)
+	{
+		ShownScreen = static_cast<int32>(Screen);
+		ShowScreen(Screen);
 	}
 
 	FSparkHudFrame Frame;
@@ -137,7 +224,7 @@ void ASparkHUD::Tick(float DeltaSeconds)
 	Widget->SetFrame(Frame);
 
 	// Honors the "showhud" console command, handy for clean captures.
-	const EVisibility Wanted = bShowHUD ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
+	const EVisibility Wanted = bShowHUD && !FSparkFlow::IsHub() ? EVisibility::HitTestInvisible : EVisibility::Collapsed;
 	if (Widget->GetVisibility() != Wanted)
 	{
 		Widget->SetVisibility(Wanted);
