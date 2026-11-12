@@ -16,6 +16,7 @@
 #include "SparkEvents.h"
 #include "SparkFx.h"
 #include "SparkLevel.h"
+#include "SparkProfile.h"
 
 namespace Kit
 {
@@ -126,20 +127,51 @@ void ASparkCharacter::BuildCombatParts()
 	MuzzleLight->RegisterComponent();
 
 	bAllWeapons = FParse::Param(FCommandLine::Get(), TEXT("allweapons"));
+	RefreshStats();
+	Health = MaxHealth;
+	float StartEnergy = 0.0f;
+	if (FParse::Value(FCommandLine::Get(), TEXT("energy="), StartEnergy))
+	{
+		Energy = FMath::Clamp(StartEnergy, 0.0f, static_cast<float>(Stats.MaxEnergy));
+	}
+}
+
+// ---------------------------------------------------------------------------------------------
+// The build: what the robot has bolted on decides what it can do
+
+void ASparkCharacter::RefreshStats()
+{
+	const FSparkProfile& Profile = FSparkProfile::Get();
+	Stats = Profile.Stats();
+	StatsRevision = Profile.Revision;
 	if (bAllWeapons)
 	{
-		WeaponsOwned = 7;
+		// Test runs: everything on, whatever the watts say.
+		Stats.Abilities = 0xFFFFFFFF;
+		Stats.MaxHealth = FMath::Max(Stats.MaxHealth, 5);
+		Stats.MaxEnergy = 3;
+		Stats.AirJumps = FMath::Max(Stats.AirJumps, 1);
 	}
 	int32 BotHealth = 0;
 	if (FParse::Value(FCommandLine::Get(), TEXT("bothp="), BotHealth) && BotHealth > 0)
 	{
-		MaxHealth = Health = BotHealth;
+		Stats.MaxHealth = BotHealth;
 	}
-	float StartEnergy = 0.0f;
-	if (FParse::Value(FCommandLine::Get(), TEXT("energy="), StartEnergy))
+	MaxHealth = Stats.MaxHealth;
+	Health = FMath::Min(Health, MaxHealth);
+	WeaponsOwned = 1 | (Stats.Has(ESparkAbility::Scatter) ? 2 : 0) | (Stats.Has(ESparkAbility::Lance) ? 4 : 0);
+	if ((WeaponsOwned & (1 << Weapon)) == 0)
 	{
-		Energy = FMath::Clamp(StartEnergy, 0.0f, Kit::MaxEnergy);
+		Weapon = 0;
 	}
+	Energy = FMath::Min(Energy, static_cast<float>(Stats.MaxEnergy));
+}
+
+void ASparkCharacter::AddLumen(int32 Amount)
+{
+	LumenRun += Amount;
+	FSparkProfile::Get().AddLumen(Amount);
+	FSparkEvents::Send(ESparkEvent::LumenGained, static_cast<float>(Amount), GetActorLocation());
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -149,6 +181,20 @@ void ASparkCharacter::Hurt(int32 Damage, const FVector& From)
 {
 	if (bDead || bFinished || HurtTime > 0.0f || IsStriking())
 	{
+		return;
+	}
+	if (Stats.bMirror && MirrorCooldown <= 0.0f)
+	{
+		// The mirror plate: this one goes back where it came from.
+		MirrorCooldown = 5.0f;
+		HurtTime = 0.35f;
+		Flash = 1.0f;
+		if (ASparkLevel* Level = ASparkLevel::Get(this))
+		{
+			const FVector Back = FVector(From.X - GetActorLocation().X, 0.0f, From.Z - GetActorLocation().Z).GetSafeNormal();
+			Level->FireShot(GetActorLocation() + Back * 50.0f, Back.IsNearlyZero() ? FVector(Facing, 0, 0) : Back, 2600.0f, 3.0f, Polarity, true, 1.0f, false, 1.6f);
+		}
+		FSparkEvents::Send(ESparkEvent::MirrorFlash, 0.0f, GetActorLocation());
 		return;
 	}
 	Health -= Damage;
@@ -194,7 +240,7 @@ void ASparkCharacter::Heal(int32 Amount)
 void ASparkCharacter::AddEnergy(float Amount)
 {
 	const int32 Before = FMath::FloorToInt(Energy);
-	Energy = FMath::Min(Kit::MaxEnergy, Energy + Amount);
+	Energy = FMath::Min(static_cast<float>(Stats.MaxEnergy), Energy + Amount * Stats.EnergyGain);
 	if (FMath::FloorToInt(Energy) > Before)
 	{
 		FSparkEvents::Send(ESparkEvent::EnergyFull, static_cast<float>(FMath::FloorToInt(Energy)));
@@ -203,8 +249,12 @@ void ASparkCharacter::AddEnergy(float Amount)
 
 void ASparkCharacter::GiveWeapon(int32 NewWeapon)
 {
-	WeaponsOwned |= 1 << NewWeapon;
-	Weapon = NewWeapon;
+	FSparkProfile::Get().Grant(NewWeapon == 1 ? FName("emit_scatter") : FName("emit_lance"));
+	RefreshStats();
+	if ((WeaponsOwned & (1 << NewWeapon)) != 0)
+	{
+		Weapon = NewWeapon;
+	}
 	LanceCharge = 0.0f;
 	Flash = 1.0f;
 	FSparkEvents::Send(ESparkEvent::WeaponPickup, static_cast<float>(NewWeapon), GetActorLocation());
@@ -226,7 +276,7 @@ void ASparkCharacter::StompBounce(bool bKilled)
 	Move->SetMovementMode(MOVE_Falling);
 	Move->Velocity.Z = Kit::StompSpeed;
 	Squash = -0.45f;
-	AirJumps = 1;
+	AirJumps = Stats.AirJumps;
 	bDashAvailable = true;
 	Trauma = FMath::Max(Trauma, 0.35f);
 	FSparkEvents::Send(ESparkEvent::Stomp, bKilled ? 1.0f : 0.0f, GetActorLocation());
@@ -324,19 +374,19 @@ void ASparkCharacter::FireWeapon()
 
 	if (Weapon == 0)
 	{
-		Level->FireShot(Muzzle, Along(Angle + FMath::FRandRange(-0.008f, 0.008f)), Kit::PulseSpeed, 1.0f, Polarity, true, 0.7f);
-		FireCooldown = Kit::PulseInterval;
+		Level->FireShot(Muzzle, Along(Angle + FMath::FRandRange(-0.008f, 0.008f)), Kit::PulseSpeed, Stats.BoltDamage, Polarity, true, 0.7f, false, 1.0f, Stats.bPierce ? 1 : 0);
+		FireCooldown = Kit::PulseInterval / Stats.FireRate;
 		Recoil = 0.6f;
 		Trauma = FMath::Max(Trauma, 0.1f);
 	}
 	else if (Weapon == 1)
 	{
-		for (int32 i = 0; i < Kit::ScatterPellets; ++i)
+		for (int32 i = 0; i < Stats.ScatterPellets; ++i)
 		{
-			const float Off = FMath::Lerp(-Kit::ScatterSpread, Kit::ScatterSpread, i / static_cast<float>(Kit::ScatterPellets - 1)) + FMath::FRandRange(-0.03f, 0.03f);
-			Level->FireShot(Muzzle, Along(Angle + Off), FMath::FRandRange(3600.0f, 4300.0f), 1.0f, Polarity, true, 0.27f, false, 1.25f);
+			const float Off = FMath::Lerp(-Kit::ScatterSpread, Kit::ScatterSpread, i / static_cast<float>(Stats.ScatterPellets - 1)) + FMath::FRandRange(-0.03f, 0.03f);
+			Level->FireShot(Muzzle, Along(Angle + Off), FMath::FRandRange(3600.0f, 4300.0f), Stats.BoltDamage, Polarity, true, 0.27f, false, 1.25f);
 		}
-		FireCooldown = Kit::ScatterInterval;
+		FireCooldown = Kit::ScatterInterval / Stats.FireRate;
 		Recoil = 1.0f;
 		Trauma = FMath::Max(Trauma, 0.38f);
 		// The kick: in the air it is a push the other way.
@@ -357,7 +407,7 @@ void ASparkCharacter::FireWeapon()
 	else
 	{
 		const float Charge = LanceCharge;
-		const FVector End = Level->LanceBeam(Muzzle, AimDir, 3.0f + 7.0f * Charge, Polarity, this);
+		const FVector End = Level->LanceBeam(Muzzle, AimDir, (3.0f + 7.0f * Charge) * Stats.BoltDamage, Polarity, this);
 		BeamShow = 0.17f;
 		BeamFrom = Muzzle;
 		BeamTo = End;
@@ -388,7 +438,7 @@ void ASparkCharacter::UpdateWeapons(float DeltaTime)
 		// The lance: hold to charge, let go to fire. It goes off by itself when full and held a moment longer.
 		if (bFireHeld && bCanFire && FireCooldown <= 0.0f)
 		{
-			LanceCharge = FMath::Min(1.0f, LanceCharge + DeltaTime / Kit::LanceChargeTime);
+			LanceCharge = FMath::Min(1.0f, LanceCharge + DeltaTime / (Kit::LanceChargeTime * Stats.LanceCharge));
 			FSparkEvents::Send(ESparkEvent::LanceCharge, LanceCharge);
 			AimFace = 0.3f;
 			if (ASparkFx* Fx = ASparkFx::Get(this))
@@ -418,7 +468,7 @@ void ASparkCharacter::UpdateWeapons(float DeltaTime)
 
 void ASparkCharacter::StartBlade()
 {
-	if (bDead || bFinished || bGrappling)
+	if (bDead || bFinished || bGrappling || !Stats.Has(ESparkAbility::Blade))
 	{
 		return;
 	}
@@ -466,7 +516,7 @@ void ASparkCharacter::UpdateBlade(float DeltaTime)
 		{
 			const bool bFinisher = BladeStep == 3;
 			int32 Deflected = 0;
-			const int32 Cut = Level->BladeCut(GetActorLocation(), BladeDir, bFinisher ? Kit::BladeRadius + 45.0f : Kit::BladeRadius, FMath::Cos(FMath::DegreesToRadians(bFinisher ? 105.0f : 80.0f)), bFinisher ? 4.0f : 2.0f, this, Deflected);
+			const int32 Cut = Level->BladeCut(GetActorLocation(), BladeDir, (bFinisher ? Kit::BladeRadius + 45.0f : Kit::BladeRadius) * Stats.BladeReach, FMath::Cos(FMath::DegreesToRadians(bFinisher ? 105.0f : 80.0f)), (bFinisher ? 4.0f : 2.0f) * Stats.BladeDamage, this, Deflected);
 			UCharacterMovementComponent* Move = GetCharacterMovement();
 			if (Cut > 0)
 			{
@@ -477,7 +527,7 @@ void ASparkCharacter::UpdateBlade(float DeltaTime)
 				if (!Move->IsMovingOnGround())
 				{
 					Move->Velocity.Z = FMath::Max(Move->Velocity.Z, 440.0f);
-					AirJumps = 1;
+					AirJumps = Stats.AirJumps;
 				}
 				FSparkEvents::Send(ESparkEvent::BladeHit, static_cast<float>(Cut), GetActorLocation() + BladeDir * 120.0f);
 			}
@@ -505,7 +555,7 @@ void ASparkCharacter::UpdateBlade(float DeltaTime)
 
 void ASparkCharacter::StartGrapple()
 {
-	if (bDead || bFinished || bGrappling || GrappleCooldown > 0.0f)
+	if (bDead || bFinished || bGrappling || GrappleCooldown > 0.0f || !Stats.Has(ESparkAbility::Grapple))
 	{
 		return;
 	}
@@ -574,7 +624,7 @@ void ASparkCharacter::EndGrapple(bool bSling)
 	Move->Velocity = V;
 	bGrappleEnemy = false;
 	bDashAvailable = true;
-	AirJumps = 1;
+	AirJumps = Stats.AirJumps;
 	GrappleCooldown = 0.45f;
 }
 
@@ -616,7 +666,7 @@ void ASparkCharacter::UpdateGrapple(float DeltaTime)
 void ASparkCharacter::StartSlide()
 {
 	UCharacterMovementComponent* Move = GetCharacterMovement();
-	if (bDead || bFinished || bSliding || bDashing || bGrappling || SlideCooldown > 0.0f || !Move->IsMovingOnGround() || FMath::Abs(Move->Velocity.X) < 220.0f)
+	if (!Stats.Has(ESparkAbility::Slide) || bDead || bFinished || bSliding || bDashing || bGrappling || SlideCooldown > 0.0f || !Move->IsMovingOnGround() || FMath::Abs(Move->Velocity.X) < 220.0f)
 	{
 		return;
 	}
@@ -648,7 +698,7 @@ void ASparkCharacter::DoubleJump()
 
 void ASparkCharacter::CastNova()
 {
-	if (bDead || bFinished || Energy < 1.0f)
+	if (!Stats.Has(ESparkAbility::Nova) || bDead || bFinished || Energy < 1.0f)
 	{
 		return;
 	}
@@ -677,7 +727,7 @@ void ASparkCharacter::CastNova()
 
 void ASparkCharacter::CastOverdrive()
 {
-	if (bDead || bFinished || Energy < 1.0f || OverdriveTime > 0.0f)
+	if (!Stats.Has(ESparkAbility::Overdrive) || bDead || bFinished || Energy < 1.0f || OverdriveTime > 0.0f)
 	{
 		return;
 	}
@@ -704,7 +754,7 @@ void ASparkCharacter::EndOverdrive()
 
 void ASparkCharacter::CastSwarm()
 {
-	if (bDead || bFinished || Energy < 1.0f)
+	if (!Stats.Has(ESparkAbility::Swarm) || bDead || bFinished || Energy < 1.0f)
 	{
 		return;
 	}
@@ -732,7 +782,12 @@ void ASparkCharacter::UpdateSkills(float DeltaTime)
 {
 	UCharacterMovementComponent* Move = GetCharacterMovement();
 	HurtTime = FMath::Max(0.0f, HurtTime - DeltaTime);
+	MirrorCooldown = FMath::Max(0.0f, MirrorCooldown - DeltaTime);
 	SinceHurt += DeltaTime;
+	if (StatsRevision != FSparkProfile::Get().Revision)
+	{
+		RefreshStats();
+	}
 	SlideCooldown = FMath::Max(0.0f, SlideCooldown - DeltaTime);
 	FlipTime = FMath::Max(0.0f, FlipTime - DeltaTime);
 	if (ComboTimer > 0.0f)

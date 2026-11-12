@@ -102,7 +102,9 @@ public:
 	/** For the autopilot: a saw on the floor ahead, to jump over. */
 	bool SawAhead(const FVector& From, float Dir, float Range) const;
 	// --- Combat: called by the robot ---
-	void FireShot(const FVector& From, const FVector& Dir, float Speed, float Damage, ESparkPolarity Color, bool bFriendly, float Life = 3.0f, bool bHoming = false, float Size = 1.0f);
+	void FireShot(const FVector& From, const FVector& Dir, float Speed, float Damage, ESparkPolarity Color, bool bFriendly, float Life = 3.0f, bool bHoming = false, float Size = 1.0f, int32 Pierce = 0);
+	/** Afterburn: the air stays on fire for a moment along this line. */
+	void Burn(const FVector& From, const FVector& To);
 	/** The lance: everything on the line is hit at once. Returns where the beam ends. */
 	FVector LanceBeam(const FVector& From, const FVector& Dir, float Damage, ESparkPolarity Color, ASparkCharacter* Player);
 	/** The blade: cuts enemies and blocks in an arc, sends enemy bolts back. Returns the number of things cut. */
@@ -246,6 +248,8 @@ private:
 		float Life = 0.0f;
 		float Damage = 1.0f;
 		float Size = 1.0f;
+		int32 Pierce = 0;                // enemies it may still pass through
+		int32 LastHit = -1;              // the enemy it is passing through right now
 	};
 	struct FBarrel { FVector Pos; bool bAlive = true; float Fuse = -1.0f; USceneComponent* Mesh = nullptr; };
 	struct FBreakable { int32 X = 0; int32 Y = 0; float Health = 2.0f; bool bAlive = true; UStaticMeshComponent* Box = nullptr; USceneComponent* Visual = nullptr; };
@@ -309,6 +313,12 @@ private:
 	TArray<FBreakable> Breakables;
 	TMap<int32, int32> BreakableAt;      // cell (Y * Width + X) -> index
 	TArray<FPickup> Pickups;
+	/** An augment waiting to be found: the part itself, turning in a column of light. */
+	struct FGift { FName Id; int32 Index = 0; FVector Pos; bool bTaken = false; float Phase = 0.0f; USceneComponent* Mesh = nullptr; UPointLightComponent* Light = nullptr; };
+	TArray<FGift> Gifts;
+	/** A place where the lamp has something to say. */
+	struct FSay { FVector Pos; int32 Line = 0; bool bSaid = false; };
+	TArray<FSay> Says;
 	static constexpr int32 DebrisKinds = 3;
 	UPROPERTY(Transient)
 	TObjectPtr<UInstancedStaticMeshComponent> DebrisInstances[3];
@@ -323,6 +333,8 @@ private:
 	TArray<FString> Directives;
 	float CombatHeat = 0.0f;
 	float ShotSoundClock = 0.0f;
+	struct FBurn { FVector A; FVector B; float Life = 0.0f; float Tick = 0.0f; };
+	TArray<FBurn> Burns;
 	TArray<FSaw> Saws;
 	TArray<FLaser> Lasers;
 	TArray<FPad> Pads;

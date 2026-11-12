@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "InputActionValue.h"
+#include "SparkProfile.h"
 #include "SparkTypes.h"
 #include "SparkCharacter.generated.h"
 
@@ -54,6 +55,11 @@ public:
 	void AddEnergy(float Amount);
 	void AddScore(int32 Points) { Score += Points * FMath::Max(1, FMath::Min(Combo, 10)); }
 	void GiveWeapon(int32 NewWeapon);
+	/** Reads the build from the profile again (after an augment was found or the workbench changed it). */
+	void RefreshStats();
+	const FSparkStats& GetStats() const { return Stats; }
+	void AddLumen(int32 Amount);
+	int32 GetLumenRun() const { return LumenRun; }
 	/** Bounced off an enemy's head. */
 	void StompBounce(bool bKilled);
 	int32 GetHealth() const { return Health; }
@@ -191,6 +197,11 @@ private:
 	float ComboTimer = 0.0f;
 	int32 Score = 0;
 	int32 HitsTaken = 0;
+	FSparkStats Stats;
+	int32 StatsRevision = -1;
+	int32 LumenRun = 0;
+	float MirrorCooldown = 0.0f;
+	FVector DashFrom = FVector::ZeroVector;
 
 	// Aim
 	FVector AimDir = FVector::ForwardVector;

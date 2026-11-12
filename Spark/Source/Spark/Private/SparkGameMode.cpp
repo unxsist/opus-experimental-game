@@ -41,6 +41,14 @@ void ASparkGameMode::InitGame(const FString& MapName, const FString& Options, FS
 	{
 		bLoadedProfile = true;
 		FSparkProfile::Get().Load();
+		// Automated runs play with the robot as it would be on arriving at this level, and save nothing.
+		int32 Progress = Spark::LevelIndex;
+		const bool bAsked = FParse::Value(FCommandLine::Get(), TEXT("progress="), Progress);
+		if (bAsked || FParse::Param(FCommandLine::Get(), TEXT("autopilot")) || FCString::Strifind(FCommandLine::Get(), TEXT("-autopilot=")) != nullptr
+			|| FCString::Strifind(FCommandLine::Get(), TEXT("-levelfile=")) != nullptr)
+		{
+			FSparkProfile::Get().MakeSynthetic(FMath::Clamp(Progress, 0, 9));
+		}
 	}
 	UWorld* World = GetWorld();
 	FSparkFlow::Bind(World, true, Spark::LevelIndex);

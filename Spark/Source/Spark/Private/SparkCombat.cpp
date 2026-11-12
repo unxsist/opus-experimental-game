@@ -3,6 +3,7 @@
 // rest (legend in SparkLevel.h).
 
 #include "SparkLevel.h"
+#include "SparkProfile.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -786,7 +787,16 @@ void ASparkLevel::UpdateEnemies(ASparkCharacter* Player, const FBox& PlayerBox, 
 // ---------------------------------------------------------------------------------------------
 // Shots
 
-void ASparkLevel::FireShot(const FVector& From, const FVector& Dir, float Speed, float Damage, ESparkPolarity Color, bool bFriendly, float Life, bool bHoming, float Size)
+void ASparkLevel::Burn(const FVector& From, const FVector& To)
+{
+	FBurn B;
+	B.A = From;
+	B.B = To;
+	B.Life = 1.5f;
+	Burns.Add(B);
+}
+
+void ASparkLevel::FireShot(const FVector& From, const FVector& Dir, float Speed, float Damage, ESparkPolarity Color, bool bFriendly, float Life, bool bHoming, float Size, int32 Pierce)
 {
 	if (Shots.Num() == 0)
 	{
@@ -809,6 +819,8 @@ void ASparkLevel::FireShot(const FVector& From, const FVector& Dir, float Speed,
 	S.Life = Life;
 	S.Damage = Damage;
 	S.Size = Size;
+	S.Pierce = Pierce;
+	S.LastHit = -1;
 	const FLinearColor C = bFriendly ? FMath::Lerp(Spark::Color(Color), FLinearColor::White, 0.45f) * 34.0f : Spark::Color(Color) * 26.0f;
 	const float Custom[3] = { C.R, C.G, C.B };
 	ShotInstances->SetCustomData(Index, MakeArrayView(Custom, 3), false);
@@ -889,9 +901,10 @@ void ASparkLevel::UpdateShots(ASparkCharacter* Player, const FBox& PlayerBox, fl
 			if (!bGone && S.bFriendly)
 			{
 				// The robot's bolts: enemies, barrels, the boss.
-				for (FEnemy& E : Enemies)
+				for (int32 EnemyIndex = 0; EnemyIndex < Enemies.Num(); ++EnemyIndex)
 				{
-					if (!E.bAlive || E.Spawn > 0.0f)
+					FEnemy& E = Enemies[EnemyIndex];
+					if (!E.bAlive || E.Spawn > 0.0f || EnemyIndex == S.LastHit)
 					{
 						continue;
 					}
@@ -900,7 +913,16 @@ void ASparkLevel::UpdateShots(ASparkCharacter* Player, const FBox& PlayerBox, fl
 					if (FMath::Abs(S.Pos.X - Center.X) < K.Half.X + 14.0f && FMath::Abs(S.Pos.Z - Center.Z) < K.Half.Z + 14.0f)
 					{
 						DamageEnemy(E, S.Damage, S.Vel.GetSafeNormal() * 160.0f * S.Damage, S.Color, true, Player);
-						bGone = true;
+						// A piercing bolt carries on through the first thing it meets.
+						if (S.Pierce > 0)
+						{
+							--S.Pierce;
+							S.LastHit = EnemyIndex;
+						}
+						else
+						{
+							bGone = true;
+						}
 						break;
 					}
 				}
@@ -1443,6 +1465,7 @@ void ASparkLevel::UpdateArenas(ASparkCharacter* Player, float DeltaTime)
 						SetGates(Index, true);
 						Player->AddEnergy(0.5f);
 						Player->AddScore(2000);
+						Player->AddLumen(40);
 						DropPickup(0, FVector(A.Bounds.GetCenter().X, 0.0f, A.Bounds.Min.Z + 160.0f));
 						FSparkEvents::Send(ESparkEvent::ArenaClear);
 					}
@@ -1979,6 +2002,34 @@ void ASparkLevel::BuildCombat()
 			A.Alarm = AddLight(FVector(A.Bounds.GetCenter().X, 380.0f, A.Bounds.Max.Z - 250.0f), Fight::Red, 0.0f, FMath::Max(3200.0f, A.Bounds.GetSize().X * 0.8f));
 			Arenas.Add(A);
 		}
+		else if (Words.Num() >= 4 && Words[0] == TEXT(";give"))
+		{
+			// ;give x y augment_id : a part to salvage, unless the robot already carries it.
+			const FName Id(*Words[3]);
+			const TConstArrayView<FSparkAugment> All = SparkData::Augments();
+			const int32 Index = All.IndexOfByPredicate([Id](const FSparkAugment& A) { return A.Id == Id; });
+			if (Index != INDEX_NONE && !FSparkProfile::Get().Owns(Id))
+			{
+				FGift G;
+				G.Id = Id;
+				G.Index = Index;
+				G.Pos = CellCenter(FCString::Atoi(*Words[1]), FCString::Atoi(*Words[2])) + FVector(0, 0, 20.0f);
+				G.Phase = Random.FRandRange(0.0f, 6.28f);
+				const TCHAR* MeshName = All[Index].Mesh;
+				G.Mesh = (MeshName && HasKit(MeshName)) ? AddKit(MeshName, FTransform(FQuat::Identity, G.Pos, FVector(1.5f)), false)
+					: AddKit(TEXT("crystal_dash"), FTransform(FQuat::Identity, G.Pos, FVector(2.0f)), false);
+				G.Light = AddLight(G.Pos + FVector(0, 110.0f, 0), FLinearColor(1.0f, 0.82f, 0.5f), 160.0f, 900.0f);
+				Gifts.Add(G);
+			}
+		}
+		else if (Words.Num() >= 4 && Words[0] == TEXT(";say"))
+		{
+			// ;say x y n : the lamp speaks line n when the robot comes by.
+			FSay S;
+			S.Pos = CellCenter(FCString::Atoi(*Words[1]), FCString::Atoi(*Words[2]));
+			S.Line = FCString::Atoi(*Words[3]);
+			Says.Add(S);
+		}
 	}
 	// Build the wave enemies now, asleep, so that a wave arriving costs nothing at the worst moment.
 	int32 Need[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
@@ -2027,6 +2078,7 @@ void ASparkLevel::BuildCombat()
 
 void ASparkLevel::ResetCombat()
 {
+	Burns.Reset();
 	for (FEnemy& E : Enemies)
 	{
 		if (E.bDynamic)
@@ -2134,6 +2186,40 @@ void ASparkLevel::UpdateCombat(ASparkCharacter* Player, const FBox& PlayerBox, f
 		}
 	}
 
+	// Afterburn: the dash's trail burns whatever wanders into it.
+	for (int32 Index = Burns.Num() - 1; Index >= 0; --Index)
+	{
+		FBurn& B = Burns[Index];
+		B.Life -= DeltaTime;
+		B.Tick -= DeltaTime;
+		const FVector Span = B.B - B.A;
+		if (Fx)
+		{
+			for (int32 i = 0; i < 4; ++i)
+			{
+				Fx->Emit(B.A + Span * FMath::FRand() + FVector(0, FMath::FRandRange(-20.0f, 20.0f), FMath::FRandRange(-20.0f, 20.0f)), FVector(0, 0, FMath::FRandRange(60.0f, 300.0f)), 0.35f, 6.0f, Fight::Ember * 26.0f * FMath::Min(B.Life, 1.0f), 200.0f);
+			}
+		}
+		if (B.Tick <= 0.0f)
+		{
+			B.Tick = 0.3f;
+			const float Length = FMath::Max(Span.Size(), 1.0f);
+			for (FEnemy& E : Enemies)
+			{
+				const FVector At = E.Pos + FVector(0, 0, Fight::Of(static_cast<int32>(E.Kind)).CenterZ);
+				const float Along = FMath::Clamp(FVector::DotProduct(At - B.A, Span) / (Length * Length), 0.0f, 1.0f);
+				if (E.bAlive && E.Spawn <= 0.0f && Fight::Dist2(B.A + Span * Along, At) < 75.0f)
+				{
+					DamageEnemy(E, 1.5f, FVector::ZeroVector, Polarity, false, Player);
+				}
+			}
+		}
+		if (B.Life <= 0.0f)
+		{
+			Burns.RemoveAtSwap(Index);
+		}
+	}
+
 	// A dash, a slide or a slam goes straight through a breakable block.
 	if (bPlayerLive && Player->IsStriking())
 	{
@@ -2177,6 +2263,49 @@ void ASparkLevel::UpdateCombat(ASparkCharacter* Player, const FBox& PlayerBox, f
 			{
 				Fx->Burst(K.Pos, 60, 150.0f, 1200.0f, 0.7f, 6.0f, (K.Type == 0 ? FLinearColor(0.4f, 1.0f, 0.6f) : FLinearColor(1.0f, 0.9f, 0.7f)) * 30.0f, -200.0f);
 			}
+		}
+	}
+
+	// Augments: a part of the robot-to-be, turning in a column of warm light.
+	for (FGift& G : Gifts)
+	{
+		if (G.bTaken)
+		{
+			continue;
+		}
+		const FVector At = G.Pos + FVector(0, 0, FMath::Sin(Time * 1.7f + G.Phase) * 14.0f);
+		if (G.Mesh)
+		{
+			G.Mesh->SetWorldLocationAndRotation(At, FRotator(0.0f, Time * 80.0f, 0.0f));
+		}
+		G.Light->SetIntensity(160.0f * (1.0f + 0.25f * FMath::Sin(Time * 4.0f + G.Phase)));
+		if (Fx && FMath::Abs(P.X - G.Pos.X) < 2600.0f)
+		{
+			Fx->Emit(G.Pos + FVector(FMath::FRandRange(-45.0f, 45.0f), FMath::FRandRange(-45.0f, 45.0f), -70.0f), FVector(0, 0, FMath::FRandRange(160.0f, 420.0f)), 0.9f, 3.5f, FLinearColor(1.0f, 0.8f, 0.45f) * 22.0f, 0.0f);
+		}
+		if (bPlayerLive && FBox::BuildAABB(G.Pos, FVector(85.0f, 200.0f, 110.0f)).Intersect(PlayerBox))
+		{
+			G.bTaken = true;
+			if (G.Mesh) { G.Mesh->SetVisibility(false, true); }
+			G.Light->SetIntensity(0.0f);
+			FSparkProfile::Get().Grant(G.Id);
+			Player->RefreshStats();
+			Player->Heal(Player->GetMaxHealth());
+			Player->AddScore(1000);
+			FSparkEvents::Send(ESparkEvent::AugmentFound, static_cast<float>(G.Index), G.Pos);
+			if (Fx)
+			{
+				Fx->Burst(G.Pos, 140, 200.0f, 1900.0f, 0.9f, 7.0f, FLinearColor(1.0f, 0.82f, 0.5f) * 34.0f, -150.0f);
+			}
+			FlashLight(G.Pos, FLinearColor(1.0f, 0.85f, 0.6f), 2600.0f, 1600.0f, 0.5f);
+		}
+	}
+	for (FSay& S : Says)
+	{
+		if (!S.bSaid && bPlayerLive && FMath::Abs(P.X - S.Pos.X) < 150.0f && FMath::Abs(P.Z - S.Pos.Z) < 380.0f)
+		{
+			S.bSaid = true;
+			FSparkEvents::Send(ESparkEvent::LampLine, static_cast<float>(S.Line), S.Pos);
 		}
 	}
 

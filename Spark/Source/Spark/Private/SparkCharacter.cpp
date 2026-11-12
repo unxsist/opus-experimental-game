@@ -282,17 +282,18 @@ void ASparkCharacter::DoJump()
 	CoyoteTime = 0.0f;
 	JumpBuffer = 0.0f;
 	WallContact = 1.0f;
-	AirJumps = 1;
+	AirJumps = Stats.AirJumps;
 	bSliding = false;
 }
 
 void ASparkCharacter::StartDash()
 {
-	if (!bDashAvailable || bDashing || bGrappling || DashCooldown > 0.0f || bDead || bFinished)
+	if (!Stats.Has(ESparkAbility::Dash) || !bDashAvailable || bDashing || bGrappling || DashCooldown > 0.0f || bDead || bFinished)
 	{
 		return;
 	}
 	bSliding = false;
+	DashFrom = GetActorLocation();
 	FVector Dir(MoveInput.X, 0.0f, MoveInput.Y);
 	if (Dir.SizeSquared() < 0.2f)
 	{
@@ -367,7 +368,19 @@ void ASparkCharacter::UpdateDash(float DeltaTime)
 	{
 		bDashing = false;
 		StrikeTime = 0.14f;
-		DashCooldown = Tune::DashCooldown;
+		// The dash takes a moment to come back (a kill hands it back at once).
+		DashCooldown = 0.3f * Stats.DashRecharge;
+		if (Stats.bGhostStep)
+		{
+			HurtTime = FMath::Max(HurtTime, 0.35f);
+		}
+		if (Stats.bAfterburn)
+		{
+			if (ASparkLevel* BurnLevel = ASparkLevel::Get(this))
+			{
+				BurnLevel->Burn(DashFrom, GetActorLocation());
+			}
+		}
 		FSparkEvents::Send(ESparkEvent::DashEnd);
 		Move->SetMovementMode(MOVE_Falling);
 		FVector Exit = DashDir * Tune::DashExitSpeed;
@@ -472,7 +485,7 @@ void ASparkCharacter::Respawn()
 	Flash = 1.0f;
 	Health = MaxHealth;
 	HurtTime = 1.2f;
-	AirJumps = 1;
+	AirJumps = Stats.AirJumps;
 	FSparkEvents::Send(ESparkEvent::Respawn);
 	LastHintCell = FIntPoint(-1, -1);
 	LastProgressX = Checkpoint.X;
@@ -499,7 +512,7 @@ void ASparkCharacter::Updraft(float DeltaTime)
 	}
 	Move->Velocity.Z = FMath::FInterpTo(Move->Velocity.Z, 1000.0f, DeltaTime, 6.0f);
 	bDashAvailable = true;
-	AirJumps = 1;
+	AirJumps = Stats.AirJumps;
 }
 
 void ASparkCharacter::OnEnemyKilled(const FVector& Where, bool bStomp)
@@ -509,7 +522,19 @@ void ASparkCharacter::OnEnemyKilled(const FVector& Where, bool bStomp)
 	++Combo;
 	BestCombo = FMath::Max(BestCombo, Combo);
 	ComboTimer = 3.0f;
-	AirJumps = 1;
+	AirJumps = Stats.AirJumps;
+	AddLumen(3);
+	if (Stats.bSplitOnKill)
+	{
+		// Refraction: what dies becomes two darts with somewhere to be.
+		if (ASparkLevel* SplitLevel = ASparkLevel::Get(this))
+		{
+			for (float Side : { -1.0f, 1.0f })
+			{
+				SplitLevel->FireShot(Where, FVector(Side * 0.6f, 0.0f, 0.8f), 800.0f, 1.5f, Polarity, true, 2.2f, true, 1.1f);
+			}
+		}
+	}
 	bDashAvailable = true;
 	DashCooldown = 0.0f;
 	Flash = 1.0f;
@@ -542,7 +567,7 @@ void ASparkCharacter::Launch(float Speed)
 	Move->SetMovementMode(MOVE_Falling);
 	Move->Velocity.Z = Speed;
 	bDashAvailable = true;
-	AirJumps = 1;
+	AirJumps = Stats.AirJumps;
 	bGrappling = false;
 	CoyoteTime = 0.0f;
 	Squash = -0.6f;
@@ -556,6 +581,13 @@ void ASparkCharacter::AbsorbBolt()
 	bDashAvailable = true;
 	Flash = FMath::Max(Flash, 0.6f);
 	AddEnergy(0.06f);
+	if (Stats.bReturnFire)
+	{
+		if (ASparkLevel* ReturnLevel = ASparkLevel::Get(this))
+		{
+			ReturnLevel->FireShot(GetActorLocation(), AimDir, 1200.0f, 2.0f, Polarity, true, 2.5f, true, 1.2f);
+		}
+	}
 	FSparkEvents::Send(ESparkEvent::BoltAbsorbed, 0.0f, GetActorLocation());
 	if (ASparkFx* Fx = ASparkFx::Get(this))
 	{
@@ -570,7 +602,7 @@ bool ASparkCharacter::RefillDash()
 		return false;
 	}
 	bDashAvailable = true;
-	AirJumps = 1;
+	AirJumps = Stats.AirJumps;
 	Flash = 0.6f;
 	FSparkEvents::Send(ESparkEvent::CrystalUsed, 0.0f, GetActorLocation());
 	return true;
@@ -580,6 +612,7 @@ void ASparkCharacter::CollectMote()
 {
 	++Motes;
 	AddEnergy(0.04f);
+	AddLumen(10);
 	FSparkEvents::Send(ESparkEvent::MoteCollected, static_cast<float>(Motes), GetActorLocation());
 	Flash = FMath::Max(Flash, 0.35f);
 }
@@ -599,6 +632,8 @@ void ASparkCharacter::Finish()
 	}
 	bFinished = true;
 	Flash = 1.0f;
+	AddLumen(100);
+	FSparkProfile::Get().CompleteLevel(Spark::LevelIndex, RunTime, Score);
 	FSparkEvents::Send(ESparkEvent::Finish);
 	UE_LOG(LogSparkPlayer, Display, TEXT("LogSpark: finished in %.1f s, %d deaths, %d motes"), RunTime, Deaths, Motes);
 }
@@ -644,7 +679,7 @@ void ASparkCharacter::Tick(float DeltaTime)
 	if (bGrounded)
 	{
 		CoyoteTime = Tune::CoyoteTime;
-		AirJumps = 1;
+		AirJumps = Stats.AirJumps;
 		if (!bDashing && DashCooldown <= 0.0f)
 		{
 			bDashAvailable = true;
@@ -675,7 +710,7 @@ void ASparkCharacter::Tick(float DeltaTime)
 	UpdateBlade(DeltaTime);
 
 	// Glide: hold jump in the air and the fins spread; the fall slows to a drift.
-	bGliding = !bGrounded && !bDashing && !bGrappling && !bFinished && bJumpHeld && Move->Velocity.Z < -Tune::GlideFall * 0.6f;
+	bGliding = Stats.Has(ESparkAbility::Glide) && !bGrounded && !bDashing && !bGrappling && !bFinished && bJumpHeld && Move->Velocity.Z < -Tune::GlideFall * 0.6f;
 	if (bGliding)
 	{
 		// A hard floor on the sink rate (not an ease: that would depend on the frame rate).
