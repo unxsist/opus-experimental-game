@@ -1130,6 +1130,102 @@
       ],
       "meshing": "gears with the same module mesh (large + medium): center distance = sum of pitch radii; turn one by 180/teeth degrees; speed ratio = inverse tooth ratio, opposite direction. gear_small has its own finer module and meshes only with itself."
     },
+    "gh_bg_a": {
+      "file": "gh_bg_a.glb",
+      "category": "far",
+      "size_m": [
+        21.966,
+        22.5,
+        26.508
+      ],
+      "bounds_min": [
+        -10.6,
+        -10.6,
+        0.0
+      ],
+      "bounds_max": [
+        11.366,
+        11.9,
+        26.508
+      ],
+      "origin": "ground center",
+      "triangles": 19841,
+      "material_slots": [
+        "Concrete",
+        "Paint_White",
+        "Metal_Brass",
+        "Glass_Frost",
+        "Glass_Dark",
+        "Vine",
+        "Leaf_Lush",
+        "Flower_Cool"
+      ],
+      "notes": "Great glass dome on a sixteen-bay drum, 27 m tall, 21 m across: arched heads, cornice with brass balls, ribbed dome with a lantern and brass finial, a vestibule on the camera side (+Y), a tree grown out through a hole in the roof, a flowering climber up the drum. About one pane in ten is gone (real holes)."
+    },
+    "gh_bg_b": {
+      "file": "gh_bg_b.glb",
+      "category": "far",
+      "size_m": [
+        50.4,
+        19.738,
+        22.65
+      ],
+      "bounds_min": [
+        -25.2,
+        -9.0,
+        0.0
+      ],
+      "bounds_max": [
+        25.2,
+        10.738,
+        22.65
+      ],
+      "origin": "ground center",
+      "triangles": 16740,
+      "material_slots": [
+        "Concrete",
+        "Paint_White",
+        "Glass_Frost",
+        "Metal_Brass",
+        "Glass_Dark",
+        "Leaf_Lush",
+        "Vine"
+      ],
+      "notes": "Palm house, 51 m long, 23 m tall: barrel-vaulted pavilion with fan-glazed gables and a clerestory ridge between two lower naves with round apses; arched ribs, brass ridge rods and finials, palms through the roof, a climber over the right nave. Front is +Y."
+    },
+    "gh_bg_c": {
+      "file": "gh_bg_c.glb",
+      "category": "far",
+      "size_m": [
+        16.269,
+        15.23,
+        26.4
+      ],
+      "bounds_min": [
+        -8.318,
+        -7.597,
+        0.0
+      ],
+      "bounds_max": [
+        7.95,
+        7.633,
+        26.4
+      ],
+      "origin": "ground center",
+      "triangles": 29916,
+      "material_slots": [
+        "Paint_White",
+        "Concrete",
+        "Metal_Brass",
+        "Metal_Bare",
+        "Hull_Green",
+        "Emissive_Line",
+        "Vine",
+        "Leaf_Lush",
+        "Flower_Warm"
+      ],
+      "notes": "Water tower, 26.4 m: white tank with brass bands and a Hull_Green conical roof with a brass weather vane on four braced legs, railed balcony, brass riser with a valve, ladder, an Emissive_Line level gauge on the camera side (+Y), vines winding up the legs and hanging off the balcony."
+    },
     "gh_bg_wall_panel_8x8": {
       "file": "gh_bg_wall_panel_8x8.glb",
       "category": "background",
