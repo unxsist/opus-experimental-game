@@ -1517,7 +1517,7 @@ void SSparkHud::PaintAim(FPainter& P, const FVector2f& Screen, float A) const
 	}
 
 	// --- mouse: the OS crosshair is the aim point; a faint line a short way toward it shows the direction ---
-	if (AimLine > 0.002f)
+	if (AimLine > 0.002f && FSparkProfile::Get().Settings.bAimLine)
 	{
 		const FVector2f To = Aim - Robot;
 		const float Length = To.Size();
@@ -1582,7 +1582,7 @@ void SSparkHud::PaintAim(FPainter& P, const FVector2f& Screen, float A) const
 
 void SSparkHud::PaintHints(FPainter& P, const FVector2f& Screen, float Alpha) const
 {
-	if (!bHints)
+	if (!bHints || !FSparkProfile::Get().Settings.bShowHints)
 	{
 		return;
 	}

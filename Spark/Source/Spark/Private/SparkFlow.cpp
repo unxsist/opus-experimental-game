@@ -196,6 +196,7 @@ void FSparkFlow::QuitGame()
 void FSparkFlow::ApplySettings()
 {
 	const FSparkSettings& S = FSparkProfile::Get().Settings;
+	Spark::bHighContrast = S.bHighContrast;
 	if (IConsoleVariable* Volume = IConsoleManager::Get().FindConsoleVariable(TEXT("spark.Volume")))
 	{
 		Volume->Set(FMath::Clamp(S.MasterVolume, 0.0f, 1.0f));

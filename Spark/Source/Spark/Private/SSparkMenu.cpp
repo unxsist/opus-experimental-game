@@ -82,7 +82,7 @@ int32 SSparkMenu::RowsOf(int32 TabIndex, const FRow*& OutRows)
 		{ TEXT("WINDOW MODE"), Row_Choice, Set_Window, TEXT("Fullscreen is fastest. Borderless plays nicest with other windows.") },
 		{ TEXT("QUALITY"), Row_Choice, Set_Quality, TEXT("Epic, if the hardware can take it.") },
 		{ TEXT("VSYNC"), Row_Toggle, Set_VSync, TEXT("No tearing. A hair more delay between your hand and the robot.") },
-		{ TEXT("HIGH CONTRAST"), Row_Toggle, Set_Contrast, TEXT("Stronger, shape-coded cyan and amber, and brighter small print. Built for color-blind play.") },
+		{ TEXT("HIGH CONTRAST"), Row_Toggle, Set_Contrast, TEXT("The two colors move apart to deep blue and yellow. Built for color-blind play. Takes hold from the next level.") },
 	};
 	static const FRow Play[] = {
 		{ TEXT("SCREEN SHAKE"), Row_Slider, Set_Shake, TEXT("How hard the world kicks when you hit it.") },

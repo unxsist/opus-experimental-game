@@ -1017,10 +1017,12 @@ void ASparkCharacter::UpdateCamera(float DeltaTime)
 	CameraFocus.Z = FMath::FInterpTo(CameraFocus.Z, Target.Z, DeltaTime, FMath::Lerp(3.0f, 9.0f, FMath::Clamp((Off - 140.0f) / 260.0f, 0.0f, 1.0f)));
 
 	Trauma = FMath::Max(0.0f, Trauma - DeltaTime * 1.8f);
-	const float Shake = Trauma * Trauma * 26.0f;
+	// How hard the world kicks is the player's call (Settings: SCREEN SHAKE).
+	const float Kick = FMath::Clamp(FSparkProfile::Get().Settings.ScreenShake, 0.0f, 1.0f);
+	const float Shake = Trauma * Trauma * 26.0f * Kick;
 	const FVector Jitter(FMath::Sin(Clock * 71.0f) * Shake, 0.0f, FMath::Cos(Clock * 83.0f) * Shake);
 	Camera->SetWorldLocation(FVector(CameraFocus.X, Distance, CameraFocus.Z + Distance * 0.025f) + Jitter);
-	Camera->SetWorldRotation(FRotator(-1.2f, -90.0f, FMath::Sin(Clock * 59.0f) * Trauma * Trauma * 0.8f));
+	Camera->SetWorldRotation(FRotator(-1.2f, -90.0f, FMath::Sin(Clock * 59.0f) * Trauma * Trauma * 0.8f * Kick));
 }
 
 // ---------------------------------------------------------------------------------------------

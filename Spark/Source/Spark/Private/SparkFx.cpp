@@ -10,6 +10,7 @@
 #include "SparkTypes.h"
 
 int32 Spark::LevelIndex = 0;
+bool Spark::bHighContrast = false;
 
 int32 Spark::Biome()
 {

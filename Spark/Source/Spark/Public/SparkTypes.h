@@ -7,8 +7,14 @@ enum class ESparkPolarity : uint8 { Cyan, Amber };
 
 namespace Spark
 {
+	/** Settings: HIGH CONTRAST. The two colors move apart to deep blue and yellow, the pair that survives color blindness. */
+	extern bool bHighContrast;
 	inline FLinearColor Color(ESparkPolarity P)
 	{
+		if (bHighContrast)
+		{
+			return P == ESparkPolarity::Cyan ? FLinearColor(0.05f, 0.35f, 1.0f) : FLinearColor(1.0f, 0.80f, 0.02f);
+		}
 		return P == ESparkPolarity::Cyan ? FLinearColor(0.10f, 0.75f, 1.0f) : FLinearColor(1.0f, 0.48f, 0.08f);
 	}
 	inline ESparkPolarity Other(ESparkPolarity P) { return P == ESparkPolarity::Cyan ? ESparkPolarity::Amber : ESparkPolarity::Cyan; }
