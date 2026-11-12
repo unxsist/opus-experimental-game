@@ -9,6 +9,8 @@
 #include "Misc/Paths.h"
 #include "SparkCharacter.h"
 #include "SparkLevel.h"
+#include "SparkProfile.h"
+#include "SparkStory.h"
 
 namespace SparkAudio
 {
@@ -23,6 +25,37 @@ namespace SparkAudio
 	constexpr float WorldHearRange = 2600.0f;     // cm: beyond this they are at their quietest
 	constexpr float EnemyShotGap = 0.06f;         // seconds between two enemy-shot cues: a bullet storm becomes a texture
 	constexpr float EnemyHitGap = 0.035f;         // seconds between two hit ticks
+	constexpr float LumenGap = 0.09f;             // seconds between two lumen trickles
+	constexpr double HoverGap = 0.06;             // seconds between two hover ticks: a sweep across a menu patters
+	constexpr double TypeGap = 0.03;              // seconds between two typing ticks
+	constexpr double PanelRowSeconds = 20.0;      // a story panel this long after the last one starts a new row
+	constexpr int32 LampLineFallback = 40;        // characters, when a lamp's line cannot be found
+	constexpr int32 LampLineMax = 200;            // characters: twelve seconds of blips at most
+	constexpr double StartHeardSeconds = 1.3;     // the start swell has landed its blow by then
+
+	// The start swell has to cross a world: the flow sends its cue and reloads at once, which ends
+	// this actor and its synth. The level's own audio actor picks the swell up again (BeginPlay)
+	// unless enough of it was already heard.
+	static double StartCueTime = -100.0;
+	static bool bStartOwed = false;
+
+	/** The place a level is in, as SparkDsp::FParams::Biome: 0 sump, 1 glasshouse, 2 data core, 3 cleanroom. */
+	static float BiomeOf(int32 LevelIndex)
+	{
+		static const TCHAR* const Names[] = { TEXT("sump"), TEXT("glasshouse"), TEXT("datacore"), TEXT("cleanroom") };
+		const TConstArrayView<FSparkLevelInfo> Levels = SparkData::Levels();
+		if (Levels.IsValidIndex(LevelIndex) && Levels[LevelIndex].Biome)
+		{
+			for (int32 i = 0; i < static_cast<int32>(UE_ARRAY_COUNT(Names)); ++i)
+			{
+				if (FCString::Stricmp(Levels[LevelIndex].Biome, Names[i]) == 0)
+				{
+					return static_cast<float>(i);
+				}
+			}
+		}
+		return 0.0f;
+	}
 
 	static TAutoConsoleVariable<float> CVarVolume(TEXT("spark.Volume"), 1.0f, TEXT("Overall level of SPARK's synthesized sound, 0..2."));
 }
@@ -55,6 +88,10 @@ void USparkSynth::SetParams(const SparkDsp::FParams& InParams)
 	LowHealth.store(InParams.LowHealth, std::memory_order_relaxed);
 	Charge.store(InParams.Charge, std::memory_order_relaxed);
 	Skid.store(InParams.Skid, std::memory_order_relaxed);
+	Hub.store(InParams.Hub, std::memory_order_relaxed);
+	Biome.store(InParams.Biome, std::memory_order_relaxed);
+	MusicVolume.store(InParams.MusicVolume, std::memory_order_relaxed);
+	SfxVolume.store(InParams.SfxVolume, std::memory_order_relaxed);
 	Volume.store(InParams.Volume, std::memory_order_relaxed);
 }
 
@@ -108,6 +145,10 @@ int32 USparkSynth::OnGenerateAudio(float* OutAudio, int32 NumSamples)
 	Params.LowHealth = LowHealth.load(std::memory_order_relaxed);
 	Params.Charge = Charge.load(std::memory_order_relaxed);
 	Params.Skid = Skid.load(std::memory_order_relaxed);
+	Params.Hub = Hub.load(std::memory_order_relaxed);
+	Params.Biome = Biome.load(std::memory_order_relaxed);
+	Params.MusicVolume = MusicVolume.load(std::memory_order_relaxed);
+	Params.SfxVolume = SfxVolume.load(std::memory_order_relaxed);
 	Params.Volume = Volume.load(std::memory_order_relaxed);
 	Processor->SetParams(Params);
 
@@ -127,6 +168,7 @@ int32 USparkSynth::OnGenerateAudio(float* OutAudio, int32 NumSamples)
 ASparkAudio::ASparkAudio()
 {
 	PrimaryActorTick.bCanEverTick = true;
+	PrimaryActorTick.bTickEvenWhenPaused = true;   // the screens over a paused level still sound, and its volume sliders still work
 	Synth = CreateDefaultSubobject<USparkSynth>(TEXT("Synth"));
 	SetRootComponent(Synth);
 }
@@ -140,6 +182,7 @@ void ASparkAudio::BeginPlay()
 		return;
 	}
 	EventHandle = FSparkEvents::OnEvent().AddUObject(this, &ASparkAudio::OnSparkEvent);
+	FlowCueHandle = FSparkFlow::OnCue().AddUObject(this, &ASparkAudio::OnFlowCue);
 	if (FParse::Param(FCommandLine::Get(), TEXT("capture")))
 	{
 		bTrace = true;
@@ -150,12 +193,32 @@ void ASparkAudio::BeginPlay()
 			++TraceLines;
 		};
 	}
+	// The place is known before the first sample (the flow is bound before this actor is spawned):
+	// the synth starts in it, not in the sump.
+	SparkDsp::FParams Params;
+	Params.Volume = FMath::Clamp(SparkAudio::CVarVolume.GetValueOnGameThread(), 0.0f, 2.0f);
+	FillPlaceAndVolumes(Params);
+	Synth->SetParams(Params);
+	// The start swell that the reload cut short in the hub: it carries on here, as the level comes up.
+	if (SparkAudio::bStartOwed)
+	{
+		SparkAudio::bStartOwed = false;
+		if (!FSparkFlow::IsHub() && FPlatformTime::Seconds() - SparkAudio::StartCueTime < 30.0)
+		{
+			Synth->Cue(SparkDsp::ECue::UiStart);
+		}
+	}
 	Synth->Start();
 }
 
 void ASparkAudio::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
 	FSparkEvents::OnEvent().Remove(EventHandle);
+	FSparkFlow::OnCue().Remove(FlowCueHandle);
+	if (SparkAudio::bStartOwed && FPlatformTime::Seconds() - SparkAudio::StartCueTime > SparkAudio::StartHeardSeconds)
+	{
+		SparkAudio::bStartOwed = false;   // it was heard here
+	}
 	Synth->Trace = nullptr;
 	FlushTrace();
 	Synth->Stop();
@@ -377,9 +440,100 @@ void ASparkAudio::OnSparkEvent(ESparkEvent Type, float Value, const FVector& Whe
 	case ESparkEvent::BossDown:
 		Synth->Cue(ECue::BossDown);
 		break;
+
+	// --- Progression and story ---
+	case ESparkEvent::AugmentFound:
+		Synth->Cue(ECue::AugmentFound);
+		break;
+	case ESparkEvent::LumenGained:
+		// With every mote and every kill: gathered here, and Tick lets one trickle through per LumenGap.
+		WaitingLumen += FMath::Max(Value, 0.0f);
+		break;
+	case ESparkEvent::LampLine:
+	{
+		// The chirp, then a blip per character for as long as the line takes to appear.
+		const TCHAR* Text = SparkStory::Line(FSparkFlow::Level(), FMath::RoundToInt(Value));
+		const int32 Characters = Text ? FCString::Strlen(Text) : SparkAudio::LampLineFallback;
+		Synth->Cue(ECue::LampLine, static_cast<float>(FMath::Clamp(Characters, 0, SparkAudio::LampLineMax)));
+		break;
+	}
+	case ESparkEvent::MirrorFlash:
+		Synth->Cue(ECue::MirrorFlash, Where.IsNearlyZero() ? 0.0f : WorldPan, Where.IsNearlyZero() ? 1.0f : WorldNear);
+		break;
 	default:
 		break;
 	}
+}
+
+void ASparkAudio::OnFlowCue(FSparkFlow::ECue Which)
+{
+	// Real time, not game time: the screens also work over a paused level.
+	const double Now = FPlatformTime::Seconds();
+	switch (Which)
+	{
+	case FSparkFlow::ECue::Hover:
+		// Can come many times a second as the pointer crosses a menu.
+		if (Now - LastHover >= SparkAudio::HoverGap)
+		{
+			LastHover = Now;
+			Synth->Cue(SparkDsp::ECue::UiHover);
+		}
+		break;
+	case FSparkFlow::ECue::Press:
+		Synth->Cue(SparkDsp::ECue::UiPress);
+		break;
+	case FSparkFlow::ECue::Back:
+		Synth->Cue(SparkDsp::ECue::UiBack);
+		break;
+	case FSparkFlow::ECue::Open:
+		Synth->Cue(SparkDsp::ECue::UiOpen);
+		break;
+	case FSparkFlow::ECue::Deny:
+		Synth->Cue(SparkDsp::ECue::UiDeny);
+		break;
+	case FSparkFlow::ECue::Install:
+		Synth->Cue(SparkDsp::ECue::UiInstall);
+		break;
+	case FSparkFlow::ECue::Remove:
+		Synth->Cue(SparkDsp::ECue::UiRemove);
+		break;
+	case FSparkFlow::ECue::Buy:
+		Synth->Cue(SparkDsp::ECue::UiBuy);
+		break;
+	case FSparkFlow::ECue::PanelIn:
+		// Within a row of panels each one hits differently; a new row starts over.
+		if (Now - LastPanel > SparkAudio::PanelRowSeconds)
+		{
+			PanelCount = 0;
+		}
+		LastPanel = Now;
+		Synth->Cue(SparkDsp::ECue::PanelIn, static_cast<float>(PanelCount++));
+		break;
+	case FSparkFlow::ECue::PanelText:
+		if (Now - LastType >= SparkAudio::TypeGap)
+		{
+			LastType = Now;
+			Synth->Cue(SparkDsp::ECue::PanelText);
+		}
+		break;
+	case FSparkFlow::ECue::Start:
+		Synth->Cue(SparkDsp::ECue::UiStart);
+		SparkAudio::StartCueTime = Now;
+		SparkAudio::bStartOwed = true;
+		break;
+	default:
+		break;
+	}
+}
+
+void ASparkAudio::FillPlaceAndVolumes(SparkDsp::FParams& Params) const
+{
+	const bool bHub = FSparkFlow::IsHub();
+	Params.Hub = bHub ? 1.0f : 0.0f;
+	Params.Biome = bHub ? 0.0f : SparkAudio::BiomeOf(FSparkFlow::Level());
+	const FSparkSettings& Settings = FSparkProfile::Get().Settings;
+	Params.MusicVolume = FMath::Clamp(Settings.MusicVolume, 0.0f, 1.0f);
+	Params.SfxVolume = FMath::Clamp(Settings.SfxVolume, 0.0f, 1.0f);
 }
 
 void ASparkAudio::PlayDeath()
@@ -405,6 +559,15 @@ void ASparkAudio::Tick(float DeltaSeconds)
 	DeathQuiet -= DeltaSeconds;
 	EnemyHitQuiet -= DeltaSeconds;
 	EnemyShotQuiet -= DeltaSeconds;
+	LumenQuiet -= DeltaSeconds;
+
+	// The lumen gained since the last trickle: one cue for all of it.
+	if (WaitingLumen > 0.0f && LumenQuiet <= 0.0f)
+	{
+		Synth->Cue(SparkDsp::ECue::LumenGained, WaitingLumen);
+		LumenQuiet = SparkAudio::LumenGap;
+		WaitingLumen = 0.0f;
+	}
 
 	// The enemy shots gathered since the last one let through: one cue for all of them.
 	if (WaitingShots > 0 && EnemyShotQuiet <= 0.0f)
@@ -425,6 +588,7 @@ void ASparkAudio::Tick(float DeltaSeconds)
 	Params.Surge = bSurge ? 1.0f : 0.0f;
 	Params.Skid = SkidHold > 0.0f ? 1.0f : 0.0f;
 	Params.Charge = ChargeHold > 0.0f ? ChargeLevel : 0.0f;
+	FillPlaceAndVolumes(Params);
 
 	const ASparkLevel* Level = ASparkLevel::Get(this);
 	// How hot the fight is: the combat music grows with it.
@@ -432,7 +596,8 @@ void ASparkAudio::Tick(float DeltaSeconds)
 	if (const ASparkCharacter* Robot = Cast<ASparkCharacter>(UGameplayStatics::GetPlayerPawn(this, 0)))
 	{
 		ListenerLocation = Robot->GetActorLocation();
-		Params.Speed = Robot->IsDead() ? 0.0f : static_cast<float>(Robot->GetVelocity().Size()) / SparkAudio::RunSpeed;
+		// (A paused robot keeps its velocity: its hum must not hang on a running note under the pause screen.)
+		Params.Speed = Robot->IsDead() || UGameplayStatics::IsGamePaused(this) ? 0.0f : static_cast<float>(Robot->GetVelocity().Size()) / SparkAudio::RunSpeed;
 		Params.Dead = Robot->IsDead() ? 1.0f : 0.0f;
 		Params.Amber = Robot->GetPolarity() == ESparkPolarity::Amber ? 1.0f : 0.0f;
 		Params.Finished = Robot->IsFinished() ? 1.0f : 0.0f;
@@ -474,8 +639,10 @@ void ASparkAudio::Tick(float DeltaSeconds)
 	{
 		// Real time, not game time: Overdrive dilates the game's clock, the video's keeps running.
 		TraceTime += static_cast<float>(FApp::GetDeltaTime());
-		TraceBuffer += FString::Printf(TEXT("%.4f P %.3f %.0f %.0f %.0f %.0f %.4f %.4f %.0f %.3f %.0f %.0f %.3f %.0f %.0f %.3f %.0f\n"), TraceTime, Params.Speed, Params.Slide, Params.Barrier, Params.Dead, Params.Amber,
-			Params.Richness, Params.Lamps, Params.Finished, Params.Grinder, Params.Glide, Params.Surge, Params.Combat, Params.Overdrive, Params.LowHealth, Params.Charge, Params.Skid);
+		// (New levels go at the END: Tools/Audio/replay.cpp reads older, shorter lines too. The volume settings
+		// are not written: the replay is the reference mix.)
+		TraceBuffer += FString::Printf(TEXT("%.4f P %.3f %.0f %.0f %.0f %.0f %.4f %.4f %.0f %.3f %.0f %.0f %.3f %.0f %.0f %.3f %.0f %.0f %.0f\n"), TraceTime, Params.Speed, Params.Slide, Params.Barrier, Params.Dead, Params.Amber,
+			Params.Richness, Params.Lamps, Params.Finished, Params.Grinder, Params.Glide, Params.Surge, Params.Combat, Params.Overdrive, Params.LowHealth, Params.Charge, Params.Skid, Params.Hub, Params.Biome);
 		if (++TraceLines >= 120)
 		{
 			FlushTrace();
