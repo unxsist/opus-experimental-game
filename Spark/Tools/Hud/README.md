@@ -52,3 +52,21 @@ the other light, `time=` the running clock (moves the motes and the letters' lig
 
 The mock paints selections as on or off; the widget eases them (`HeatOf`). When the C++ changes,
 change the mock with it.
+
+# Checking the widgets without the engine
+
+`check/check.sh` compiles `SSparkHud.cpp` and `SSparkMenu.cpp` against stand-in engine headers
+(`check/stub/`) with clang, shadow warnings on. `check/check.sh run` also runs `check/menu_run.cpp`:
+the menu driven by keyboard, gamepad and mouse, the `-tour` walk (it prints the states it visited),
+other screen shapes and a storm of random input, under the sanitizers. A clean run says the code is
+consistent with itself and with the game's own headers; it cannot say every engine call is spelled
+the way the engine spells it. When a widget starts using an engine type the stubs do not know, add
+it to `check/stub/CoreMinimal.h`.
+
+`check/check.sh picture out.png settings 1920 1080 tab=1 row=0` goes one step further and shows what the
+real paint code draws: `check/menu_dump.cpp` paints one frame of `SSparkMenu` through the stub engine,
+which records every draw call (triangles, boxes, glyphs with Roboto's real advances), and
+`check/replay.html` redraws them in headless Chromium over the same stand-in backdrops as the mock.
+It needs the four `Roboto-*.ttf` files next to `replay.html`. Slate will differ in small things
+(glyph rasterization, the box brush's corners), but layout, color and order are the code's own.
+The mock is for designing; this is for checking that the C++ still says what the mock says.

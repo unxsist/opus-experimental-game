@@ -137,15 +137,17 @@ function wrap(str, f, width) { const out = []; let line = ''; for (const word of
 function paragraph(str, f, x, y, width, pitch, col, a, align = 0) { const lines = wrap(str, f, width); lines.forEach((l, i) => P.text(l, f, x, y + i * pitch, col, a, align)); return lines.length; }
 
 // A word whose letters each carry their own light: a slow wave runs through them, and now and then one stutters like a tube.
-function word(str, f, x, base, A, spread, glowR) {
+function word(str, f, x, base, A, spread, glowR, ignite) {
   const tr = f.track / 1000 * P.px(f.size) + spread; let pen = x;
   for (let i = 0; i < str.length; i++) {
     const w = P.measure(str[i], f);
     const wave = 0.5 + 0.5 * Math.sin(M.time * 1.7 - i * 0.9);
     const tick = Math.floor(M.time * 9), stutter = ((tick * 7 + i * 13) % 61 === 0) ? 0.45 : 1;
+    // When the word arrives the letters strike one after another, each with a flash and a stumble.
+    const since = ignite - 0.15 - i * 0.11, struck = since < 0 ? 0 : since < 0.05 ? 1 : since < 0.09 ? 0.2 : since < 0.17 ? 1 : since < 0.2 ? 0.55 : 1, burst = since < 0 ? 0 : Math.exp(-9 * since);
     const lit = (0.8 + 0.2 * wave) * stutter;
-    P.glowE(pen + w / 2, base - capH(f.size) / 2, glowR * 1.5, glowR, M.light, A * (0.1 + 0.16 * wave) * stutter);
-    P.text(str[i], f, pen, base, mix(M.light, WhiteC, 0.72 + 0.28 * wave), A * lit);
+    P.glowE(pen + w / 2, base - capH(f.size) / 2, glowR * 1.5, glowR, M.light, A * struck * ((0.1 + 0.16 * wave) * stutter + 0.55 * burst));
+    P.text(str[i], f, pen, base, mix(M.light, WhiteC, Math.min(0.72 + 0.28 * wave + burst, 1)), A * struck * lit);
     pen += w + tr;
   }
 }
@@ -154,7 +156,7 @@ function word(str, f, x, base, A, spread, glowR) {
 function beam(tx, ty0, ty1, sy, A) {
   const rx = W * RobotX, ry = H * RobotY - 20;
   const from = t => [lerp(rx, tx, t), lerp(ry, ty0, t), lerp(ry, ty1, t), lerp(ry, sy, t)];
-  const a = from(0.26), b = from(1);
+  const a = from(Math.max(0.26, Math.min(0.9, 190 / Math.max(tx - rx, 1)))), b = from(1);
   P.line(a[0], a[1], b[0], b[1], 1, M.light, 0, 0.16 * A); P.line(a[0], a[2], b[0], b[2], 1, M.light, 0, 0.16 * A);
   P.line(a[0], a[3], b[0], b[3], 1, M.lt, 0, 0.5 * A);
 }
@@ -186,7 +188,7 @@ const promptSet = () => M.pad ? [['A', 'SELECT', true], ['B', 'BACK', true]] : [
 function header(kicker, name, T, A) {
   const In = eo(phase(T, 0.0, 0.35));
   P.text(kicker, F.Kicker, Margin, HeadY - 62, M.lt, A * phase(T, 0.1, 0.25));
-  P.text(name, F.Moment, Margin - 3, HeadY, WhiteC, A * In, 0, 26 * (1 - In));
+  P.text(name, F.Moment, Margin - 3, HeadY, WhiteC, A * In, 0, 26 * (1 - In) + 14 * (1 - A));
   const y = HeadY + 30, reach = (W - 2 * Margin) * In;
   P.line(Margin, y, Margin + reach, y, 1, WhiteC, 0.5 * A, 0.06 * A);
   P.line(Margin, y, Margin + 150 * In, y, 2, M.lt, A, 0, M.light);
@@ -205,13 +207,14 @@ function lumen(x, base, A, align) {
 function column() { return Math.min(W - 760, W * 0.62); }
 function wordmark(T, A, arriving) {
   const X0 = column(), base = 318;
-  const In = arriving ? eo(phase(T, 0.05, 0.7)) : 1;
+  const In = arriving ? eo(phase(T, 0.05, 0.8)) : 1;
   // The right side of the hub goes dark so the light reads.
-  P.sheetH(X0 - 420, 0, 420, H, Ink0, 0, 0.72 * A); P.sheetH(X0, 0, W - X0, H, Ink0, 0.72 * A, 0.86 * A);
+  const fade = Math.max(120, Math.min(420, X0 - (W * RobotX + 150)));   // on a narrow screen the dark never reaches the robot
+  P.sheetH(X0 - fade, 0, fade, H, Ink0, 0, 0.72 * A); P.sheetH(X0, 0, W - X0, H, Ink0, 0.72 * A, 0.86 * A);
   motes(A); frame(A);
-  word('SPARK', F.Mega, X0 - 8, base, A * In, 60 * (1 - In) * (1 - In), 78);
+  word('SPARK', F.Mega, X0 - 8, base, A, 60 * (1 - In) * (1 - In), 78, arriving ? T : 100);
   const wd = P.measure('SPARK', F.Mega), y = base + 40;
-  const reach = wd * (arriving ? eo(phase(T, 0.35, 0.6)) : 1);
+  const reach = wd * (arriving ? eo(phase(T, 0.45, 0.6)) : 1);
   P.line(X0, y, X0 + reach, y, 1, WhiteC, 0.75 * A, 0.1 * A);
   const run = (M.time * 0.23) % 1;   // a spark runs along the hairline
   P.glow(X0 + reach * run, y, 22, M.light, 0.8 * A * Math.sin(run * Math.PI)); P.disc(X0 + reach * run, y, 1.6, WhiteC, A * Math.sin(run * Math.PI));
@@ -249,6 +252,7 @@ function item(label, x, base, heat, A, In, extra) {
     P.line(x - 46, cy - 26, x - 46, cy + 26, 2, M.lt, heat * A, heat * A);
     P.line(x - 46, cy + 26, x + 480, cy + 26, 1, M.lt, 0.7 * heat * A, 0);
     P.glow(x - 22, cy, 26, M.light, 0.85 * heat * A); P.spark(x - 22, cy, 9, WhiteC, heat * A, M.time * 0.9);
+    if (M.selT < 0.35) { const ping = M.selT / 0.35; P.ring(x - 22, cy, 9 + 24 * eo(ping), 1.2, M.lt, heat * A * (1 - ping)); }   // the selection has just landed
   }
   const w = P.text(label, F.Item, x + 14 * heat + 30 * (1 - In), base, mix(WhiteC, M.light, 0.0), A * In * lerp(ink(0.5), 1, heat), 0, 2.5 * heat + 10 * (1 - In));
   if (extra) P.text(extra, F.Label, x + 14 * heat + w + 26, base - 3, M.lt, A * In * lerp(0.55, 1, heat));
@@ -259,7 +263,7 @@ function paintMain(T, A, keepWord) {
   const railTop = top - 58, railBot = top + (items.length - 1) * ItemPitch + 26, ra = A * phase(T, 0.1, 0.4);
   P.line(X0 - 46, railTop, X0 - 46, railBot, 1, WhiteC, 0.05 * ra, 0.24 * ra);
   items.forEach((it, i) => P.line(X0 - 46, top + i * ItemPitch - capH(28) / 2, X0 - 38, top + i * ItemPitch - capH(28) / 2, 1, WhiteC, 0.4 * ra, 0.4 * ra));
-  items.forEach((it, i) => item(it[0], X0, top + i * ItemPitch, i === M.sel ? 1 : 0, A, eo(phase(T, 0.06 + i * 0.045, 0.3)), it[2]));
+  items.forEach((it, i) => item(it[0], X0, top + i * ItemPitch, i === M.sel ? 1 : 0, A, A * eo(phase(T, 0.06 + i * 0.045, 0.3)), it[2]));
   // What the selected one does.
   const dy = top + items.length * ItemPitch + 8, da = A * phase(M.selT, 0, 0.2) * phase(T, 0.4, 0.3);
   P.line(X0, dy - 26, X0 + 520, dy - 26, 1, WhiteC, 0.22 * A, 0);
@@ -324,7 +328,7 @@ function paintLevels(T, A) {
   Levels.forEach((lv, i) => { const tag = i <= Profile.cleared ? lv.tag : `Clear ${title(Levels[i - 1].name)} to open the way.`;
     lift = Math.max(lift, 384 + wrap(lv.name, F.Name, cw - 2 * pad0).length * 34 + wrap(tag, F.Body, cw - 2 * pad0).length * 24 - (CardHeight - 176 - 66)); });
   Levels.forEach((lv, i) => {
-    const In = eo(phase(T, 0.1 + i * 0.07, 0.4)), a = A * In, sel = i === M.sel, heat = sel ? 1 : 0, open = i <= Profile.cleared;
+    const In = A * eo(phase(T, 0.1 + i * 0.07, 0.4)), a = A * In, sel = i === M.sel, heat = sel ? 1 : 0, open = i <= Profile.cleared;
     const x = x0 + i * (cw + CardGap), y = CardTop - 12 * heat + 30 * (1 - In), col = open ? BiomeColor[lv.biome] : [150, 160, 175], lt = mix(col, WhiteC, 0.5);
     const pad = cw < 340 ? 20 : 28, dim = open ? 1 : 0.45;
     // The card: dark glass, a hairline, the place's own light along the top.
@@ -338,9 +342,9 @@ function paintLevels(T, A) {
     const tag = open ? lv.tag : `Clear ${title(Levels[i - 1].name)} to open the way.`;
     const names = wrap(lv.name, F.Name, cw - 2 * pad), tags = wrap(tag, F.Body, cw - 2 * pad);
     const by = y + CardHeight - 176;
-    const ey = y + (126 + 354 - lift) / 2 + 10, ek = cw < 340 ? 0.8 : 1;
+    const room = 354 - lift - 126, ek = Math.max(0.55, Math.min(1, room / 2 / 90)), ey = y + 126 + room / 2 + 6;   // smaller when long names leave it less room
     if (open) emblem(lv.biome, x + cw / 2, ey, ek, col, a * (sel ? 1 : 0.6), sel ? 1 : 0.25);
-    else { P.glow(x + cw / 2, ey, 90, WhiteC, 0.06 * a); padlock(x + cw / 2, ey, 0.7 * a); P.text('LOCKED', F.Notice, x + cw / 2, ey + 54, WhiteC, 0.7 * a, 0.5); }
+    else { P.glow(x + cw / 2, ey, 90, WhiteC, 0.06 * a); padlock(x + cw / 2, ey, 0.7 * a); P.text('LOCKED', F.Notice, x + cw / 2, ey + 30 + 24 * ek, WhiteC, 0.7 * a, 0.5); }
     let ty = y + 384 - lift;
     names.forEach((l, k) => P.text(l, F.Name, x + pad - 1, ty + k * 34, WhiteC, a * (open ? 1 : 0.6))); ty += names.length * 34;
     tags.forEach((l, k) => P.text(l, F.Body, x + pad, ty + k * 24, WhiteC, ink(open ? 0.66 : 0.45) * a));
@@ -402,7 +406,7 @@ function paintSettings(T, A) {
   const rows = RowsOf[M.tab], X0 = Margin, X1 = Margin + Math.min(RowsWidth, W - 2 * Margin - 380);
   if (M.tab === 3) { paintControls(T, A); prompts(promptSet().slice(1), Margin, H - 56, A * phase(T, 0.4, 0.3)); return; }
   rows.forEach((r, i) => {
-    const In = eo(phase(T, 0.14 + i * 0.05, 0.3)), a = A * In, sel = i === M.row, heat = sel ? 1 : 0, cy = RowsTop + i * RowPitch, base = cy + capH(12) / 2, danger = r[1] === 'danger';
+    const In = A * eo(phase(T, 0.14 + i * 0.05, 0.3)), a = A * In, sel = i === M.row, heat = sel ? 1 : 0, cy = RowsTop + i * RowPitch, base = cy + capH(12) / 2, danger = r[1] === 'danger';
     const hot = danger ? Red : M.light, hotLt = mix(hot, WhiteC, 0.45);
     if (sel) { P.sheetH(X0 - 24, cy - 25, X1 - X0 + 60, 50, hot, 0.2 * a, 0.02 * a); P.line(X0 - 24, cy - 25, X0 - 24, cy + 25, 2, hotLt, a, a); P.glow(X0 - 24, cy, 30, hot, 0.5 * a); }
     P.line(X0, cy + 31, X1, cy + 31, 1, WhiteC, 0.1 * a, 0.03 * a);
@@ -438,12 +442,12 @@ function paintSettings(T, A) {
     P.ring(cx, cy, R, 1, WhiteC, 0.2 * a); P.ring(cx, cy, R - 14, 1, WhiteC, 0.08 * a);
     for (let k = 0; k < 40; k++) { const an = k / 40 * 2 * Math.PI, r0 = R + 8, r1 = R + (k % 5 ? 12 : 17); P.line(cx + Math.sin(an) * r0, cy - Math.cos(an) * r0, cx + Math.sin(an) * r1, cy - Math.cos(an) * r1, 1, WhiteC, 0.25 * a, 0.25 * a); }
     let big = '', small = r[0];
-    if (r[1] === 'slider') { const v = r[2] * eo(phase(M.selT, 0, 0.4)); P.ring(cx, cy, R, 3, hotLt, a, 0, v); const an = v * 2 * Math.PI; P.glow(cx + Math.sin(an) * R, cy - Math.cos(an) * R, 22, hot, a); P.disc(cx + Math.sin(an) * R, cy - Math.cos(an) * R, 3.5, WhiteC, a); big = String(Math.round(r[2] * 100)); }
+    if (r[1] === 'slider') { const v = r[2] * eo(phase(M.selT, 0, 0.4)); P.ring(cx, cy, R, 3, hotLt, a, 0, v); const an = v * 2 * Math.PI; P.glow(cx + Math.sin(an) * R, cy - Math.cos(an) * R, 22, hot, a); P.disc(cx + Math.sin(an) * R, cy - Math.cos(an) * R, 3.5, WhiteC, a); const pc = Math.round(r[2] * 100); big = pc <= 0 ? 'OFF' : pc >= 100 ? 'MAX' : String(pc); }
     else if (r[1] === 'choice') { const n = r[4].length; for (let k = 0; k < n; k++) P.ring(cx, cy, R, k === r[2] ? 3 : 1.5, k <= r[2] ? hotLt : WhiteC, (k === r[2] ? 1 : k < r[2] ? 0.55 : 0.25) * a, k / n + 0.012, (k + 1) / n - 0.012); P.text(r[4][r[2]], F.Row, cx, cy + capH(12) / 2, WhiteC, a, 0.5); small = `${r[2] + 1} OF ${n}`; }
     else if (r[1] === 'toggle') { if (r[2]) { P.ring(cx, cy, R, 3, hotLt, a); P.glow(cx, cy, 120, hot, 0.2 * a); } big = r[2] ? 'ON' : 'OFF'; }
     else { const pulse = 0.5 + 0.5 * Math.sin(M.time * 4); P.ring(cx, cy, R, 3, hotLt, a * (0.6 + 0.4 * pulse)); big = '!'; small = 'NO WAY BACK'; }
-    const bf = big.length > 2 ? F.Moment : F.Hero;
-    P.text(big, bf, cx, cy + capH(bf.size) / 2, WhiteC, a * (r[1] === 'toggle' && !r[2] ? 0.45 : 1), 0.5);
+    const bf = r[1] === 'toggle' || big.length > 2 ? F.Moment : F.Hero;
+    P.text(big, bf, cx, cy + capH(bf.size) / 2, WhiteC, a * (big === 'OFF' ? 0.45 : 1), 0.5);
     P.text(small, F.Kicker, cx, cy + R + 58, hotLt, a, 0.5);
     paragraph(r[3], F.Body, cx, cy + R + 96, Math.min(380, W - Margin - X1 - 40), 24, WhiteC, ink(0.72) * a, 0.5);
   }
@@ -478,18 +482,19 @@ function paintPause(T, A) {
   const cx = W / 2, base = 352, In = eo(phase(T, 0, 0.3));
   P.glowE(cx, base - 30, 520, 200, M.light, 0.1 * A);
   P.text(`LEVEL ${String(M.level + 1).padStart(2, '0')}  /  ${Levels[M.level].name}`, F.Kicker, cx, base - 92, M.lt, A * phase(T, 0.1, 0.25), 0.5);
-  P.text('PAUSED', F.Moment, cx, base, WhiteC, A * In, 0.5, 30 * (1 - In) * (1 - In));
+  P.text('PAUSED', F.Moment, cx, base, WhiteC, A * In, 0.5, 30 * (1 - In) * (1 - In) + 14 * (1 - A));
   P.fadeLine(cx, base + 34, 300 * In, 1, WhiteC, 0.75 * A); P.glow(cx, base + 34, 16, M.light, 0.9 * A); P.spark(cx, base + 34, 6, WhiteC, A, M.time * 0.35);
   PauseItems.forEach((it, i) => {
     const a = A * eo(phase(T, 0.08 + i * 0.045, 0.3)), sel = i === M.sel, y = base + 128 + i * ItemPitch, cy = y - capH(28) / 2;
-    const w = P.measure(it[0], F.Item, sel ? 2.5 : 0), half = w / 2 + 34;
+    const spread = (sel ? 2.5 : 0) + 8 * (1 - A), w = P.measure(it[0], F.Item, spread), half = w / 2 + 34;
     if (sel) {
       P.glowE(cx, cy, half + 150, 44, M.light, 0.3 * a);
       P.line(cx - half - 150, cy, cx - half, cy, 1, M.lt, 0, a); P.line(cx + half, cy, cx + half + 150, cy, 1, M.lt, a, 0);
       P.glow(cx - half, cy, 16, M.light, 0.9 * a); P.glow(cx + half, cy, 16, M.light, 0.9 * a);
       P.spark(cx - half, cy, 8, WhiteC, a, M.time * 0.9); P.spark(cx + half, cy, 8, WhiteC, a, -M.time * 0.9);
+      if (M.selT < 0.35) { const ping = M.selT / 0.35; for (const s of [-1, 1]) P.ring(cx + s * half, cy, 8 + 24 * eo(ping), 1.2, M.lt, a * (1 - ping)); }
     }
-    P.text(it[0], F.Item, cx, y, WhiteC, a * (sel ? 1 : ink(0.5)), 0.5, sel ? 2.5 : 0);
+    P.text(it[0], F.Item, cx, y, WhiteC, a * (sel ? 1 : ink(0.5)), 0.5, spread);
   });
   const dy = base + 128 + PauseItems.length * ItemPitch + 18;
   P.text(PauseItems[M.sel][1], F.Body, cx, dy, WhiteC, ink(0.74) * A * phase(M.selT, 0, 0.2) * phase(T, 0.4, 0.3), 0.5);

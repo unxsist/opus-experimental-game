@@ -31,6 +31,8 @@ struct FSparkSettings;
  *
  * Mouse (hover, click, drag, wheel, right button = back), keyboard (arrows or WASD, Enter or Space,
  * Esc, Q and E for the tabs) and gamepad (stick or D-pad, A, B, shoulders for the tabs) each work alone.
+ * The stick is read as an axis with its own repeat; the stick-direction key events some devices
+ * send as well are swallowed, so one push is never two steps.
  * Everything animates from time gathered in Tick, so it keeps moving while the game is paused.
  * With -tour on the command line it walks its own selection through every item of the screen that
  * is up, one step every 1.2 seconds, never pressing anything (for unattended recordings).
@@ -58,6 +60,7 @@ public:
 
 	virtual bool SupportsKeyboardFocus() const override { return true; }
 	virtual FReply OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKeyEvent) override;
+	virtual FReply OnAnalogValueChanged(const FGeometry& MyGeometry, const FAnalogInputEvent& InAnalogInputEvent) override;
 	virtual FReply OnMouseMove(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnMouseButtonDown(const FGeometry& MyGeometry, const FPointerEvent& MouseEvent) override;
 	virtual FReply OnMouseButtonDoubleClick(const FGeometry& InMyGeometry, const FPointerEvent& InMouseEvent) override;
@@ -84,7 +87,12 @@ private:
 	static constexpr float CardHeight = 660.0f;
 	static constexpr float CardMaxWidth = 392.0f;
 	static constexpr float LeaveTime = 0.16f;            // a screen takes this long to go
+	static constexpr float PingTime = 0.35f;             // the ring that leaves a marker when the selection lands
 	static constexpr float TourStep = 1.2f;
+	static constexpr float StickEngage = 0.55f;          // how far the stick has to go to count as a push...
+	static constexpr float StickRelease = 0.3f;          // ...and how far back before it can count again
+	static constexpr float StickDelay = 0.4f;            // held, it repeats after this long...
+	static constexpr float StickRepeat = 0.12f;          // ...and then this often
 	static constexpr int32 MaxItems = 8;                 // the longest list on any screen
 	static constexpr int32 NumTabs = 4;
 	static constexpr int32 TabControls = 3;
@@ -145,6 +153,7 @@ private:
 	void Step(float DeltaTime, bool bResumed);
 	void Arrive(ESparkScreen To, ESparkScreen From);
 	void TourAdvance();
+	void StepStick(float DeltaTime);
 	int32 Selected() const;
 	int32 ItemCount() const;
 	int32 MainItems(int32 OutItems[Main_Num]) const;
@@ -192,7 +201,7 @@ private:
 	void PaintMotes(SparkHud::FPainter& P, const FVector2f& Screen, float A) const;
 	void PaintFrame(SparkHud::FPainter& P, const FVector2f& Screen, float A) const;
 	void PaintBeam(SparkHud::FPainter& P, const FVector2f& Screen, float ToX, float UpperY, float LowerY, float SelectedY, float A) const;
-	void PaintWord(SparkHud::FPainter& P, const FString& Word, SparkHud::EFont Font, float X, float Base, float A, float Spread, float GlowRadius) const;
+	void PaintWord(SparkHud::FPainter& P, const FString& Word, SparkHud::EFont Font, float X, float Base, float A, float Spread, float GlowRadius, float Ignite) const;
 	FWordmark PaintWordmark(SparkHud::FPainter& P, const FVector2f& Screen, float T, float A, bool bArriving) const;
 	float PaintLumen(SparkHud::FPainter& P, float X, float Base, float A, float Align) const;
 	void PaintHeader(SparkHud::FPainter& P, const FVector2f& Screen, const TCHAR* Kicker, const TCHAR* Name, float T, float A) const;
@@ -243,6 +252,11 @@ private:
 	// Devices.
 	bool bPad = false;                                 // the last input came from a gamepad: prompts show its buttons
 	int32 DragRow = -1;                                // the slider being dragged
+	float StickX = 0.0f;                               // the left stick as last reported (right and up are positive)
+	float StickY = 0.0f;
+	int32 StickDX = 0;                                 // the direction it is held in, as steps
+	int32 StickDY = 0;
+	float StickHold = 0.0f;                            // seconds since its last step
 	int32 HoverKind = Hit_None;
 	int32 HoverIndex = 0;
 	FVector2f LastMouse = FVector2f::ZeroVector;
