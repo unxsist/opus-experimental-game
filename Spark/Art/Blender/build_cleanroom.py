@@ -906,6 +906,458 @@ job("cr_bg_c", build_bg_c, "background", FAR,
 
 
 # ----------------------------------------------------------------------------------------------
+# 6. Mid-distance props (stand behind the play area; front toward +Y)
+# ----------------------------------------------------------------------------------------------
+def joint(b, c, r, length, body=WHITE, cap=STEEL, bolts=8):
+    """Revolute joint with its axis along Y: enamel drum, steel end caps on brass bolts."""
+    c = V(c)
+    hard.cyl(b, c - Y * (length / 2), c + Y * (length / 2), r, body, 32, ch=0.03, ref=X)
+    for s in (-1, 1):
+        base = c + Y * (s * (length / 2 - 0.01))
+        hard.lathe(b, [(0, 0), (r * 0.74, 0), (r * 0.74, 0.05), (r * 0.64, 0.09), (r * 0.30, 0.09), (r * 0.26, 0.13), (0, 0.13)],
+                   base, Y * s, cap, 28, ref=X)
+        hard.bolt_circle(b, base + Y * (s * 0.09), Y * s, r * 0.52, bolts, r * 0.05, BRASS, ref=X)
+
+
+def arm_link(b, p0, p1, w, d, mat=WHITE, strip=True):
+    """Box link of a robot arm with a dark inlay and a light slot on the camera side."""
+    m, L = beam(b, p0, p1, w, d, mat, ch=min(0.06, w * 0.12))
+    if strip:
+        hard.cbox(b, (L * 0.22, d / 2 - 0.004, -w * 0.2), (L * 0.78, d / 2 + 0.014, w * 0.2), CARBON, 0.005, m=m)
+        hard.cbox(b, (L * 0.27, d / 2 + 0.008, -w * 0.06), (L * 0.73, d / 2 + 0.022, w * 0.06), LIGHT, 0.004, m=m)
+    return m, L
+
+
+def build_prop_a():
+    """Six-axis assembly robot frozen mid-reach, a chrome wafer in its gripper. 5.7 m to the elbow."""
+    b = core.Builder("cr_prop_a")
+    o = V((0, 0, 0))
+    hard.lathe(b, [(0, 0), (1.15, 0), (1.15, 0.09), (1.12, 0.12), (0.84, 0.12), (0.78, 0.17), (0.78, 0.95), (0.9, 1.0),
+                   (0.9, 1.12), (0, 1.12)], o, Z, STEEL, 40)
+    hard.bolt_circle(b, (0, 0, 0.12), Z, 0.99, 12, 0.04, BRASS)
+    hazard_ring(b, o, 0.78, 0.32, 0.80, 12, t=0.025)
+    hard.ring(b, (0, 0, 1.115), Z, 0.8, 0.905, 0.045, CARBON, seg=40)
+    hard.lathe(b, [(0.88, 1.15), (0.88, 1.24), (0.80, 1.34), (0.80, 1.80), (0.62, 2.0), (0, 2.0)], o, Z, WHITE, 40)
+    S, E, W, T = V((0, 0, 2.35)), V((-1.55, 0, 5.05)), V((1.95, 0, 4.7)), V((2.75, 0, 4.0))
+    arm_link(b, S, E, 0.66, 0.52)
+    joint(b, S, 0.64, 1.3, bolts=10)
+    arm_link(b, E, W, 0.48, 0.42)
+    joint(b, E, 0.52, 1.08)
+    beam(b, W, T, 0.26, 0.26, STEEL, 0.03)
+    joint(b, W, 0.34, 0.74, bolts=6)
+    # shoulder drive, standing proud on the camera side
+    hard.cyl(b, S + V((0.0, 0.70, 0.0)), S + V((0.0, 1.02, 0.0)), 0.26, CARBON, 24, ch=0.02, ref=X)
+    hard.cyl(b, S + V((0.0, 1.0, 0.0)), S + V((0.0, 1.06, 0.0)), 0.20, STEEL, 24, ch=0.01, ref=X)
+    # wrist, gripper and the wafer it is holding up to the light
+    dr = (T - W).normalized()
+    hard.cyl(b, T - dr * 0.06, T + dr * 0.12, 0.22, STEEL, 24, ch=0.02, ref=Y)
+    Dc = T + dr * 0.72
+    beam(b, T + dr * 0.1 - Y * 0.14, Dc - Y * 0.14, 0.12, 0.08, STEEL, 0.02)
+    hard.cyl(b, Dc - Y * 0.20, Dc - Y * 0.08, 0.16, STEEL, 20, ch=0.015, ref=X)
+    hard.lathe(b, [(0, 0), (0.50, 0), (0.50, 0.022), (0.49, 0.032), (0, 0.032)], Dc - Y * 0.016, Y, CHROME, 40, ref=X)
+    for a in (90, 210, 330):
+        d = V((math.cos(math.radians(a)), 0, math.sin(math.radians(a))))
+        beam(b, Dc - Y * 0.14, Dc + d * 0.5 - Y * 0.14, 0.07, 0.05, STEEL, 0.012)
+        hard.cbox_c(b, Dc + d * 0.52 - Y * 0.05, (0.09, 0.22, 0.09), WHITE, 0.012)
+    # cable dress
+    pts = core.catmull([(0.0, 0.72, 1.45), (-0.25, 0.62, 2.9), (-1.0, 0.38, 4.1), (-1.75, 0.60, 5.45), (-0.9, 0.42, 5.3),
+                        (0.6, 0.36, 5.12), (1.75, 0.44, 5.02), (2.35, 0.2, 4.4)], 6)
+    b.tube(pts, 0.05, RUBBER, sides=8)
+    for i in (9, 21, 33):
+        hard.cbox_c(b, pts[i], (0.16, 0.16, 0.16), STEEL, 0.02)
+    m, L = beam(b, S.lerp(E, 0.83), S.lerp(E, 0.90), 0.3, 0.2, WHITE, 0.01)
+    hard.cbox(b, (0.02, 0.256, -0.12), (L - 0.02, 0.272, 0.12), BRASS, 0.004, m=m)     # maker's plate
+    return core.finalize(b, sharp_angle=50.0)
+
+
+def build_prop_b():
+    """Wafer-stocker tower, 7.5 m: shelves of chrome discs standing in front of a dark pane."""
+    b = core.Builder("cr_prop_b")
+    blk = Block(b, (-1.4, -0.7, 0), (1.4, 0.7, 7.0), mat=WHITE, ch=0.03, bevel=0.03)
+    f = blk["+y"]
+    D = 0.34
+    f.recess(-1.24, 1.24, 1.50, 6.36, 0.12, STEEL, 0.03)
+    f.recess(-1.14, 1.14, 1.58, 6.28, D, GDARK, 0.012)
+    f.recess(-1.24, 1.24, 0.24, 1.30, 0.05, None, 0.02)
+    f.recess(-1.08, -0.12, 0.50, 1.12, 0.07, GBLACK, 0.006)
+    f.recess(-1.24, 1.24, 6.54, 6.80, 0.04, LIGHT, 0.01)
+    for key in ("+x", "-x"):
+        s = blk[key]
+        s.recess(-0.55, 0.55, 0.30, 3.40, 0.03, None, 0.02)
+        s.recess(-0.55, 0.55, 3.56, 6.70, 0.03, None, 0.02)
+    blk.build()
+    rows = 6
+    pitch = (6.28 - 1.58) / rows
+    for r in range(rows):
+        v0 = 1.58 + pitch * r
+        if r:
+            f.box(-1.145, 1.145, v0 - 0.022, v0 + 0.022, -D - 0.004, -0.11, STEEL, 0.006)
+        for c in range(4):
+            if (r, c) in ((1, 2), (4, 0), (3, 3), (0, 0), (0, 1)):
+                continue
+            u = -0.84 + 0.56 * c
+            f.lathe([(0, 0.0), (0.235, 0.0), (0.235, 0.018), (0.225, 0.028), (0.075, 0.028), (0.06, 0.04), (0, 0.04)],
+                    u, v0 + 0.33, -D + 0.13, CHROME, 28)
+            f.lathe([(0, 0.036), (0.055, 0.036), (0.055, 0.052), (0, 0.052)], u, v0 + 0.33, -D + 0.13, CARBON, 14)
+            f.box(u - 0.2, u + 0.2, v0 + 0.02, v0 + 0.07, -D + 0.07, -D + 0.22, STEEL, 0.008)
+            for su in (-0.13, 0.13):
+                f.box(u + su - 0.02, u + su + 0.02, v0 + 0.06, v0 + 0.2, -D + 0.09, -D + 0.125, STEEL, 0.006)
+    for s in (-1, 1):                                                          # light down both jambs
+        f.box(s * 1.18 - 0.03, s * 1.18 + 0.03, 1.62, 6.24, -0.124, -0.10, LIGHT, 0.006)
+    f.box(-0.03, 0.03, 1.58, 6.28, -0.16, -0.085, STEEL, 0.008)
+    f.box(-1.14, -0.03, 1.60, 1.58 + pitch - 0.03, -0.12, -0.10, FROST, 0.004)   # a frosted drawer front
+    f.handle(-0.58, 1.58 + pitch * 0.5, -0.10, length=0.4, vertical=False, r=0.014, stand=0.04, mat=STEEL)
+    for k, w in enumerate((0.5, 0.72, 0.36)):
+        f.box(-1.0, -1.0 + w, 0.98 - 0.11 * k, 1.02 - 0.11 * k, -0.074, -0.062, LIGHT, 0.003)
+    f.box(-0.30, -0.22, 0.58, 0.66, -0.074, -0.062, RED, 0.003)
+    steel_hatch(f, 0.16, 1.10, 0.36, 1.18, -0.05)
+    hazard(f, -1.3, 1.3, 0.05, 0.17, 0.0, t=0.008, pitch=0.16)
+    # rooftop unit and exhaust
+    hard.cbox(b, (-1.0, -0.5, 6.98), (1.0, 0.5, 7.4), WHITE, 0.03)
+    Fr = face_at(b, "+y", (-1.0, -0.5, 6.98), (1.0, 0.5, 7.4))
+    for k in range(5):
+        Fr.box(-0.8, 0.2, 7.06 + 0.06 * k, 7.085 + 0.06 * k, -0.004, 0.012, CARBON, 0.004)
+    hard.cyl(b, (0.62, 0, 7.38), (0.62, 0, 7.95), 0.22, STEEL, 20, ch=0.02)
+    hard.ring(b, (0.62, 0, 7.6), Z, 0.2, 0.28, 0.07, STEEL, seg=20, ch=0.01)
+    return core.finalize(b, sharp_angle=50.0)
+
+
+def build_prop_c():
+    """Sealed process chamber on four legs, 6 m with its pipework: flanged enamel vessel, three
+    portholes (the middle one lit from inside), steel and brass lines."""
+    b = core.Builder("cr_prop_c")
+    o = V((0, 0, 0))
+    R = 1.35
+    for k in range(4):
+        a = math.pi / 4 + math.pi / 2 * k
+        d = V((math.cos(a), math.sin(a), 0))
+        beam(b, d * 1.78 + Z * 0.05, d * 1.12 + Z * 1.95, 0.17, 0.17, STEEL, 0.025, side=V((-d.y, d.x, 0)))
+        hard.lathe(b, [(0, 0), (0.26, 0), (0.26, 0.04), (0.13, 0.08), (0, 0.08)], d * 1.8, Z, STEEL, 12)
+    ring_tube(b, (0, 0, 0.95), Z, 1.47, 0.05, STEEL, n=32, sides=6)
+    hard.lathe(b, [(0, 1.15), (0.6, 1.2), (1.1, 1.5), (R, 1.95), (R, 4.05), (1.1, 4.5), (0.6, 4.8), (0.45, 4.85), (0.45, 5.1),
+                   (0, 5.1)], o, Z, WHITE, 48)
+    for z in (1.95, 4.05):
+        hard.ring(b, (0, 0, z - 0.09), Z, R - 0.05, R + 0.16, 0.18, STEEL, seg=48, ch=0.03)
+        hard.bolt_circle(b, (0, 0, z + 0.09), Z, R + 0.085, 28, 0.034, BRASS)
+    for z in (2.62, 3.5):
+        hard.ring(b, (0, 0, z), Z, R - 0.05, R + 0.012, 0.05, CARBON, seg=48)
+    hazard_ring(b, o, R, 2.16, 2.46, 18, t=0.02)
+    for ang, glass in ((50, GDARK), (90, LIGHT), (130, GDARK)):
+        d = V((math.cos(math.radians(ang)), math.sin(math.radians(ang)), 0))
+        c = d * (R - 0.06) + Z * 3.06
+        hard.lathe(b, [(0.34, -0.1), (0.34, 0.11), (0.31, 0.15), (0.25, 0.15), (0.23, 0.11)], c, d, STEEL, 28, ref=Z)
+        hard.lathe(b, [(0.23, 0.11), (0.12, 0.12), (0.0, 0.122)], c, d, glass, 24, ref=Z)
+        hard.bolt_circle(b, c + d * 0.15, d, 0.282, 10, 0.022, BRASS, ref=Z)
+    hard.ring(b, (0, 0, 5.0), Z, 0.4, 0.64, 0.13, STEEL, seg=24, ch=0.02)
+    hard.bolt_circle(b, (0, 0, 5.13), Z, 0.54, 10, 0.03, BRASS)
+    b.tube([(0, 0, 5.05), (0, 0, 5.5), (-0.1, 0, 5.78), (-0.32, 0, 5.94), (-0.6, 0, 6.0), (-1.6, 0, 6.0), (-1.88, 0, 5.94),
+            (-2.04, 0, 5.78), (-2.1, 0, 5.5), (-2.1, 0, 0.0)], 0.14, STEEL, sides=14)
+    for z in (4.2, 2.6, 1.0):
+        hard.flange(b, (-2.1, 0, z), Z, 0.14, STEEL, width=0.07, t=0.07, bolts=6, bolt_mat=BRASS)
+    beam(b, (-1.3, 0, 3.4), (-2.1, 0, 3.4), 0.1, 0.1, STEEL, 0.015)
+    b.tube([(R - 0.1, 0.35, 3.5), (1.85, 0.35, 3.5), (1.99, 0.35, 3.46), (2.06, 0.35, 3.36), (2.1, 0.35, 3.2), (2.1, 0.35, 0.0)],
+           0.07, BRASS, sides=12)
+    hard.flange(b, (2.1, 0.35, 2.5), Z, 0.07, BRASS, width=0.045, t=0.05, bolts=6, bolt_mat=STEEL)
+    hard.handwheel(b, (2.1, 0.42, 1.7), Y, 0.2, 0.1, STEEL, spokes=5, ref=X)
+    # control box on the camera-side leg
+    hard.cbox(b, (0.95, 1.22, 0.85), (1.5, 1.42, 1.6), WHITE, 0.02)
+    hard.cbox(b, (1.0, 1.41, 1.15), (1.45, 1.43, 1.52), GBLACK, 0.006)
+    hard.cbox(b, (1.06, 1.425, 1.40), (1.30, 1.435, 1.43), LIGHT, 0.003)
+    hard.cbox(b, (1.36, 1.425, 0.94), (1.42, 1.435, 1.0), RED, 0.003)
+    return core.finalize(b, sharp_angle=50.0)
+
+
+def build_prop_d():
+    """Filter-fan unit bank on legs: three fans in an enamel plenum, light falling from its
+    underside, two ducts going up. 8 m."""
+    b = core.Builder("cr_prop_d")
+    for sx in (-1.9, 1.9):
+        for sy in (-0.55, 0.55):
+            hard.cbox(b, (sx - 0.1, sy - 0.1, 0.02), (sx + 0.1, sy + 0.1, 2.45), STEEL, 0.02)
+            hard.cbox(b, (sx - 0.24, sy - 0.24, 0), (sx + 0.24, sy + 0.24, 0.05), STEEL, 0.012)
+        Fl = face_at(b, "+y", (sx - 0.1, -0.65, 0), (sx + 0.1, 0.65, 2.45))
+        hazard(Fl, sx - 0.092, sx + 0.092, 0.14, 0.96, 0.0, t=0.006, pitch=0.16)
+        beam(b, (sx, -0.5, 1.55), (sx, 0.5, 1.55), 0.09, 0.09, STEEL, 0.015, side=X)
+    rod(b, (-1.9, -0.55, 0.3), (1.9, -0.55, 2.2), 0.03, STEEL)
+    rod(b, (1.9, -0.55, 0.3), (-1.9, -0.55, 2.2), 0.03, STEEL)
+    blk = Block(b, (-2.25, -0.85, 2.4), (2.25, 0.85, 3.9), mat=WHITE, ch=0.03, bevel=0.03)
+    blk.edge_mat[("+y", "-z")] = STEEL
+    f, bot = blk["+y"], blk["-z"]
+    cus = (-1.45, 0.0, 1.45)
+    for cu in cus:
+        f.recess(cu - 0.62, cu + 0.62, 2.54, 3.76, 0.14, STEEL, 0.03)
+        bot.recess(cu - 0.6, cu + 0.6, -0.68, 0.68, 0.05, LIGHT, 0.02)
+    for key in ("+x", "-x"):
+        blk[key].recess(-0.68, 0.68, 2.56, 3.74, 0.04, None, 0.02)
+    blk.build()
+    cv = 3.15
+    for cu in cus:
+        f.lathe([(0.46, -0.144), (0.58, -0.144), (0.58, -0.03), (0.55, -0.008), (0.49, -0.008), (0.46, -0.04)], cu, cv, 0.0,
+                STEEL, 36)
+        f.lathe([(0.0, -0.144), (0.47, -0.144), (0.47, -0.118), (0.0, -0.118)], cu, cv, 0.0, CARBON, 28)
+        f.lathe([(0, -0.12), (0.13, -0.12), (0.13, -0.045), (0.09, -0.02), (0, -0.02)], cu, cv, 0.0, WHITE, 16)
+        for k in range(5):
+            a = 2 * math.pi * k / 5 + cu
+            f.rbox(cu + 0.29 * math.cos(a), cv + 0.29 * math.sin(a), -0.085, (0.32, 0.13, 0.012), STEEL, 0.004,
+                   rot_n=math.degrees(a), rot_u=22)
+        for rr in (0.24, 0.38):
+            ring_tube(b, f.P(cu, cv, -0.016), Y, rr, 0.011, STEEL, n=28, sides=5, ref=X)
+        for k in range(4):
+            a = math.pi / 4 + math.pi / 2 * k
+            f.tube([(cu + 0.12 * math.cos(a), cv + 0.12 * math.sin(a), -0.03), (cu + 0.5 * math.cos(a), cv + 0.5 * math.sin(a), -0.016)],
+                   0.011, STEEL, sides=5)
+    for (x, r, top) in ((-1.2, 0.42, 8.0), (0.95, 0.30, 6.9)):
+        hard.lathe(b, [(r + 0.16, 3.88), (r + 0.16, 4.02), (r, 4.24), (r, top)], (x, 0, 0), Z, WHITE, 28)
+        hard.ring(b, (x, 0, 3.88), Z, r - 0.02, r + 0.2, 0.06, STEEL, seg=28, ch=0.01)
+        for z in (5.0, 6.3):
+            hard.flange(b, (x, 0, z), Z, r, STEEL, width=0.08, t=0.08, bolts=10, bolt_mat=BRASS, seg=28)
+    hard.ring(b, (-1.2, 0, 7.9), Z, 0.38, 0.48, 0.1, STEEL, seg=28, ch=0.02)
+    b.tube([(0.95, 0, 6.85), (0.95, 0, 7.2), (0.95, -0.12, 7.48), (0.95, -0.4, 7.62), (0.95, -1.1, 7.62)], 0.30, WHITE, sides=20)
+    # starter box with a brass conduit up into the plenum
+    hard.cbox(b, (-2.06, 0.64, 1.1), (-1.74, 0.80, 1.62), WHITE, 0.015)
+    hard.cbox(b, (-2.0, 0.795, 1.32), (-1.8, 0.81, 1.54), GBLACK, 0.004)
+    b.tube([(-1.9, 0.72, 1.6), (-1.9, 0.72, 2.42)], 0.025, BRASS, sides=8)
+    return core.finalize(b, sharp_angle=50.0)
+
+
+PROP = "floor level, center of the footprint; front toward +Y"
+job("cr_prop_a", build_prop_a, "prop", "floor level, center of the pedestal; the arm reaches toward +X",
+    "Six-axis assembly robot frozen mid-reach: steel pedestal with a hazard band, enamel links with dark inlays "
+    "and light slots, steel joint caps on brass bolts, a chrome wafer held up in a three-finger gripper, black "
+    "cable dress. 5.7 m tall, reaches from x -2.1 to +4.0.", shot=dict(az=74, el=6, lens=60))
+job("cr_prop_b", build_prop_b, "prop", PROP,
+    "Wafer-stocker tower, 2.8 x 1.4 x 7.95 m: six shelves of chrome discs in front of a dark pane, light down both "
+    "jambs and across the head, a frosted drawer front, console with a black screen and a steel load hatch, "
+    "rooftop unit with an exhaust stub.", shot=dict(az=70, el=6, lens=60))
+job("cr_prop_c", build_prop_c, "prop", PROP,
+    "Sealed process chamber, 6 m with its pipework: enamel vessel on four steel legs, two brass-bolted flange "
+    "bands, three portholes (the middle one Light_Panel: something is running inside), a steel vent line over the "
+    "top and a valved brass line.", shot=dict(az=74, el=6, lens=60))
+job("cr_prop_d", build_prop_d, "prop", PROP,
+    "Filter-fan unit bank, 4.5 m wide, 8 m tall: three fans in an enamel plenum on hazard-footed steel legs, "
+    "Light_Panel outlets on the underside, two flanged ducts going up (one elbows back).",
+    shot=dict(az=70, el=4, lens=60))
+
+
+# ----------------------------------------------------------------------------------------------
+# 7. Small things on the walkways
+# ----------------------------------------------------------------------------------------------
+def build_deco_a():
+    """Tool cart: four drawers, a steel-rimmed top with a few things on it, push handle, castors."""
+    b = core.Builder("cr_deco_a")
+    for sx in (-0.34, 0.34):
+        for sy in (-0.17, 0.17):
+            hard.cyl(b, (sx, sy - 0.02, 0.05), (sx, sy + 0.02, 0.05), 0.05, RUBBER, 14, ch=0.008, ref=X)
+            for s in (-1, 1):
+                hard.cbox(b, (sx - 0.014, sy + s * 0.028 - 0.005, 0.04), (sx + 0.014, sy + s * 0.028 + 0.005, 0.13), STEEL, 0.003)
+            hard.cyl(b, (sx, sy, 0.118), (sx, sy, 0.15), 0.034, STEEL, 10, ch=0.004)
+    blk = Block(b, (-0.42, -0.24, 0.14), (0.42, 0.24, 0.88), mat=WHITE, ch=0.012, bevel=0.008)
+    f = blk["+y"]
+    f.recess(-0.40, 0.40, 0.155, 0.215, 0.012, CARBON, 0.004)
+    for k in range(4):
+        v0 = 0.235 + 0.158 * k
+        if k:
+            hgap(f, v0, -0.395, 0.395, 0.014, 0.014)
+        f.recess(-0.2, 0.2, v0 + 0.085, v0 + 0.122, 0.02, STEEL, 0.005)
+    for key in ("+x", "-x"):
+        blk[key].recess(-0.19, 0.19, 0.24, 0.82, 0.012, None, 0.008)
+    blk.build()
+    hazard(f, -0.395, 0.395, 0.16, 0.21, -0.012, t=0.004, pitch=0.07)
+    f.bolt(0.34, 0.83, 0.0, 0.012, BRASS)
+    for (x0, x1, y0, y1) in ((-0.43, 0.43, 0.225, 0.25), (-0.43, 0.43, -0.25, -0.225), (-0.43, -0.405, -0.23, 0.23),
+                             (0.405, 0.43, -0.23, 0.23)):
+        hard.cbox(b, (x0, y0, 0.86), (x1, y1, 0.935), STEEL, 0.006)
+    hard.cbox(b, (-0.41, -0.23, 0.874), (0.41, 0.23, 0.888), RUBBER, 0.003)
+    hard.cyl(b, (-0.26, 0.04, 0.885), (-0.26, 0.04, 1.06), 0.055, CHROME, 18, ch=0.012)
+    hard.cyl(b, (-0.26, 0.04, 1.055), (-0.26, 0.04, 1.10), 0.022, BRASS, 10, ch=0.004)
+    hard.cbox(b, (-0.08, -0.14, 0.885), (0.16, 0.10, 0.99), WHITE, 0.012)
+    hard.cbox(b, (-0.06, -0.12, 0.985), (0.14, 0.08, 0.998), FROST, 0.004)
+    hard.cbox(b, (0.22, -0.12, 0.885), (0.37, 0.12, 0.90), GBLACK, 0.004)
+    pts = [(-0.42, -0.19, 0.80), (-0.49, -0.19, 0.84), (-0.52, -0.19, 0.90), (-0.52, -0.19, 0.99), (-0.52, 0.19, 0.99),
+           (-0.52, 0.19, 0.90), (-0.49, 0.19, 0.84), (-0.42, 0.19, 0.80)]
+    b.tube(pts, 0.014, STEEL, sides=10)
+    return core.finalize(b, sharp_angle=50.0)
+
+
+def carrier(b, m):
+    """A sealed wafer carrier: enamel shell, frosted window, steel latches, a brass tag."""
+    hard.cbox(b, (-0.23, -0.2, 0.02), (0.23, 0.2, 0.34), WHITE, 0.03, m=m)
+    hard.cbox(b, (-0.24, -0.21, 0.0), (0.24, 0.21, 0.045), CARBON, 0.008, m=m)
+    hard.cbox(b, (-0.2, -0.17, 0.33), (0.2, 0.17, 0.36), STEEL, 0.008, m=m)
+    hard.cbox(b, (-0.14, 0.19, 0.10), (0.14, 0.208, 0.27), FROST, 0.004, m=m)
+    for sx in (-1, 1):
+        hard.cbox(b, (sx * 0.195 - 0.018, 0.192, 0.08), (sx * 0.195 + 0.018, 0.214, 0.29), STEEL, 0.004, m=m)
+        hard.cbox(b, (sx * 0.235 - 0.012, -0.09, 0.2), (sx * 0.235 + 0.012, 0.09, 0.235), STEEL, 0.004, m=m)
+    hard.cbox(b, (-0.05, 0.196, 0.287), (0.05, 0.212, 0.312), BRASS, 0.003, m=m)
+
+
+def build_deco_b():
+    b = core.Builder("cr_deco_b")
+    for k, (dx, rz) in enumerate(((0.0, 0.0), (0.012, 3.0), (-0.008, -2.0))):
+        carrier(b, Matrix.Translation((-0.22 + dx, 0, 0.36 * k)) @ Matrix.Rotation(math.radians(rz), 4, "Z"))
+    carrier(b, Matrix.Translation((0.33, 0.03, 0)) @ Matrix.Rotation(math.radians(-7), 4, "Z"))
+    return core.finalize(b, sharp_angle=50.0)
+
+
+def build_deco_c():
+    """Safety bollard pair: hazard-banded posts with beacon tops and a striped belt between."""
+    b = core.Builder("cr_deco_c")
+    for sx in (-0.5, 0.5):
+        c = V((sx, 0, 0))
+        hard.lathe(b, [(0, 0), (0.17, 0), (0.17, 0.022), (0.15, 0.04), (0.07, 0.06), (0.058, 0.11), (0.0, 0.11)], c, Z, CARBON, 24)
+        hard.lathe(b, [(0.044, 0.10), (0.044, 0.86)], c, Z, WHITE, 18)
+        hazard_bands(b, c, 0.044, 0.24, 0.74, 5, seg=18)
+        hard.lathe(b, [(0.044, 0.83), (0.07, 0.85), (0.07, 0.935), (0.058, 0.945)], c, Z, STEEL, 18)
+        hard.lathe(b, [(0.058, 0.945), (0.058, 1.01), (0.045, 1.045), (0.0, 1.055)], c, Z, LIGHT, 18)
+        hard.ring(b, c + Z * 0.972, Z, 0.05, 0.064, 0.012, STEEL, seg=18)
+    hard.cbox(b, (-0.435, -0.004, 0.86), (0.435, 0.004, 0.925), CARBON, 0.002)
+    Fb = face_at(b, "+y", (-0.435, -0.004, 0.86), (0.435, 0.003, 0.925))
+    hazard(Fb, -0.432, 0.432, 0.863, 0.922, 0.0, t=0.002, pitch=0.08)
+    return core.finalize(b, sharp_angle=50.0)
+
+
+job("cr_deco_a", build_deco_a, "deco", "floor level, center of the footprint; drawers toward +Y",
+    "Tool cart, 0.95 x 0.5 x 1.1 m: four enamel drawers with steel pulls over a hazard kick strip, steel-rimmed top "
+    "with a chrome canister, a carrier and a tablet, push handle, four castors.", shot=dict(az=62, el=14, lens=70))
+job("cr_deco_b", build_deco_b, "deco", "floor level, center of the stack's footprint; windows toward +Y",
+    "Sealed white carriers: a stack of three and one beside it, each 0.48 x 0.42 x 0.36 m with a frosted window, "
+    "steel latches and a brass tag.", shot=dict(az=64, el=14, lens=70))
+job("cr_deco_c", build_deco_c, "deco", "floor level, midway between the two posts (posts at x = -0.5 and +0.5)",
+    "Safety bollard pair, 1.06 m: hazard-banded posts on heavy feet with Light_Panel beacon tops and a hazard-striped "
+    "belt between them.", shot=dict(az=68, el=10, lens=70))
+
+
+# ----------------------------------------------------------------------------------------------
+# 8. Hanging things (origin at the top)
+# ----------------------------------------------------------------------------------------------
+def build_hang_a():
+    """Ceiling utility drop, 4.07 m: a tidy bundle of cables and gas lines ending in a connector
+    head with brass couplings."""
+    b = core.Builder("cr_hang_a")
+    dn = -Z
+    o = V((0, 0, 0))
+    hard.cbox(b, (-0.3, -0.2, -0.04), (0.3, 0.2, 0.0), STEEL, 0.008)
+    for sx in (-0.24, 0.24):
+        for sy in (-0.14, 0.14):
+            hard.bolt(b, (sx, sy, -0.04), dn, 0.016, BRASS)
+    hard.lathe(b, [(0.2, 0.03), (0.2, 0.10), (0.135, 0.22), (0.135, 0.32), (0.0, 0.32)], o, dn, WHITE, 24)
+    L = 3.3
+    lines = ((RUBBER, 0.032), (STEEL, 0.022), (RUBBER, 0.028), (BRASS, 0.02), (STEEL, 0.022))
+    for k, (mat, r) in enumerate(lines):
+        a = 2 * math.pi * k / 5 + 0.3
+        x, y = 0.066 * math.cos(a), 0.066 * math.sin(a)
+        b.tube([(x, y, -0.25), (x, y, -L - 0.05)], r, mat, sides=10)
+    for i, z in enumerate((0.7, 1.45, 2.2, 2.95)):
+        hard.cyl(b, (0, 0, -z - 0.035), (0, 0, -z + 0.035), 0.112, STEEL, 18, ch=0.01)
+        hard.bolt(b, (0.0, 0.112, -z), Y, 0.014, BRASS)
+    # a coiled hose alongside, from the third clamp to the head
+    n = 90
+    pts = [V((0.112, 0, -2.2)), V((0.2, 0, -2.25))]
+    for i in range(n + 1):
+        t = i / n
+        a = 2 * math.pi * 9 * t
+        pts.append(V((0.2 + 0.045 * math.cos(a) - 0.045, 0.045 * math.sin(a), -2.3 - 1.05 * t)))
+    pts.append(V((0.12, 0, -3.42)))
+    b.tube(pts, 0.011, RUBBER, sides=6)
+    # connector head
+    h0 = V((0, 0, -L + 0.05))
+    hard.lathe(b, [(0.09, 0.0), (0.11, 0.05), (0.2, 0.16), (0.2, 0.42), (0.17, 0.47)], h0, dn, WHITE, 28)
+    hard.lathe(b, [(0.2, 0.21), (0.207, 0.214), (0.207, 0.276), (0.2, 0.28)], h0, dn, HAZ, 28)
+    hard.lathe(b, [(0.2, 0.29), (0.207, 0.294), (0.207, 0.346), (0.2, 0.35)], h0, dn, CARBON, 28)
+    hard.lathe(b, [(0.17, 0.47), (0.215, 0.47), (0.215, 0.53), (0.17, 0.53)], h0, dn, STEEL, 28)
+    hard.lathe(b, [(0.17, 0.53), (0.198, 0.53), (0.198, 0.58), (0.17, 0.58)], h0, dn, LIGHT, 28)
+    hard.lathe(b, [(0.17, 0.58), (0.188, 0.58), (0.188, 0.66), (0.15, 0.70), (0.0, 0.70)], h0, dn, WHITE, 28)
+    for k in range(4):
+        a = math.pi / 4 + math.pi / 2 * k
+        hard.lathe(b, [(0.032, -0.01), (0.032, 0.06), (0.022, 0.07), (0.022, 0.12), (0.0, 0.12)],
+                   h0 + V((0.09 * math.cos(a), 0.09 * math.sin(a), -0.70)), dn, BRASS, 12)
+    hard.lathe(b, [(0.04, -0.01), (0.04, 0.035), (0.0, 0.035)], h0 - Z * 0.70, dn, STEEL, 12)
+    z0 = h0.z
+    b.tube([(-0.19, 0, z0 - 0.22), (-0.29, 0, z0 - 0.22), (-0.32, 0, z0 - 0.26), (-0.32, 0, z0 - 0.42), (-0.29, 0, z0 - 0.46),
+            (-0.19, 0, z0 - 0.46)], 0.013, STEEL, sides=8)
+    return core.finalize(b, sharp_angle=50.0)
+
+
+def build_hang_b():
+    """Suspended luminous panel, 2.6 x 0.84 m, on four thin rods 3.4 m long."""
+    b = core.Builder("cr_hang_b")
+    for sx in (-0.9, 0.9):
+        hard.cbox(b, (sx - 0.12, -0.36, -0.03), (sx + 0.12, 0.36, 0.0), STEEL, 0.006)
+        for sy in (-0.28, 0.28):
+            rod(b, (sx, sy, -0.02), (sx, sy, -3.43), 0.009, STEEL, 6)
+            hard.cyl(b, (sx, sy, -3.22), (sx, sy, -3.08), 0.022, BRASS, 10, ch=0.004)
+            hard.cyl(b, (sx, sy, -3.47), (sx, sy, -3.40), 0.032, STEEL, 10, ch=0.004)
+            hard.bolt(b, (sx, sy * 0.4, -0.03), -Z, 0.012, BRASS)
+    hard.cbox(b, (-1.3, -0.42, -3.57), (1.3, 0.42, -3.43), WHITE, 0.02)
+    hard.cbox(b, (-1.24, -0.36, -3.615), (1.24, 0.36, -3.56), LIGHT, 0.01)
+    for sy in (-1, 1):
+        hard.cbox(b, (-1.2, sy * 0.415 - 0.012, -3.535), (1.2, sy * 0.415 + 0.012, -3.465), LIGHT, 0.004)
+    for sx in (-1, 1):
+        hard.cbox(b, (sx * 1.305 - 0.018, -0.43, -3.585), (sx * 1.305 + 0.018, 0.43, -3.415), STEEL, 0.006)
+    hard.lathe(b, [(0.06, 0.0), (0.06, 0.02), (0.02, 0.05), (0.0, 0.05)], (0, 0, 0), -Z, STEEL, 14)
+    b.tube(core.catmull([(0, 0, -0.04), (0.05, 0, -1.2), (-0.04, 0, -2.4), (0, 0, -3.44)], 6), 0.012, RUBBER, sides=6)
+    hard.cbox(b, (-0.12, -0.08, -3.43), (0.12, 0.08, -3.39), STEEL, 0.008)
+    return core.finalize(b, sharp_angle=50.0)
+
+
+job("cr_hang_a", build_hang_a, "hanging", "top center of the ceiling plate; hangs down -Z",
+    "Ceiling utility drop, 4.07 m: clamped bundle of two cables, two steel gas lines and a brass one, a coiled hose, "
+    "and a connector head with a hazard band, a Light_Panel status ring, four brass couplings and a pull handle.",
+    shot=dict(az=70, el=2, lens=70, ground=False), pivot="origin (top)")
+job("cr_hang_b", build_hang_b, "hanging", "ceiling level, center between the two ceiling plates; hangs down -Z",
+    "Suspended luminous panel, 2.6 x 0.84 m, underside 3.6 m below the origin: enamel frame, Light_Panel diffuser "
+    "underneath and a lit edge front and back, four thin rods with brass turnbuckles, a feed cable.",
+    shot=dict(az=64, el=-8, lens=70, ground=False), pivot="origin (top)", light=[0.0, 0.0, -3.7])
+
+
+# ----------------------------------------------------------------------------------------------
+# 9. Foreground
+# ----------------------------------------------------------------------------------------------
+def build_fg_a():
+    """Gantry leg for the foreground: an 8 m enamel column on a bolted foot, hazard-wrapped at the
+    base, light slots up its face, a girder stub and knee brace at the top."""
+    b = core.Builder("cr_fg_a")
+    hard.cbox(b, (-0.7, -0.55, 0), (0.7, 0.55, 0.08), STEEL, 0.015)
+    for sx in (-0.58, 0.0, 0.58):
+        for sy in (-0.44, 0.44):
+            hard.bolt(b, (sx, sy, 0.08), Z, 0.035, BRASS)
+    blk = Block(b, (-0.4, -0.32, 0.07), (0.4, 0.32, 8.0), mat=WHITE, ch=0.03, bevel=0.03)
+    f = blk["+y"]
+    f.recess(-0.35, 0.35, 0.24, 1.46, 0.03, CARBON, 0.01)
+    for (v0, v1) in ((1.78, 3.60), (3.92, 5.66), (6.02, 7.2)):
+        f.recess(-0.30, 0.30, v0, v1, 0.04, None, 0.03)
+    for (v0, v1) in ((2.05, 3.33), (4.19, 5.39)):
+        f.recess(-0.07, 0.07, v0, v1, 0.075, LIGHT, 0.012)
+    for key in ("+x", "-x"):
+        s = blk[key]
+        s.recess(-0.27, 0.27, 0.24, 1.46, 0.03, CARBON, 0.01)
+        for (v0, v1) in ((1.78, 3.60), (3.92, 5.66), (6.02, 7.2)):
+            s.recess(-0.22, 0.22, v0, v1, 0.04, None, 0.03)
+    blk.build()
+    hazard(f, -0.34, 0.34, 0.25, 1.45, -0.03, t=0.012, pitch=0.3)
+    for key in ("+x", "-x"):
+        hazard(blk[key], -0.26, 0.26, 0.25, 1.45, -0.03, t=0.012, pitch=0.3)
+    for z in (1.54, 5.76):
+        hard.cbox(b, (-0.45, -0.37, z), (0.45, 0.37, z + 0.16), STEEL, 0.02)
+    hard.cbox(b, (-1.2, -0.38, 7.36), (2.6, 0.38, 8.05), WHITE, 0.04)
+    hard.cbox(b, (-1.25, -0.43, 7.26), (2.65, 0.43, 7.38), STEEL, 0.02)
+    hard.cbox(b, (-1.0, 0.37, 7.56), (2.4, 0.392, 7.68), LIGHT, 0.006)
+    for x in (-0.8, 0.9, 1.75):
+        hard.cbox(b, (x - 0.03, 0.364, 7.42), (x + 0.03, 0.39, 8.0), CARBON, 0.004)
+    beam(b, (0.38, 0, 5.9), (2.2, 0, 7.3), 0.24, 0.3, STEEL, 0.03)
+    b.tube([(-0.445, 0.12, 0.08), (-0.445, 0.12, 7.3)], 0.032, BRASS, sides=10)
+    for z in (0.9, 2.7, 4.6, 6.6):
+        hard.cbox(b, (-0.5, 0.06, z - 0.04), (-0.39, 0.18, z + 0.04), STEEL, 0.008)
+    return core.finalize(b, sharp_angle=50.0)
+
+
+job("cr_fg_a", build_fg_a, "foreground", "floor level, center of the column (the girder stub reaches toward +X)",
+    "Foreground gantry leg, 8.05 m: 0.8 x 0.64 m enamel column on a brass-bolted steel foot, hazard stripes around "
+    "the bottom 1.2 m, two Light_Panel slots up the face, steel collars, a brass conduit, and a girder stub "
+    "(x -1.25..+2.65) with a knee brace at the top.", shot=dict(az=68, el=4, lens=60))
+
+
+# ----------------------------------------------------------------------------------------------
 # Previews: bright and even, like the place itself
 # ----------------------------------------------------------------------------------------------
 def place(obj, x, z, y=0.0, rot_z=0.0):
@@ -939,7 +1391,7 @@ def clean_world(strength=0.9, backdrop=(0.30, 0.33, 0.37)):
 
 
 def shot(objs, args, name, az=62.0, el=14.0, lens=60.0, margin=0.86, ground=True, sun=2.6, exposure=0.25,
-         ground_color=(0.36, 0.38, 0.41)):
+         ground_color=(0.36, 0.38, 0.41), frame=None, ground_z=None):
     if args.no_preview:
         return
     if not isinstance(objs, (list, tuple)):
@@ -951,7 +1403,7 @@ def shot(objs, args, name, az=62.0, el=14.0, lens=60.0, margin=0.86, ground=True
     preview._clear_helpers()
     clean_world()
     sc.view_settings.exposure = exposure
-    mn, mx, _ = preview._bounds(objs)
+    mn, mx, _ = preview._bounds(frame or objs)
     diag = max((mx - mn).length, 0.05)
     s = preview._light("PvSun", "SUN", (0, 0, 10), (1.0, 0.98, 0.95), sun)
     s.data.angle = math.radians(12)
@@ -960,9 +1412,9 @@ def shot(objs, args, name, az=62.0, el=14.0, lens=60.0, margin=0.86, ground=True
     s.rotation_euler = (-dvec).to_track_quat("-Z", "Y").to_euler()
     if ground:
         g = diag * 60
-        z = mn.z - 0.0005
+        z = (mn.z if ground_z is None else ground_z) - 0.0005
         preview._plane("PvGround", [(-g, -g, z), (g, -g, z), (g, g, z), (-g, g, z)], ground_color, rough=0.6)
-    preview._camera(objs, az, el, lens, margin)
+    preview._camera(frame or objs, az, el, lens, margin)
     preview._render(os.path.join(args.out, "previews", name + ".jpg"))
     preview._clear_helpers()
     for o in sc.objects:
@@ -986,6 +1438,44 @@ def assembly_tiles(args, B):
         bpy.data.objects.remove(o)
 
 
+def assembly(args, B):
+    """The place put together: a strip of ground with its trim, a walkway, lamp and decor, the
+    wall behind with a gap onto a far piece, props, things hanging, the hero for scale."""
+    T = "cr_hull_block_"
+    ground = [place(B(T + "4x2_a"), 0, 0), place(B(T + "2x2_a"), 4, 0), place(B(T + "4x2_b"), 6, 0),
+              place(B(T + "2x2_b"), 10, 0), place(B(T + "4x1"), 12, 1), place(B(T + "2x1"), 12, 0),
+              place(B(T + "1x1"), 14, 0), place(B(T + "1x1"), 15, 0), place(B(T + "2x2_a"), 16, 0),
+              place(B(T + "2x1"), 18, 1), place(B(T + "2x1"), 18, 0)]
+    ground += [place(B("cr_hull_top_trim_1"), x, 2) for x in range(20)]
+    ground += [place(B("cr_hull_edge_cap_l"), 0, z) for z in (0, 1)] + [place(B("cr_hull_edge_cap"), 20, z) for z in (0, 1)]
+    fz = 2.1
+    wall = [place(B("cr_bg_wall_panel_8x8"), -0.5, 2, y=-3.05), place(B("cr_bg_wall_panel_8x8"), 11.5, 2, y=-3.05)]
+    rest = [place(B("cr_lamp_post"), 3.2, fz, y=0.3), place(B("cr_deco_a"), 5.6, fz, y=0.3),
+            place(B("cr_deco_b"), 9.1, fz, y=0.2), place(B("cr_deco_c"), 13.1, fz, y=0.5),
+            place(B("cr_platform_grate_4"), 9.8, 5.4), place(B("cr_platform_grate_2"), 4.6, 6.6),
+            place(B("cr_prop_a"), 2.2, 2, y=-1.9), place(B("cr_prop_c"), 9.6, 2, y=-1.6),
+            place(B("cr_prop_b"), 15.6, 2, y=-2.2), place(B("cr_prop_d"), 22.6, 0, y=-1.6),
+            place(B("cr_hang_a"), 7.2, 11.2, y=-0.6), place(B("cr_hang_b"), 15.5, 10.9, y=0.0),
+            place(B("cr_fg_a"), -1.3, 0, y=2.6),
+            place(B("cr_bg_c"), 8.5, 0, y=-38.0), place(B("cr_bg_a"), 30.0, 0, y=-46.0), place(B("cr_bg_b"), -14.0, 0, y=-52.0)]
+    robot = []
+    path = os.path.join(args.out, "robot_body.glb")
+    if os.path.exists(path):
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=path)
+        for o in set(bpy.data.objects) - before:
+            if o.parent is None:
+                o.location = core.scene_pos((11.6, 0.0, 6.15))
+            robot.append(o)
+    objs = ground + wall + rest + robot
+    shot(objs, args, "cr_assembly", az=84, el=5, lens=50, margin=0.97, frame=ground + wall, ground_z=0.0,
+         ground_color=(0.62, 0.64, 0.66))
+    shot(objs, args, "cr_assembly_close", az=74, el=8, lens=50, margin=1.0, ground_z=0.0,
+         frame=[ground[2], ground[3], rest[4]] + robot, ground_color=(0.62, 0.64, 0.66))
+    for o in objs:
+        bpy.data.objects.remove(o)
+
+
 def main():
     args = core.parse_args()
     core.reset_scene()
@@ -1005,6 +1495,8 @@ def main():
         shot(obj, args, name, **sh)
     if not args.only or "cr_assembly_tiles" in args.only:
         assembly_tiles(args, B)
+    if not args.only or "cr_assembly" in args.only:
+        assembly(args, B)
 
 
 if __name__ == "__main__":
