@@ -395,6 +395,7 @@ void SSparkHud::HandleEvent(ESparkEvent Type, float Value)
 		{
 			FoundAugment = Found;
 			FoundTime = 0.0f;
+			bTitleCut = true;
 			if (MomentKind == Moment_Weapon)
 			{
 				MomentTime = 100.0f;   // "SCATTER ACQUIRED" makes way for the part itself
@@ -542,9 +543,10 @@ void SSparkHud::Advance(float DeltaTime)
 		bMoved = true;
 	}
 	const float Hold = bFirstRun ? TitleHoldFirst : TitleHoldAgain;
-	if ((bMoved && HudTime > Hold) || HudTime > TitleMaxHold)
+	if ((bMoved && HudTime > Hold) || HudTime > TitleMaxHold || bTitleCut)
 	{
-		TitleOut = FMath::Min(1.0f, TitleOut + DeltaTime / TitleFadeOut);
+		// A part found while the place's name is still up: the name leaves at once, the part has the screen.
+		TitleOut = FMath::Min(1.0f, TitleOut + DeltaTime / (bTitleCut ? 0.25f * TitleFadeOut : TitleFadeOut));
 	}
 	HudIn = Smooth(Phase(TitleOut, 0.25f, 0.75f));
 

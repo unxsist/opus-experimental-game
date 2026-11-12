@@ -293,6 +293,7 @@ private:
 	bool bFinished = false;
 	float SinceFinish = 0.0f;             // seconds
 	float FinalTime = 0.0f;
+	bool bTitleCut = false;               // a found part pushed the level title off early
 	int32 FinalMotes = 0;
 	int32 FinalTotal = 0;
 	int32 FinalDeaths = 0;
