@@ -220,7 +220,7 @@
         0.128
       ],
       "origin": "center of the pod, like gun_orb; the muzzle points +X (not robot space)",
-      "triangles": 6432,
+      "triangles": 6472,
       "material_slots": [
         "Metal_Bare",
         "Steel_Brushed",
@@ -594,33 +594,34 @@
       "category": "augment",
       "size_m": [
         0.51,
-        0.314,
-        0.506
+        0.34,
+        0.522
       ],
       "bounds_min": [
         -0.264,
-        -0.158,
+        -0.168,
         -0.273
       ],
       "bounds_max": [
         0.245,
-        0.156,
-        0.233
+        0.172,
+        0.249
       ],
       "origin": "the robot's core center, facing +X (robot space, same as robot_body): attach at the robot's origin, no offset",
-      "triangles": 7220,
+      "triangles": 6826,
       "material_slots": [
         "Hull_Rust",
-        "Metal_Bare",
         "Hull_Dark",
-        "Hull_Green",
+        "Metal_Bare",
         "Steel_Brushed",
+        "Metal_Brass",
+        "Hull_Green",
+        "Paint_White",
         "Hazard_Paint",
         "Rubber_Black",
-        "Metal_Brass",
         "Carbon"
       ],
-      "notes": "SCRAP PLATE. Eleven flat, mismatched plates (Hull_Rust, Hull_Green, Steel_Brushed) that do not follow the bulb, on standoff bolts with one bolt always missing: shoulders, napes, cheeks, a crooked door skin with a strip of somebody else's hazard stripes across the back, a rump plate and a bib. Rubber straps with steel buckles over both shoulders and round the back of the head; the brow is a bent strip of Hazard_Paint."
+      "notes": "SCRAP PLATE. Flat, mismatched plates (Hull_Rust, Hull_Green, Steel_Brushed) that do not follow the bulb, on standoff bolts with one bolt always missing: two shields a side that face the camera round the porthole (y +-0.156..0.168), napes, a crooked door skin with a strip of somebody else's hazard stripes across the back, a rump plate and a bib, patches on patches. Rubber straps with steel buckles over both shoulders and round the back of the head; the brow is a bent strip of Hazard_Paint."
     },
     "aug_rotor": {
       "file": "aug_rotor.glb",
@@ -2057,19 +2058,19 @@
       "file": "hub_stand.glb",
       "category": "hub",
       "size_m": [
-        2.46,
+        2.461,
         2.4,
-        1.079
+        0.908
       ],
       "bounds_min": [
-        -1.26,
+        -1.261,
         -1.2,
-        -0.001
+        0.0
       ],
       "bounds_max": [
         1.2,
         1.2,
-        1.079
+        0.908
       ],
       "origin": "floor center",
       "triangles": 12900,
@@ -2087,7 +2088,7 @@
         "Rubber_Black",
         "Enamel_Red"
       ],
-      "notes": "The workbench cradle, 2.4 m across (the umbilical trails to 2.6): a Concrete plinth with hazard dashes, a machine base with a ring of Emissive_Lamp round its riser (z 0.125..0.175, radius 0.97), a steel deck with eight ribs and a brass-rimmed projector dish (a small Emissive_Core lens in the middle), four Hull_Green clamp arms standing open on the diagonals (jaw tips at radius 0.58, z 0.95..1.09), their rams, junction boxes with pilot lamps, cable runs and an umbilical. The robot's core floats at attach.robot; every augment clears the clamps there.",
+      "notes": "The workbench cradle, 2.4 m across (the umbilical trails to 2.6): a Concrete plinth with hazard dashes, a machine base with a ring of Emissive_Lamp round its riser (z 0.125..0.175, radius 0.97), a steel deck with eight ribs and a brass-rimmed projector dish (a small Emissive_Core lens in the middle), four Hull_Green clamp arms standing open on the diagonals (jaw tips at radius 0.58, z 0.81..0.91, below the robot's tail), their rams, junction boxes with pilot lamps, cable runs and an umbilical. The robot's core floats at attach.robot; every augment clears the clamps there.",
       "attach": {
         "robot": [
           0.0,

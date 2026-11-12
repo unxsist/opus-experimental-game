@@ -30,12 +30,12 @@ Where everything sits (robot space, side view: X forward, Z up):
   vanes      lower rear, |y| 0.15..0.22, fanned back and down
   tether     under the nose, |y| < 0.10
   arc core   over both portholes, radius < 0.142 about the Y axis, |y| up to 0.25
-  halos      swarm (-0.26, 0.60), nova (-0.52, 0.36), overdrive (-0.63, 0.05): an arc behind the head
+  halos      swarm (-0.26, 0.60), nova (-0.56, 0.40), overdrive (-0.63, 0.05): an arc behind the head;
+             the game shows the robot side-on, so the ring and the balance wheel face the camera
   plating    on the enamel only, clear of every mount above
 """
 import math
 import os
-import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -45,9 +45,9 @@ from mathutils import Matrix, Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
 from kit import core, hard, preview  # noqa: E402
-from kit.core import V, clamp, lerp  # noqa: E402
+from kit.core import V, lerp  # noqa: E402
 import build_robot as rb  # noqa: E402
-from build_threats import hazard, rpoly, xpl, ypl  # noqa: E402
+from build_threats import hazard, rpoly, ypl  # noqa: E402
 
 DARK, RUST, GREEN, BARE, BRASS = "Hull_Dark", "Hull_Rust", "Hull_Green", "Metal_Bare", "Metal_Brass"
 RUBBER, GLASS, FROST = "Rubber_Black", "Glass_Dark", "Glass_Frost"
@@ -117,7 +117,7 @@ def xform(b, mk, m):
         v.co = m @ v.co
 
 
-def spin_copies(b, mk, o, axis, n, phase=0.0, include_first=True):
+def spin_copies(b, mk, o, axis, n, phase=0.0):
     """Repeat everything built since `mk` n times around an axis (the original is copy 0)."""
     vs, fs = new_geom(b, mk)
     es = list({e for f in fs for e in f.edges})
@@ -804,6 +804,8 @@ def build_plate_scrap():
         p, n = SP(th, y, lift), SN(th, y)
         m = hard.axis_matrix(p, n, SP0(th + 2, y) - SP0(th - 2, y)) @ Matrix.Rotation(rad(rot), 4, "Z")
         out = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2 - cut), (w / 2 - cut * 1.3, h / 2), (-w / 2, h / 2)]
+        if h > 0.05:          # a bite torn out of the long edge
+            out = out[:1] + [(-w * 0.16, -h / 2), (-w * 0.12, -h / 2 + 0.011), (w * 0.02, -h / 2 + 0.008), (w * 0.07, -h / 2)] + out[1:]
         cs = [(-w / 2 + 0.011, -h / 2 + 0.011), (w / 2 - 0.011, -h / 2 + 0.011), (-w / 2 + 0.011, h / 2 - 0.011),
               (w / 2 - 0.016 - cut, h / 2 - 0.011 - cut * 0.3)]
         if h < 0.04:          # narrow strips: three bolts in a row, the middle one gone
@@ -813,7 +815,7 @@ def build_plate_scrap():
             if k == missing:
                 continue
             hard.bolt(b, m @ V((c[0], c[1], t)), n, 0.0048, BARE)
-            hard.cyl(b, m @ V((c[0], c[1], -0.016)), m @ V((c[0], c[1], 0.001)), 0.0052, DARK, 6)
+            b.tube([m @ V((c[0], c[1], -0.016)), m @ V((c[0], c[1], 0.001))], 0.0052, DARK, sides=5, caps=False)
         plates.append((m, w, h, t))
         return m
 
@@ -844,17 +846,45 @@ def build_plate_scrap():
         hard.plate(b, hard.rrect(-0.011, -0.014, 0.011, 0.014, 0.003, 2), 0.005, BARE, m=m, ch=0.0015,
                    holes=[hard.rrect(-0.006, -0.0105, 0.006, 0.0105, 0.002, 2)], z0=0.001)
 
-    # shoulders: rust on the camera side, an old green hatch cover on the other
-    flat(ZONES["shoulder"], 1, 0.150, 0.060, RUST, rot=-4, missing=1)
-    flat(ZONES["shoulder"], -1, 0.132, 0.064, GREEN, rot=6, cut=0.014, missing=3)
+    def shield(sg, th0, th1, radii, mat, y0=0.156, t=0.006, r_in=0.153, bar=None, missing=1):
+        """A flat plate cut from sheet, facing the camera, standing off the flank on three bolts:
+        an arc round the porthole inside, straight cuts outside."""
+        inner = [(r_in * cos(rad(lerp(th0, th1, k / 7))), r_in * sin(rad(lerp(th0, th1, k / 7)))) for k in range(8)]
+        n = len(radii)
+        outer = [(radii[k] * cos(rad(lerp(th1, th0, k / (n - 1)))), radii[k] * sin(rad(lerp(th1, th0, k / (n - 1))))) for k in range(n)]
+        bolts = [(0.196 * cos(rad(a)), 0.196 * sin(rad(a))) for a in (lerp(th0, th1, 0.12), lerp(th0, th1, 0.5), lerp(th0, th1, 0.88))]
+        m = side_m(sg, y0)
+        hard.plate(b, sxz(inner + outer, sg), t, mat, m=m, ch=0.0018, holes=[sxz(hard.circle(0.0046, 8, *bolts[missing]), sg)])
+        for k, (x, z) in enumerate(bolts):
+            b.tube([V((x, sg * 0.120, z)), V((x, sg * (y0 + 0.001), z))], 0.0056, DARK, sides=5)
+            if k != missing:
+                hard.bolt(b, V((x, sg * (y0 + t), z)), Y * sg, 0.0058, BARE)
+        if bar is not None:        # a steel band riveted across it
+            a = rad(lerp(th0, th1, bar))
+            d = V((cos(a), 0, sin(a)))
+            beam(b, d * (r_in - 0.004) + Y * (sg * (y0 + t + 0.0016)), d * (min(radii) + 0.004) + Y * (sg * (y0 + t + 0.0016)), 0.015, 0.0034,
+                 STEEL, 0.001, up=Y)
+            for rr in (r_in + 0.012, min(radii) - 0.012):
+                hard.rivet(b, d * rr + Y * (sg * (y0 + t + 0.0033)), Y * sg, 0.0036, BRASS, seg=6)
+        return m
+
+    # shields: two big flat plates a side, facing the camera, so the side-on view is mostly somebody else's metal
+    m1 = shield(1, 8.0, 87.0, (0.226, 0.243, 0.236, 0.247, 0.229), RUST, bar=0.34, missing=2)
+    shield(1, 168.0, 197.0, (0.232, 0.244, 0.226), GREEN, bar=0.55, missing=0)
+    shield(-1, 13.0, 82.0, (0.238, 0.228, 0.246, 0.232), GREEN, bar=0.62, missing=0)
+    shield(-1, 169.0, 196.0, (0.226, 0.240, 0.236), STEEL, missing=2)
+    # a second skin lapped over the camera-side shield, and a stock number stencilled on it
+    lap = [(0.158 * cos(rad(a)), 0.158 * sin(rad(a))) for a in (52, 60, 68, 76, 84)] + \
+          [(0.250 * cos(rad(84)), 0.250 * sin(rad(84))), (0.252 * cos(rad(70)), 0.252 * sin(rad(70))), (0.236 * cos(rad(52)), 0.236 * sin(rad(52)))]
+    hard.plate(b, sxz(lap, 1), 0.005, STEEL, m=side_m(1, 0.1625), ch=0.0015)
+    for a in (56.0, 80.0):
+        hard.bolt(b, V((0.216 * cos(rad(a)), 0.1675, 0.216 * sin(rad(a)))), Y, 0.0052, BRASS)
+    for k in range(4):
+        a = rad(18 + k * 4.2)
+        hard.cbox_c(b, (0, 0, 0), (0.005, 0.0016, 0.016), WHITE, 0.0004,
+                    m=Matrix.Translation(V((0.222 * cos(a), 0.1626, 0.222 * sin(a)))) @ Matrix.Rotation(-a - pi / 2, 4, "Y"))
     flat(ZONES["nape"], 1, 0.104, 0.086, STEEL, rot=8, cut=0.020, missing=0)
     flat(ZONES["nape"], -1, 0.112, 0.080, RUST, rot=-7, missing=2)
-    flat(ZONES["flank"], 1, 0.092, 0.078, GREEN, rot=-9, cut=0.022, missing=3)
-    flat(ZONES["flank"], -1, 0.086, 0.082, STEEL, rot=5, cut=0.012, missing=1)
-    # cheeks: two short strips each
-    for sg in (1, -1):
-        flat(ZONES["cheek"], sg, 0.096, 0.030, RUST if sg < 0 else STEEL, rot=3 * sg, cut=0.008, du=0.76, missing=3)
-        flat(ZONES["cheek"], sg, 0.082, 0.029, GREEN if sg < 0 else RUST, rot=-5 * sg, cut=0.007, du=0.22, missing=0)
     # the back: a big rusty door skin, crooked, still wearing its hazard stripes
     bm_ = flat(ZONES["back"], 1, 0.200, 0.112, RUST, lift=0.010, t=0.007, rot=-5, cut=0.030, du=0.46, missing=3)
     hazard(b, bm_, -0.100, 0.040, -0.050, -0.012, pitch=0.030, d=0.007, t=0.0022, slant=1.0)
@@ -863,6 +893,17 @@ def build_plate_scrap():
         hard.rivet(b, bm_ @ V((u, 0.015, 0.0105)), (bm_.to_3x3() @ Z), 0.0034, BARE, seg=6)
     flat(ZONES["rump"], 1, 0.080, 0.178, GREEN, lift=0.008, rot=4, cut=0.024, missing=1)
     flat(ZONES["bib"], 1, 0.046, 0.150, STEEL, lift=0.005, rot=-2, cut=0.012, missing=2)
+    # patches on patches: whatever was lying around, tacked over the worst of it
+    def patch_on(m, x, y, w, h, t0, mat, rot):
+        pm = m @ Matrix.Translation((x, y, t0 + 0.0008)) @ Matrix.Rotation(rad(rot), 4, "Z")
+        hard.plate(b, [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2 + 0.008, h / 2), (-w / 2, h / 2 - 0.008)], 0.004, mat,
+                   m=pm, ch=0.0012)
+        nz = (pm.to_3x3() @ Z).normalized()
+        for (cx, cy) in ((-w / 2 + 0.008, -h / 2 + 0.008), (w / 2 - 0.008, h / 2 - 0.008), (w / 2 - 0.008, -h / 2 + 0.008)):
+            hard.rivet(b, pm @ V((cx, cy, 0.004)), nz, 0.0036, BARE, seg=6)
+
+    patch_on(bm_, 0.050, 0.020, 0.062, 0.048, 0.007, STEEL, 14)
+    patch_on(plates[0][0], -0.012, 0.004, 0.050, 0.034, 0.006, GREEN, -11)
     # straps: one over each shoulder, one round the back of the head
     for sg in (1, -1):
         strap([(th, sg * 0.122) for th in range(47, 133, 5)])
@@ -984,7 +1025,7 @@ def build_emit_scatter():
         hard.plate(b, sxz(cheek, sg), 0.0055, STEEL, m=cm, ch=0.0018)
         for (x, z) in ((-0.115, 0.030), (-0.115, -0.030), (-0.046, 0.072), (-0.046, -0.072), (-0.046, 0.0)):
             hard.bolt(b, V((x, sg * 0.0415, z)), Y * sg, 0.0052, BRASS)
-        hazard(b, cm, -0.110, -0.058, -0.026, 0.026, pitch=0.026, d=0.0055, t=0.0016, slant=0.8)
+        hazard(b, cm, -0.104, -0.056, -0.034, 0.034, pitch=0.022, d=0.0055, t=0.0016, slant=0.5)
         for k in range(3):
             rev(b, [(BRASS, [(0.0072, 0.0405), (0.0072, 0.0445), (0.0052, 0.0455)]),
                     (GLOW, [(0.0052, 0.0455), (0.003, 0.047), (0, 0.0475)])], V((-0.100 + k * 0.017, 0, 0.050 - k * 0.0)), Y * sg, 10, X)
@@ -1279,6 +1320,9 @@ def build_hub_stand():
             (STEEL, [(0.016, 0.226), (0.016, 0.36), (0, 0.36)])], A, B - A, 10, Y)
     hard.cyl(b, B - Y * 0.045, B + Y * 0.045, 0.024, BARE, 8)
     hard.cbox(b, (0.975, -0.036, 0.685), (1.060, 0.036, 0.755), GREEN, 0.010)
+    for v in new_geom(b, mk)[0]:          # keep the open jaws below the hovering robot (its tail ends at z = 0.90)
+        if v.co.z > 0.47:
+            v.co.z = 0.47 + (v.co.z - 0.47) * 0.72
     spin_copies(b, mk, O, Z, 4, phase=rad(45.0))
     # cable runs round the plinth between junction boxes, pilot lamps on the boxes
     for a0 in (56.0, 236.0):
@@ -1296,11 +1340,11 @@ def build_hub_stand():
                 jm @ V((0, 0, 0)) - Z * 0.0, Z, 10, X)
     # the umbilical: out of the dish, across the deck, over the edge and away along the floor
     um = [(0.40, 0.205), (0.47, 0.262), (0.60, 0.250), (0.80, 0.248), (0.97, 0.245), (1.03, 0.16), (1.10, 0.125), (1.19, 0.105),
-          (1.235, 0.05), (1.27, 0.03)]
+          (1.235, 0.055), (1.27, 0.034)]
     ua = rad(196.0)
     pts = [V((r * cos(ua + 0.05 * sin(i * 1.3)), r * sin(ua + 0.05 * sin(i * 1.3)), z)) for i, (r, z) in enumerate(um)]
-    pts.append(V((1.29 * cos(ua + 0.10), 1.29 * sin(ua + 0.10), 0.03)))
-    pts.append(V((1.27 * cos(ua + 0.24), 1.27 * sin(ua + 0.24), 0.03)))
+    pts.append(V((1.29 * cos(ua + 0.10), 1.29 * sin(ua + 0.10), 0.034)))
+    pts.append(V((1.27 * cos(ua + 0.24), 1.27 * sin(ua + 0.24), 0.034)))
     cable(b, pts, 0.030, RUBBER, sides=7, per=3)
     hard.ring(b, pts[1], (pts[2] - pts[0]).normalized(), 0.02, 0.040, 0.05, BRASS, seg=12, ch=0.006, z0=-0.025)
     return fin(b, 46.0)
@@ -1342,8 +1386,6 @@ def build_hub_arm():
 
     lm, L, d1 = link(S, E, -0.100, 0.098, 0.105, 0.085,
                      lambda L: [hard.rrect(0.18, -0.034, 0.36, 0.034, 0.03, 4), hard.rrect(0.44, -0.028, 0.62, 0.028, 0.025, 4)])
-    for u in (0.395, 0.405):
-        pass
     hard.cbox(b, (0.385, -0.094, -0.004), (0.415, 0.094, 0.102), CARBON, 0.004, m=lm)
     for (u, v) in ((0.13, 0.07), (0.13, -0.07), (0.68, 0.058), (0.68, -0.058)):
         hard.rivet(b, lm @ V((u, v, 0.098)), Y, 0.011, BARE, seg=8)
@@ -1564,8 +1606,6 @@ def clash_report(objs, ref, groups):
         for c in names[i + 1:]:
             if groups.get(a) and groups.get(a) == groups.get(c):
                 continue                                  # alternatives share space
-            if {a, c} == {"aug_rotor", "aug_rotor_blades"}:
-                pass
             n = len(trees[a].overlap(trees[c]))
             if n:
                 problems.append("%s x %s: %d intersecting triangle pairs" % (a, c, n))
@@ -1753,10 +1793,10 @@ def specs():
                        "line leaves, `hook_dir` its direction.",
                        dict(hook=r3(TETHER_E0 + TETHER_E * 0.079), hook_dir=r3(TETHER_E)))
     s["aug_plate_scrap"] = (build_plate_scrap, "augment", ORIGIN_BODY,
-                            "SCRAP PLATE. Eleven flat, mismatched plates (Hull_Rust, Hull_Green, Steel_Brushed) that do "
-                            "not follow the bulb, on standoff bolts with one bolt always missing: shoulders, napes, "
-                            "cheeks, a crooked door skin with a strip of somebody else's hazard stripes across the back, "
-                            "a rump plate and a bib. Rubber straps with steel buckles over both shoulders and round the "
+                            "SCRAP PLATE. Flat, mismatched plates (Hull_Rust, Hull_Green, Steel_Brushed) that do not "
+                            "follow the bulb, on standoff bolts with one bolt always missing: two shields a side that face "
+                            "the camera round the porthole (y +-0.156..0.168), napes, a crooked door skin with a strip of "
+                            "somebody else's hazard stripes across the back, a rump plate and a bib, patches on patches. Rubber straps with steel buckles over both shoulders and round the "
                             "back of the head; the brow is a bent strip of Hazard_Paint.", {})
     s["aug_plate_bulwark"] = (build_plate_bulwark, "augment", ORIGIN_BODY,
                               "BULWARK PLATE. Furnace doors cut to fit: 27-32 mm Hull_Dark slabs that follow the bulb over "
@@ -1818,7 +1858,7 @@ def specs():
                       "The workbench cradle, 2.4 m across (the umbilical trails to 2.6): a Concrete plinth with hazard dashes, a "
                       "machine base with a ring of Emissive_Lamp round its riser (z 0.125..0.175, radius 0.97), a steel deck "
                       "with eight ribs and a brass-rimmed projector dish (a small Emissive_Core lens in the middle), four "
-                      "Hull_Green clamp arms standing open on the diagonals (jaw tips at radius 0.58, z 0.95..1.09), their "
+                      "Hull_Green clamp arms standing open on the diagonals (jaw tips at radius 0.58, z 0.81..0.91, below the robot's tail), their "
                       "rams, junction boxes with pilot lamps, cable runs and an umbilical. The robot's core floats at "
                       "attach.robot; every augment clears the clamps there.",
                       dict(attach={"robot": r3(HUB_HOVER), "light": [0, 0, 0.30]}, lamp_ring={"radius": 0.972, "z": [0.125, 0.175]},
@@ -1913,6 +1953,32 @@ def main():
                                   light_pos=(0.9, 0.4, 0.9), light_power=0.5, ground=False)
             else:
                 snap(args, "aug_hero_" + tag, full, az=56, el=12, margin=0.9)
+    if all(n in hub for n in HUB) and all(n in rs for n in LIMBS + HALOS + ("aug_core_arc", "aug_plate_bulwark")):
+        # the workbench as the menus show it: the built robot over the stand, two arms, the wall behind
+        robot = base + [rs[n] for n in LIMBS + HALOS + ("aug_core_arc", "aug_plate_bulwark")]
+        old_loc = {o.name: o.location.copy() for o in robot}
+        for o in robot:
+            o.location = o.location + core.scene_pos(HUB_HOVER)
+        extra = []
+        for (nm, src, pos, rz) in (("PxArm2", "hub_arm", (1.62, -0.35, 0), pi), ("PxWall2", "hub_wall", (0.0, -1.7, 0), 0.0)):
+            o = bpy.data.objects.new(nm, hub[src].data)
+            o.location = core.scene_pos(pos)
+            o.rotation_euler = (0, 0, rz)
+            bpy.context.scene.collection.objects.link(o)
+            extra.append(o)
+        hub["hub_arm"].location = core.scene_pos((-1.62, -0.35, 0))
+        hub["hub_wall"].location = core.scene_pos((-4.0, -1.7, 0))
+        scene = robot + [hub["hub_stand"], hub["hub_arm"], hub["hub_wall"]] + extra
+        focus = robot + [hub["hub_stand"], hub["hub_arm"], extra[0]]
+        snap(args, "hub_scene", scene, frame=focus, az=80, el=7, lens=50, margin=0.92)
+        preview.shots(scene, args, "hub_scene", color="amber", lit_az=80, lit_el=7, lens=50, day=False, margin=0.6,
+                      light_pos=(0.5, 0.25, 0.75), light_power=0.45, ground=False, backdrop=False)
+        for o in robot:
+            o.location = old_loc[o.name]
+        hub["hub_arm"].location = (0, 0, 0)
+        hub["hub_wall"].location = (0, 0, 0)
+        for o in extra:
+            bpy.data.objects.remove(o)
     if hero_only:
         return
     for name, o in rs.items():
