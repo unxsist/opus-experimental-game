@@ -140,8 +140,9 @@ enum class EInvalidateWidgetReason { Paint };
 struct FPaintArgs {}; struct FSlateRect {}; struct FWidgetStyle {};
 struct FKey { int Id = 0; bool operator==(const FKey& O) const { return Id == O.Id; } bool operator!=(const FKey& O) const { return Id != O.Id; } bool IsGamepadKey() const { return Id >= 100; } bool IsModifierKey() const { return false; } };
 struct EKeys { static const FKey Up, Down, Left, Right, W, A, S, D, Q, E, Enter, SpaceBar, Escape, BackSpace, Tab, PageUp, PageDown, Gamepad_DPad_Up, Gamepad_DPad_Down, Gamepad_DPad_Left, Gamepad_DPad_Right,
-	Gamepad_LeftStick_Up, Gamepad_LeftStick_Down, Gamepad_LeftStick_Left, Gamepad_LeftStick_Right, Gamepad_FaceButton_Bottom, Gamepad_FaceButton_Right, Gamepad_LeftShoulder, Gamepad_RightShoulder, Gamepad_Special_Right, LeftMouseButton, RightMouseButton; };
+	Gamepad_LeftStick_Up, Gamepad_LeftStick_Down, Gamepad_LeftStick_Left, Gamepad_LeftStick_Right, Gamepad_FaceButton_Bottom, Gamepad_FaceButton_Right, Gamepad_LeftShoulder, Gamepad_RightShoulder, Gamepad_Special_Right, Gamepad_LeftX, Gamepad_LeftY, LeftMouseButton, RightMouseButton; };
 struct FKeyEvent { FKey K; bool bRep = false; FKey GetKey() const { return K; } bool IsRepeat() const { return bRep; } bool IsAltDown() const { return false; } };
+struct FAnalogInputEvent : FKeyEvent { float V = 0; float GetAnalogValue() const { return V; } };
 struct FPointerEvent { FVector2f Pos; FKey B; float Wheel = 0; FVector2f GetScreenSpacePosition() const { return Pos; } FKey GetEffectingButton() const { return B; } float GetWheelDelta() const { return Wheel; } };
 struct SWidget;
 struct FReply { static FReply Handled() { return {}; } static FReply Unhandled() { return {}; } template<class T> FReply& CaptureMouse(TSharedRef<T>) { return *this; } FReply& ReleaseMouseCapture() { return *this; } };
@@ -152,6 +153,7 @@ struct SLeafWidget {
 	virtual ~SLeafWidget() {}
 	virtual bool SupportsKeyboardFocus() const { return false; }
 	virtual FReply OnKeyDown(const FGeometry&, const FKeyEvent&) { return {}; }
+	virtual FReply OnAnalogValueChanged(const FGeometry&, const FAnalogInputEvent&) { return {}; }
 	virtual FReply OnMouseMove(const FGeometry&, const FPointerEvent&) { return {}; }
 	virtual FReply OnMouseButtonDown(const FGeometry&, const FPointerEvent&) { return {}; }
 	virtual FReply OnMouseButtonDoubleClick(const FGeometry&, const FPointerEvent&) { return {}; }

@@ -390,6 +390,10 @@ void SSparkMenu::Step(float DeltaTime, bool bResumed)
 	{
 		// Back from being hidden: whatever is up arrives afresh, even if it is the screen that was up before.
 		Dimmed = 0.0f;
+		StickX = 0.0f;
+		StickY = 0.0f;
+		StickDX = 0;
+		StickDY = 0;
 		Arrive(Wanted, ESparkScreen::None);
 	}
 	else if (ShownScreen != Wanted)
@@ -453,6 +457,8 @@ void SSparkMenu::Step(float DeltaTime, bool bResumed)
 		}
 	}
 
+	StepStick(DeltaTime);
+
 	// -tour: the widget shows itself, one step at a time.
 	if (bTour && IsLive())
 	{
@@ -462,6 +468,44 @@ void SSparkMenu::Step(float DeltaTime, bool bResumed)
 			TourClock -= TourStep;
 			TourAdvance();
 		}
+	}
+}
+
+void SSparkMenu::StepStick(float DeltaTime)
+{
+	// The left stick: a push is one step; held, it repeats. The stronger axis wins.
+	const float Threshold = (StickDX != 0 || StickDY != 0) ? StickRelease : StickEngage;
+	int32 WantX = 0;
+	int32 WantY = 0;
+	if (FMath::Abs(StickY) >= FMath::Abs(StickX))
+	{
+		WantY = StickY > Threshold ? -1 : (StickY < -Threshold ? 1 : 0);   // up on the stick is up the list
+	}
+	else
+	{
+		WantX = StickX > Threshold ? 1 : (StickX < -Threshold ? -1 : 0);
+	}
+	bool bStep = false;
+	if (WantX != StickDX || WantY != StickDY)
+	{
+		StickDX = WantX;
+		StickDY = WantY;
+		StickHold = 0.0f;
+		bStep = WantX != 0 || WantY != 0;
+	}
+	else if (WantX != 0 || WantY != 0)
+	{
+		StickHold += DeltaTime;
+		if (StickHold >= StickDelay)
+		{
+			StickHold -= StickRepeat;
+			bStep = true;
+		}
+	}
+	if (bStep && IsLive() && ShownScreen != ESparkScreen::Title)
+	{
+		bPad = true;
+		Nav(WantX, WantY);
 	}
 }
 
@@ -908,19 +952,23 @@ FReply SSparkMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKey
 		return FReply::Handled();
 	}
 
-	if (Pressed == EKeys::Up || Pressed == EKeys::W || Pressed == EKeys::Gamepad_DPad_Up || Pressed == EKeys::Gamepad_LeftStick_Up)
+	if (Pressed == EKeys::Gamepad_LeftStick_Up || Pressed == EKeys::Gamepad_LeftStick_Down || Pressed == EKeys::Gamepad_LeftStick_Left || Pressed == EKeys::Gamepad_LeftStick_Right)
+	{
+		// The stick is read as an axis (OnAnalogValueChanged): these would make every push count twice.
+	}
+	else if (Pressed == EKeys::Up || Pressed == EKeys::W || Pressed == EKeys::Gamepad_DPad_Up)
 	{
 		Nav(0, -1);
 	}
-	else if (Pressed == EKeys::Down || Pressed == EKeys::S || Pressed == EKeys::Gamepad_DPad_Down || Pressed == EKeys::Gamepad_LeftStick_Down)
+	else if (Pressed == EKeys::Down || Pressed == EKeys::S || Pressed == EKeys::Gamepad_DPad_Down)
 	{
 		Nav(0, 1);
 	}
-	else if (Pressed == EKeys::Left || Pressed == EKeys::A || Pressed == EKeys::Gamepad_DPad_Left || Pressed == EKeys::Gamepad_LeftStick_Left)
+	else if (Pressed == EKeys::Left || Pressed == EKeys::A || Pressed == EKeys::Gamepad_DPad_Left)
 	{
 		Nav(-1, 0);
 	}
-	else if (Pressed == EKeys::Right || Pressed == EKeys::D || Pressed == EKeys::Gamepad_DPad_Right || Pressed == EKeys::Gamepad_LeftStick_Right)
+	else if (Pressed == EKeys::Right || Pressed == EKeys::D || Pressed == EKeys::Gamepad_DPad_Right)
 	{
 		Nav(1, 0);
 	}
@@ -948,6 +996,29 @@ FReply SSparkMenu::OnKeyDown(const FGeometry& MyGeometry, const FKeyEvent& InKey
 		&& (Pressed == EKeys::E || Pressed == EKeys::PageDown || Pressed == EKeys::Tab || Pressed == EKeys::Gamepad_RightShoulder))
 	{
 		SwitchTab(CurTab + 1);
+	}
+	else
+	{
+		return FReply::Unhandled();
+	}
+	return FReply::Handled();
+}
+
+FReply SSparkMenu::OnAnalogValueChanged(const FGeometry& MyGeometry, const FAnalogInputEvent& InAnalogInputEvent)
+{
+	if (!Handles(FSparkFlow::Screen()))
+	{
+		return FReply::Unhandled();
+	}
+	// Only remembered here; StepStick turns it into steps, with its own repeat.
+	const FKey Axis = InAnalogInputEvent.GetKey();
+	if (Axis == EKeys::Gamepad_LeftX)
+	{
+		StickX = InAnalogInputEvent.GetAnalogValue();
+	}
+	else if (Axis == EKeys::Gamepad_LeftY)
+	{
+		StickY = InAnalogInputEvent.GetAnalogValue();
 	}
 	else
 	{

@@ -13,7 +13,7 @@
 K(Up, 1) K(Down, 2) K(Left, 3) K(Right, 4) K(W, 5) K(A, 6) K(S, 7) K(D, 8) K(Q, 9) K(E, 10) K(Enter, 11) K(SpaceBar, 12) K(Escape, 13) K(BackSpace, 14) K(Tab, 15) K(PageUp, 16) K(PageDown, 17)
 K(LeftMouseButton, 20) K(RightMouseButton, 21)
 K(Gamepad_DPad_Up, 100) K(Gamepad_DPad_Down, 101) K(Gamepad_DPad_Left, 102) K(Gamepad_DPad_Right, 103) K(Gamepad_LeftStick_Up, 104) K(Gamepad_LeftStick_Down, 105) K(Gamepad_LeftStick_Left, 106) K(Gamepad_LeftStick_Right, 107)
-K(Gamepad_FaceButton_Bottom, 108) K(Gamepad_FaceButton_Right, 109) K(Gamepad_LeftShoulder, 110) K(Gamepad_RightShoulder, 111) K(Gamepad_Special_Right, 112)
+K(Gamepad_FaceButton_Bottom, 108) K(Gamepad_FaceButton_Right, 109) K(Gamepad_LeftShoulder, 110) K(Gamepad_RightShoulder, 111) K(Gamepad_Special_Right, 112) K(Gamepad_LeftX, 113) K(Gamepad_LeftY, 114)
 
 static ESparkScreen GScreen = ESparkScreen::Title;
 static ESparkScreen GBefore = ESparkScreen::MainMenu;
@@ -66,6 +66,7 @@ static void Frame(SSparkMenu& M, int N = 1)
 	}
 }
 static void Press(SSparkMenu& M, const FKey& Key, bool bRepeat = false) { FKeyEvent E; E.K = Key; E.bRep = bRepeat; M.OnKeyDown(Geo, E); }
+static void Stick(SSparkMenu& M, float X, float Y) { FAnalogInputEvent E; E.K = EKeys::Gamepad_LeftX; E.V = X; M.OnAnalogValueChanged(Geo, E); E.K = EKeys::Gamepad_LeftY; E.V = Y; M.OnAnalogValueChanged(Geo, E); }
 static void Move(SSparkMenu& M, float X, float Y) { FPointerEvent E; E.Pos = FVector2f(X, Y); M.OnMouseMove(Geo, E); }
 static void Click(SSparkMenu& M, float X, float Y, const FKey& Button = EKeys::LeftMouseButton) { FPointerEvent E; E.Pos = FVector2f(X, Y); E.B = Button; Move(M, X, Y); M.OnMouseButtonDown(Geo, E); M.OnMouseButtonUp(Geo, E); }
 static void Wheel(SSparkMenu& M, float Delta) { FPointerEvent E; E.Wheel = Delta; E.Pos = M.LastMouse; M.OnMouseWheel(Geo, E); }
@@ -150,7 +151,14 @@ int main()
 		GScreen = ESparkScreen::None; Frame(M, 30); CHECK(M.Hits.Num() == 0);
 		GScreen = ESparkScreen::Pause; GFrameCounter += 500; Frame(M, 60);
 		CHECK(M.ShownScreen == ESparkScreen::Pause && M.SelPause == 0 && M.bPad == false);
-		Press(M, EKeys::Gamepad_DPad_Down); Press(M, EKeys::Gamepad_LeftStick_Down); CHECK(M.SelPause == 2 && M.bPad);
+		Press(M, EKeys::Gamepad_DPad_Down); CHECK(M.SelPause == 1 && M.bPad);
+		// The stick: one push is one step (the direction keys some devices also send do nothing), held it repeats, let go it stops.
+		Stick(M, 0.1f, -0.9f); Press(M, EKeys::Gamepad_LeftStick_Down); Frame(M, 3); CHECK(M.SelPause == 2);
+		Frame(M, 15); CHECK(M.SelPause == 2);
+		Frame(M, 30); CHECK(M.SelPause != 2);
+		Stick(M, 0.0f, -0.4f); Frame(M, 2); const int32 Held = M.SelPause; Frame(M, 9); CHECK(M.SelPause != Held);   // still past the release point: it keeps repeating
+		Stick(M, 0.0f, 0.0f); Frame(M, 2); const int32 Rest = M.SelPause; Frame(M, 60); CHECK(M.SelPause == Rest);
+		while (M.SelPause != 2) { Stick(M, 0.0f, 1.0f); Frame(M, 2); Stick(M, 0.0f, 0.0f); Frame(M, 2); }
 		Press(M, EKeys::Gamepad_FaceButton_Bottom); Frame(M, 60); CHECK(M.ShownScreen == ESparkScreen::Settings && M.Dimmed > 0.8f);
 		Press(M, EKeys::Gamepad_RightShoulder); Press(M, EKeys::Gamepad_RightShoulder); Frame(M, 10); CHECK(M.CurTab == 2);
 		Press(M, EKeys::Gamepad_LeftShoulder); CHECK(M.CurTab == 1);
@@ -240,9 +248,10 @@ int main()
 				else if (Roll < 55) Click(M, (float)(std::rand() % 2600), (float)(std::rand() % 1100), std::rand() % 6 ? EKeys::LeftMouseButton : EKeys::RightMouseButton);
 				else if (Roll < 60 && M.Hits.Num() > 0) { const auto& H = M.Hits[std::rand() % M.Hits.Num()]; Click(M, Mid(H).X, Mid(H).Y); }
 				else if (Roll < 64) Wheel(M, std::rand() % 2 ? 1.0f : -1.0f);
-				else if (Roll < 66) GScreen = All[std::rand() % 9];
-				else if (Roll < 67) GFrameCounter += 100;
-				else if (Roll < 68) { if (std::rand() % 2) Seed(); else FSparkProfile::Get().ResetProgress(); }
+				else if (Roll < 65) Stick(M, (std::rand() % 21 - 10) / 10.0f, (std::rand() % 21 - 10) / 10.0f);
+				else if (Roll < 67) GScreen = All[std::rand() % 9];
+				else if (Roll < 68) GFrameCounter += 100;
+				else if (Roll < 69) { if (std::rand() % 2) Seed(); else FSparkProfile::Get().ResetProgress(); }
 				else Frame(M, 1 + std::rand() % 4);
 				const FSparkSettings& S = FSparkProfile::Get().Settings;
 				if (!(S.MasterVolume >= 0 && S.MasterVolume <= 1 && S.ScreenShake >= 0 && S.ScreenShake <= 1 && S.WindowMode >= 0 && S.WindowMode <= 2 && S.Quality >= 0 && S.Quality <= 3)) { CHECK(false); break; }
