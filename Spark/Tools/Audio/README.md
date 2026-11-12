@@ -7,8 +7,11 @@ engine dependencies. These tools render it to WAV files and measure it on any ma
 
 It writes `ambience.wav`, `music.wav`, `cues.wav` (every cue alone, the robot's and the world's; times in `cues.txt`),
 `play.wav` (a scripted two-minute run), `impulse.wav`, `stress.wav`, `combat.wav` (a scripted 60 s
-arena fight), `boss.wav` (the boss, start to fall) and `combat_music.wav` (the music alone, Combat
-0 to 1), then prints peak, RMS, loudness (LUFS), spectral centroid and stereo correlation per file
+arena fight), `boss.wav` (the boss, start to fall), `combat_music.wav` (the music alone, Combat
+0 to 1), `hub.wav` (40 s of the hub with the screens' cues, two installs and two buys), `biomes.wav`
+(the ambience alone in each of the four places, 15 s each from a fresh start), `workshop.wav` (the
+hub's ambience alone) and `story.wav` (four story panels with typing, the start, a lamp speaking),
+then prints peak, RMS, loudness (LUFS), spectral centroid and stereo correlation per file
 and per cue, and saves a spectrogram next to each WAV (one per cue in `cues/`, one per ten seconds
 of the fights). Per cue it also prints the loudest 400 ms (momentary LUFS), the share of energy
 above 6 kHz, DC and the largest step between two samples.
@@ -38,8 +41,28 @@ more. With Combat at 0 and none of the new levels set, the renders are bit for b
 before combat existed (`ambience.wav`, `music.wav`, `play.wav`): check that after any change to
 the music or the mix.
 
+The screens, the hub, the story and the places were set against all of that (`hub.wav`, `biomes.wav`,
+`workshop.wav`, `story.wav`, and a third block in `stress.wav` from 18 s: every new cue piled onto the
+boss's music, peak still -1.8 dBFS). The screens sit well under the game: a hover -36 dBFS peak, a
+typing tick -34, press, back and open -22 to -25, deny -22, remove -19, buy -17, an install -14 (its
+clunk; the ratchet and the hum are far below). A story panel is a deep hit at -10 to -12 (-19 to -20
+LUFS momentary, most of it under 150 Hz), the start swell -9. The augment fanfare is the one that
+may be as loud as a kill: -5 dBFS peak (a kill is -6), -15 LUFS momentary (an arena clearing is -16). A lumen
+trickle is -29 to -31, a lamp's chirp -19 with its blips around -34, the mirror flash -9.
+
+The hub alone (its pad, the pulse, the workshop's hum) runs around -25 LUFS; the workshop's hum
+alone -40. The four places, ambience alone after the start fade: the sump -35 LUFS (centroid 150 Hz),
+the glasshouse -34 (centroid 2.2 kHz: wind), the data core -38 (a hum, pips at 2.3 and 3.5 kHz), the
+cleanroom -43 (a hush, and one line at 4.7 kHz about 25 dB under it). Each starts from silence
+without a step (the last column of the place table is the largest sample step in the first second).
+`FParams::MusicVolume` and `SfxVolume` (the player's sliders) work on the square of the slider and at
+1 change nothing: with `Hub` 0, `Biome` 0 and both sliders at 1 the older renders are still bit for bit
+what they were.
+
 `replay.sh <audio.txt> <capture.mp4> <out.mp4>` gives a captured run its soundtrack from the script
 the game writes with `-capture`. Cues are stored by their number in `ECue`, so new cues go at the
-end of that enum; new levels go at the end of the `P` line (older scripts, which end at the grinder
-or at the surge, still play). The script's clock is real time, so Overdrive's slow motion does not
+end of that enum; new levels go at the end of the `P` line (older scripts, which end at the grinder,
+at the surge or at the skid, still play: what a line lacks stays 0, which is a level in the sump). The
+line now ends with the hub (0 or 1) and the biome (0 to 3); the volume sliders are not written, the
+replay is the reference mix. The script's clock is real time, so Overdrive's slow motion does not
 make the soundtrack drift.
