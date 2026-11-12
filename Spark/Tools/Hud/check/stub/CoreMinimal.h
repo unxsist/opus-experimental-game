@@ -1,6 +1,7 @@
 #pragma once
 // Minimal stand-ins for the engine types SSparkHud uses: enough for a syntax and type check, nothing more.
 #include <cmath>
+#include <cctype>
 #include <cstdint>
 #include <cstdio>
 #include <map>
@@ -37,7 +38,16 @@ struct FString {
 	std::u16string S;
 	FString() {}
 	FString(const TCHAR* In) : S(In ? In : u"") {}
-	template<int N, class... A> static FString Printf(const TCHAR (&Fmt)[N], A... Args) { return FString(Fmt); }
+	// %d (with flags and width) and %s, which is all these widgets use.
+	static void PrintfArg(std::u16string& Out, const std::string& Spec, int V) { char Buf[64]; std::snprintf(Buf, sizeof(Buf), Spec.c_str(), V); for (const char* C = Buf; *C; ++C) Out.push_back((TCHAR)*C); }
+	static void PrintfArg(std::u16string& Out, const std::string&, const TCHAR* V) { Out += V ? V : u""; }
+	static void PrintfStep(std::u16string& Out, const TCHAR*& Fmt) { while (*Fmt) Out.push_back(*Fmt++); }
+	template<class T, class... A> static void PrintfStep(std::u16string& Out, const TCHAR*& Fmt, T First, A... Rest) {
+		while (*Fmt && *Fmt != u'%') Out.push_back(*Fmt++);
+		if (!*Fmt) return;
+		std::string Spec; do { Spec.push_back((char)*Fmt); } while (*Fmt && !std::isalpha((unsigned char)*Fmt++));
+		PrintfArg(Out, Spec, First); PrintfStep(Out, Fmt, Rest...); }
+	template<int N, class... A> static FString Printf(const TCHAR (&Fmt)[N], A... Args) { FString R; const TCHAR* At = Fmt; PrintfStep(R.S, At, Args...); return R; }
 	static FString FromInt(int32 V) { FString R; for (char Ch : std::to_string(V)) R.S.push_back((TCHAR)Ch); return R; }
 	static FString Chr(TCHAR C) { FString R; R.S.push_back(C); return R; }
 	int32 Len() const { return (int32)S.size(); }
@@ -75,11 +85,12 @@ struct FLinearColor {
 	float R = 0, G = 0, B = 0, A = 1;
 	FLinearColor() {}
 	constexpr FLinearColor(float r, float g, float b, float a = 1.0f) : R(r), G(g), B(b), A(a) {}
-	FLinearColor(const FColor& C) {}
+	FLinearColor(const FColor& C) { const auto Lin = [](uint8 V) { const float F = V / 255.0f; return F <= 0.04045f ? F / 12.92f : std::pow((F + 0.055f) / 1.055f, 2.4f); }; R = Lin(C.R); G = Lin(C.G); B = Lin(C.B); A = C.A / 255.0f; }
 	FLinearColor operator+(const FLinearColor& O) const { return FLinearColor(R + O.R, G + O.G, B + O.B, A + O.A); }
 	FLinearColor operator-(const FLinearColor& O) const { return FLinearColor(R - O.R, G - O.G, B - O.B, A - O.A); }
 	FLinearColor operator*(float S) const { return FLinearColor(R * S, G * S, B * S, A * S); }
-	FLinearColor GetClamped() const { return *this; } FColor ToFColorSRGB() const { return FColor(); }
+	FLinearColor GetClamped() const { const auto Cl = [](float V) { return V < 0 ? 0.0f : V > 1 ? 1.0f : V; }; return FLinearColor(Cl(R), Cl(G), Cl(B), Cl(A)); }
+	FColor ToFColorSRGB() const { const auto Enc = [](float V) { const float F = V <= 0.0031308f ? V * 12.92f : 1.055f * std::pow(V, 1.0f / 2.4f) - 0.055f; return (uint8)std::lround(F * 255.0f); }; return FColor(Enc(R), Enc(G), Enc(B), (uint8)std::lround(A * 255.0f)); }
 	static const FLinearColor White, Black, Transparent;
 };
 inline const FLinearColor FLinearColor::White(1, 1, 1), FLinearColor::Black(0, 0, 0), FLinearColor::Transparent(0, 0, 0, 0);
@@ -97,7 +108,7 @@ struct FVector2f {
 };
 inline const FVector2f FVector2f::ZeroVector;
 struct FVector2D { double X = 0, Y = 0; FVector2D() {} FVector2D(double x, double y) : X(x), Y(y) {} };
-struct FVector4 { FVector4(float, float, float, float) {} };
+struct FVector4 { float X = 0; FVector4(float InX, float, float, float) : X(InX) {} };
 struct FVector { static const FVector ZeroVector; }; inline const FVector FVector::ZeroVector;
 #define DECLARE_MULTICAST_DELEGATE_ThreeParams(Name, ...) struct Name { template<class... T> void Broadcast(T...) {} }
 #define DECLARE_MULTICAST_DELEGATE_TwoParams(Name, ...) struct Name { template<class... T> void Broadcast(T...) {} }
@@ -109,31 +120,45 @@ struct FParse { static bool Param(const TCHAR*, const TCHAR*) { return GStubTour
 struct FCommandLine { static const TCHAR* Get() { return u""; } };
 struct FApp { static double GetDeltaTime() { return 0.016; } };
 // Slate
-struct FSlateFontInfo { float Size = 0; };
-struct FShapedGlyphSequence { float W = 0; float GetMeasuredWidth() const { return W; } float GetMaxTextHeight() const { return W * 2.2f; } float GetTextBaseline() const { return -W * 0.5f; } };
+struct FSlateFontInfo { float Size = 0; int Face = 1; };
+struct FShapedGlyphSequence { float W = 0; float H = 0; float B = 0; TCHAR Ch = 0; float Size = 0; int Face = 1; float Scale = 1; float GetMeasuredWidth() const { return W; } float GetMaxTextHeight() const { return H; } float GetTextBaseline() const { return B; } };
 typedef TSharedPtr<const FShapedGlyphSequence> FShapedGlyphSequencePtr; typedef TSharedRef<const FShapedGlyphSequence> FShapedGlyphSequenceRef;
 enum class ESlateBrushRoundingType { FixedRadius };
 struct FSlateBrushOutlineSettings { FVector4 CornerRadii{ 0, 0, 0, 0 }; ESlateBrushRoundingType RoundingType; FLinearColor Color; float Width; bool bUseBrushTransparency; };
 struct FSlateBrush { FSlateBrushOutlineSettings OutlineSettings; };
 struct FSlateRoundedBoxBrush : FSlateBrush { FSlateRoundedBoxBrush(const FLinearColor&, float) {} };
-struct FSlateRenderTransform {}; struct FSlateLayoutTransform { FSlateLayoutTransform(const FVector2f&) {} }; struct FPaintGeometry {};
-struct FGeometry { FVector2f AbsoluteToLocal(const FVector2f& V) const { return V; } float Scale = 1; FVector2f Size{ 1920, 1080 }; FVector2f GetLocalSize() const { return Size; } FSlateRenderTransform GetAccumulatedRenderTransform() const { return {}; } FPaintGeometry ToPaintGeometry(const FVector2f&, const FSlateLayoutTransform&) const { return {}; } };
+struct FSlateRenderTransform {}; struct FSlateLayoutTransform { FVector2f Pos; FSlateLayoutTransform(const FVector2f& In) : Pos(In) {} }; struct FPaintGeometry { FVector2f Pos, Size; };
+struct FGeometry { FVector2f AbsoluteToLocal(const FVector2f& V) const { return V; } float Scale = 1; FVector2f Size{ 1920, 1080 }; FVector2f GetLocalSize() const { return Size; } FSlateRenderTransform GetAccumulatedRenderTransform() const { return {}; } FPaintGeometry ToPaintGeometry(const FVector2f& InSize, const FSlateLayoutTransform& Layout) const { return FPaintGeometry{ Layout.Pos, InSize }; } };
 struct FSlateClippingZone { FSlateClippingZone(const FGeometry&) {} };
 struct FSlateWindowElementList { void PushClip(const FSlateClippingZone&) {} void PopClip() {} };
 struct FSlateShaderResourceProxy { FVector2f StartUV, SizeUV; };
 struct FSlateResourceHandle { const FSlateShaderResourceProxy* GetResourceProxy() const { return nullptr; } };
 namespace TextBiDi { enum class ETextDirection { LeftToRight }; } enum class ETextShapingMethod { Auto };
-struct FSlateFontCache { FShapedGlyphSequenceRef ShapeUnidirectionalText(const FString&, const FSlateFontInfo& F, float Sc, TextBiDi::ETextDirection, ETextShapingMethod) { return FShapedGlyphSequenceRef{ new FShapedGlyphSequence{ F.Size * 1.333f * 0.6f * Sc } }; } };
+#include "RobotoAdvance.h"
+// One character, with Roboto's real advance, so the layout comes out as in the engine.
+struct FSlateFontCache { FShapedGlyphSequenceRef ShapeUnidirectionalText(const FString& Text, const FSlateFontInfo& F, float Sc, TextBiDi::ETextDirection, ETextShapingMethod) {
+	const TCHAR Ch = Text.Len() > 0 ? Text[0] : u' '; const float Px = F.Size * 96.0f / 72.0f * Sc; const float Em = (Ch >= 32 && Ch < 128) ? GRobotoAdvance[F.Face][Ch - 32] : 0.6f;
+	return FShapedGlyphSequenceRef{ new FShapedGlyphSequence{ Em * Px, 1.2f * Px, -0.25f * Px, Ch, F.Size, F.Face, Sc } }; } };
 struct FSlateRenderer { TSharedRef<FSlateFontCache> GetFontCache() { static FSlateFontCache C; return TSharedRef<FSlateFontCache>{ &C }; } FSlateResourceHandle GetResourceHandle(const FSlateBrush&) { return {}; } };
 struct FSlateApplication { static bool IsInitialized() { return true; } static FSlateApplication& Get() { static FSlateApplication A; return A; } FSlateRenderer* GetRenderer() { static FSlateRenderer R; return &R; } };
 struct FCoreStyleSet { const FSlateBrush* GetBrush(const char*) const { return nullptr; } };
-struct FCoreStyle { static const FCoreStyleSet& Get() { static FCoreStyleSet S; return S; } static FSlateFontInfo GetDefaultFontStyle(const ANSICHAR*, float Size) { return FSlateFontInfo{ Size }; } };
+struct FCoreStyle { static const FCoreStyleSet& Get() { static FCoreStyleSet S; return S; } static FSlateFontInfo GetDefaultFontStyle(const ANSICHAR* Face, float Size) { const std::string Name(Face); return FSlateFontInfo{ Size, Name == "Light" ? 0 : Name == "Medium" ? 2 : Name == "Bold" ? 3 : 1 }; } };
 typedef uint16 SlateIndex; enum class ESlateVertexRounding { Disabled, Enabled }; enum class ESlateDrawEffect { None };
-struct FSlateVertex { template<ESlateVertexRounding R> static FSlateVertex Make(const FSlateRenderTransform&, const FVector2f&, const FVector2f&, const FColor&) { return {}; } };
+struct FSlateVertex { FVector2f Pos; FColor Col; template<ESlateVertexRounding R> static FSlateVertex Make(const FSlateRenderTransform&, const FVector2f& InPos, const FVector2f&, const FColor& InColor) { FSlateVertex V; V.Pos = InPos; V.Col = InColor; return V; } };
+// The draw calls can be recorded (as JavaScript, for check/replay.html) by pointing GStubRecord at a string.
+inline std::string* GStubRecord = nullptr;
+inline void StubColor(std::string& Out, const FLinearColor& In) { const FColor C = In.GetClamped().ToFColorSRGB(); char Buf[64]; std::snprintf(Buf, sizeof(Buf), "[%d,%d,%d,%.4f]", C.R, C.G, C.B, In.A < 0 ? 0.0f : In.A > 1 ? 1.0f : In.A); Out += Buf; }
 struct FSlateDrawElement {
-	static void MakeBox(FSlateWindowElementList&, int32, const FPaintGeometry&, const FSlateBrush*, ESlateDrawEffect, const FLinearColor&) {}
-	static void MakeShapedText(FSlateWindowElementList&, int32, const FPaintGeometry&, FShapedGlyphSequenceRef, ESlateDrawEffect, const FLinearColor&, const FLinearColor&) {}
-	static void MakeCustomVerts(FSlateWindowElementList&, int32, const FSlateResourceHandle&, const TArray<FSlateVertex>&, const TArray<SlateIndex>&, void*, int32, int32) {}
+	static void MakeBox(FSlateWindowElementList&, int32, const FPaintGeometry& G, const FSlateBrush* Brush, ESlateDrawEffect, const FLinearColor& Tint) {
+		if (!GStubRecord) return; char Buf[160]; std::snprintf(Buf, sizeof(Buf), "{k:'b',x:%.3f,y:%.3f,w:%.3f,h:%.3f,r:%.3f,lw:%.3f,f:", G.Pos.X, G.Pos.Y, G.Size.X, G.Size.Y, Brush->OutlineSettings.CornerRadii.X, Brush->OutlineSettings.Width);
+		*GStubRecord += Buf; StubColor(*GStubRecord, Tint); *GStubRecord += ",l:"; StubColor(*GStubRecord, Brush->OutlineSettings.Color); *GStubRecord += "},\n"; }
+	static void MakeShapedText(FSlateWindowElementList&, int32, const FPaintGeometry& G, FShapedGlyphSequenceRef Seq, ESlateDrawEffect, const FLinearColor& Tint, const FLinearColor&) {
+		if (!GStubRecord) return; char Buf[160]; std::snprintf(Buf, sizeof(Buf), "{k:'t',x:%.3f,b:%.3f,c:%d,s:%.2f,a:%d,f:", G.Pos.X, G.Pos.Y + (Seq->H + Seq->B) / Seq->Scale, (int)Seq->Ch, Seq->Size, Seq->Face);
+		*GStubRecord += Buf; StubColor(*GStubRecord, Tint); *GStubRecord += "},\n"; }
+	static void MakeCustomVerts(FSlateWindowElementList&, int32, const FSlateResourceHandle&, const TArray<FSlateVertex>& Verts, const TArray<SlateIndex>& Indices, void*, int32, int32) {
+		if (!GStubRecord) return; std::string& Out = *GStubRecord; char Buf[96]; Out += "{k:'v',v:[";
+		for (const FSlateVertex& V : Verts) { std::snprintf(Buf, sizeof(Buf), "%.2f,%.2f,%d,%d,%d,%d,", V.Pos.X, V.Pos.Y, V.Col.R, V.Col.G, V.Col.B, V.Col.A); Out += Buf; }
+		Out += "],i:["; for (const SlateIndex I : Indices) { std::snprintf(Buf, sizeof(Buf), "%d,", (int)I); Out += Buf; } Out += "]},\n"; }
 };
 struct EVisibility { static const EVisibility HitTestInvisible; }; inline const EVisibility EVisibility::HitTestInvisible;
 enum class EInvalidateWidgetReason { Paint };

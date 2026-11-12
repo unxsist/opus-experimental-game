@@ -1,0 +1,101 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+/* Roboto as shipped with the engine: copy Engine/Content/Slate/Fonts/Roboto-{Light,Regular,Medium,Bold}.ttf next to this file. */
+@font-face { font-family: RLight; src: url(Roboto-Light.ttf); }
+@font-face { font-family: RRegular; src: url(Roboto-Regular.ttf); }
+@font-face { font-family: RMedium; src: url(Roboto-Medium.ttf); }
+@font-face { font-family: RBold; src: url(Roboto-Bold.ttf); }
+html,body { margin:0; background:#000; overflow:hidden; }
+canvas { display:block; }
+</style></head><body><canvas id="c"></canvas>
+<script>
+// Redraws a frame recorded from the real paint code (menu_dump, through the stub engine in stub/):
+// vertex-colored triangles, rounded boxes and single glyphs, in the order they were drawn.
+//   replay.html?frame=frame.js[&back=hub|fight|none]
+const q = new URLSearchParams(location.search);
+const loader = document.createElement('script'); loader.src = q.get('frame') || 'frame.js';
+loader.onload = () => document.fonts.load('10px RLight').then(() => Promise.all(['RRegular', 'RMedium', 'RBold'].map(f => document.fonts.load('10px ' + f)))).then(draw);
+document.head.appendChild(loader);
+
+function backdrop(g, F) {
+  const W = F.w / F.scale, H = F.h / F.scale, S = F.scale, back = q.get('back') || (F.screen === 'pause' ? 'fight' : 'hub');
+  const blob = (x, y, r, c, a) => { const rg = g.createRadialGradient(x * S, y * S, 0, x * S, y * S, r * S); rg.addColorStop(0, `rgba(${c},${a})`); rg.addColorStop(1, `rgba(${c},0)`); g.fillStyle = rg; g.fillRect(0, 0, F.w, F.h); };
+  if (back === 'none') { g.fillStyle = '#000'; g.fillRect(0, 0, F.w, F.h); return; }
+  if (back === 'fight') {   // a frozen fight: bright, busy, the worst case for reading anything on top
+    const bg = g.createLinearGradient(0, 0, 0, F.h); bg.addColorStop(0, '#0a1020'); bg.addColorStop(1, '#101a2c'); g.fillStyle = bg; g.fillRect(0, 0, F.w, F.h);
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#17202e'; g.fillRect(0, H * 0.7 * S, F.w, F.h);
+    for (let i = 0; i < 9; i++) { const x = rnd() * W, y = rnd() * H * 0.9, r = 60 + rnd() * 170; blob(x, y, r, `255,${150 + rnd() * 80 | 0},60`, 0.75); blob(x, y, r * 0.3, '255,255,240', 0.95); }
+    for (let i = 0; i < 130; i++) { const x = rnd() * W, y = rnd() * H, an = rnd() * 7, c = rnd() < 0.5 ? '120,220,255' : '255,180,110'; g.strokeStyle = `rgba(${c},0.95)`; g.lineWidth = 3 * S; g.beginPath(); g.moveTo(x * S, y * S); g.lineTo((x + Math.cos(an) * 26) * S, (y + Math.sin(an) * 26) * S); g.stroke(); blob(x, y, 26, c, 0.6); }
+    return;
+  }
+  // the hub: the robot on its stand at 28% / 55%
+  const bg = g.createLinearGradient(0, 0, 0, F.h); bg.addColorStop(0, '#06090f'); bg.addColorStop(1, '#0b1018'); g.fillStyle = bg; g.fillRect(0, 0, F.w, F.h);
+  const x = W * 0.28, y = H * 0.55;
+  for (let i = 0; i < 7; i++) { g.fillStyle = i % 2 ? '#0a0e15' : '#080b11'; g.fillRect((x - 620 + i * 330) * S, 0, 120 * S, H * 0.78 * S); }
+  blob(x + 500, y - 300, 520, '120,150,255', 0.16); blob(x, y, 520, '44,198,255', 0.42); blob(x - 260, y + 200, 300, '255,170,90', 0.2);
+  g.fillStyle = '#0d131c'; g.fillRect(0, H * 0.8 * S, F.w, F.h); g.fillStyle = '#18222f'; g.fillRect(0, H * 0.8 * S, F.w, 4 * S);
+  g.fillStyle = '#141c28'; g.fillRect((x - 190) * S, (y + 150) * S, 380 * S, 26 * S); g.fillRect((x - 16) * S, (y + 110) * S, 32 * S, 190 * S);
+  g.fillStyle = '#1b2533'; g.beginPath(); g.roundRect((x - 52) * S, (y + 6) * S, 104 * S, 96 * S, 22 * S); g.fill();
+  blob(x, y - 56, 150, '255,255,255', 0.75); g.fillStyle = 'rgb(202,240,255)'; g.beginPath(); g.arc(x * S, (y - 56) * S, 62 * S, 0, 7); g.fill();
+}
+
+// One batch of triangles, rasterized here (the canvas has no vertex-colored triangles): color and alpha
+// interpolated across each triangle, each triangle blended over the ones before it. No smoothing of its own:
+// the painter feathers its edges itself, exactly as in Slate.
+function triangles(g, F, item) {
+  const S = F.scale, v = item.v, idx = item.i, n = v.length / 6;
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let k = 0; k < n; k++) { const x = v[k * 6] * S, y = v[k * 6 + 1] * S; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(F.w, Math.ceil(x1)); y1 = Math.min(F.h, Math.ceil(y1));
+  const w = x1 - x0, h = y1 - y0; if (w <= 0 || h <= 0) return;
+  const acc = new Float32Array(w * h * 4);   // premultiplied
+  // Corners snapped to 1/16 pixel and edges evaluated in whole numbers, with the top-left rule: a pixel whose
+  // center lies exactly on an edge two triangles share belongs to exactly one of them, as on a GPU. (A one pixel
+  // hairline is two feather strips meeting on the pixel centers: without the rule it comes out dashed.)
+  const fx = k => Math.round((v[k] * S - x0) * 16), fy = k => Math.round((v[k + 1] * S - y0) * 16);
+  for (let t = 0; t < idx.length; t += 3) {
+    let a = idx[t] * 6, b = idx[t + 1] * 6, c = idx[t + 2] * 6;
+    if (v[a + 5] + v[b + 5] + v[c + 5] === 0) continue;
+    let ax = fx(a), ay = fy(a), bx = fx(b), by = fy(b), cx = fx(c), cy = fy(c);
+    let area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); if (area === 0) continue;
+    if (area < 0) { [b, c] = [c, b]; [bx, cx] = [cx, bx]; [by, cy] = [cy, by]; area = -area; }
+    const bias = (x1, y1, x2, y2) => { const A = -(y2 - y1), B = x2 - x1; return (A > 0 || (A === 0 && B > 0)) ? 0 : -1; };
+    const b0 = bias(bx, by, cx, cy), b1 = bias(cx, cy, ax, ay), b2 = bias(ax, ay, bx, by);
+    const minX = Math.max(0, Math.floor(Math.min(ax, bx, cx) / 16)), maxX = Math.min(w - 1, Math.ceil(Math.max(ax, bx, cx) / 16));
+    const minY = Math.max(0, Math.floor(Math.min(ay, by, cy) / 16)), maxY = Math.min(h - 1, Math.ceil(Math.max(ay, by, cy) / 16));
+    for (let py = minY; py <= maxY; py++) for (let px = minX; px <= maxX; px++) {
+      const sx = px * 16 + 8, sy = py * 16 + 8;
+      const e0 = (cx - bx) * (sy - by) - (cy - by) * (sx - bx), e1 = (ax - cx) * (sy - cy) - (ay - cy) * (sx - cx), e2 = (bx - ax) * (sy - ay) - (by - ay) * (sx - ax);
+      if (e0 + b0 < 0 || e1 + b1 < 0 || e2 + b2 < 0) continue;
+      const w0 = e0 / area, w1 = e1 / area, w2 = e2 / area;
+      const al = (w0 * v[a + 5] + w1 * v[b + 5] + w2 * v[c + 5]) / 255; if (al <= 0) continue;
+      const o = (py * w + px) * 4, inv = 1 - al;
+      acc[o] = (w0 * v[a + 2] + w1 * v[b + 2] + w2 * v[c + 2]) * al + acc[o] * inv;
+      acc[o + 1] = (w0 * v[a + 3] + w1 * v[b + 3] + w2 * v[c + 3]) * al + acc[o + 1] * inv;
+      acc[o + 2] = (w0 * v[a + 4] + w1 * v[b + 4] + w2 * v[c + 4]) * al + acc[o + 2] * inv;
+      acc[o + 3] = al + acc[o + 3] * inv;
+    }
+  }
+  const img = new ImageData(w, h), d = img.data;
+  for (let o = 0; o < acc.length; o += 4) { const al = acc[o + 3]; if (al <= 0) continue; d[o] = acc[o] / al; d[o + 1] = acc[o + 1] / al; d[o + 2] = acc[o + 2] / al; d[o + 3] = al * 255; }
+  const off = new OffscreenCanvas(w, h); off.getContext('2d').putImageData(img, 0, 0); g.drawImage(off, x0, y0);
+}
+
+function draw() {
+  const F = window.FRAME, cv = document.getElementById('c'); cv.width = F.w; cv.height = F.h;
+  const g = cv.getContext('2d'), S = F.scale, faces = ['RLight', 'RRegular', 'RMedium', 'RBold'], css = c => `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`;
+  backdrop(g, F);
+  for (const item of F.items) {
+    if (item.k === 'v') triangles(g, F, item);
+    else if (item.k === 't') { g.font = `${item.s * 96 / 72 * S}px ${faces[item.a]}`; g.textBaseline = 'alphabetic'; g.fillStyle = css(item.f); g.fillText(String.fromCharCode(item.c), Math.round(item.x * S), Math.round(item.b * S)); }
+    else if (item.k === 'b') {   // Slate's rounded box: the outline lies inside the box
+      const r = Math.min(item.r, item.w / 2, item.h / 2) * S, lw = item.lw * S;
+      if (item.f[3] > 0.002) { g.beginPath(); g.roundRect(item.x * S, item.y * S, item.w * S, item.h * S, r); g.fillStyle = css(item.f); g.fill(); }
+      if (lw > 0 && item.l[3] > 0.002) { g.beginPath(); g.roundRect(item.x * S + lw / 2, item.y * S + lw / 2, item.w * S - lw, item.h * S - lw, Math.max(r - lw / 2, 0)); g.strokeStyle = css(item.l); g.lineWidth = lw; g.stroke(); }
+    }
+  }
+  document.title = 'done';
+}
+</script></body></html>

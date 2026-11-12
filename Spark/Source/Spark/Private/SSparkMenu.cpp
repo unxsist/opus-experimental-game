@@ -1372,8 +1372,23 @@ SSparkMenu::FWordmark SSparkMenu::PaintWordmark(FPainter& P, const FVector2f& Sc
 	const FLinearColor Dark = Srgb(InkRgb);
 	// (On a narrow screen the dark starts later and rises faster, so it never reaches the robot.)
 	const float Fade = FMath::Clamp(Out.Left - (Screen.X * RobotAtX + 150.0f), 120.0f, 420.0f);
-	Sheet(P, Out.Left - Fade, -2.0f, Fade, Screen.Y + 4.0f, WithAlpha(Dark, 0.0f), WithAlpha(Dark, 0.72f * A), false);
-	Sheet(P, Out.Left, -2.0f, Screen.X - Out.Left + 2.0f, Screen.Y + 4.0f, WithAlpha(Dark, 0.72f * A), WithAlpha(Dark, 0.86f * A), false);
+	{
+		// One shape with three stops (clear, dark at the word's left edge, darker at the screen's): two sheets side by
+		// side would overlap by their feathered edges and leave a seam. The fan from the first corner keeps every
+		// triangle's color running left to right.
+		const float Top = -2.0f;
+		const float Bottom = Screen.Y + 2.0f;
+		const FLinearColor Clear = WithAlpha(Dark, 0.0f);
+		const FLinearColor Knee = WithAlpha(Dark, 0.72f * A);
+		const FLinearColor Deep = WithAlpha(Dark, 0.86f * A);
+		const FVector2f Points[6] = { FVector2f(Out.Left, Top), FVector2f(Screen.X + 2.0f, Top), FVector2f(Screen.X + 2.0f, Bottom),
+			FVector2f(Out.Left, Bottom), FVector2f(Out.Left - Fade, Bottom), FVector2f(Out.Left - Fade, Top) };
+		const FLinearColor Colors[6] = { Knee, Deep, Deep, Knee, Clear, Clear };
+		if (A > 0.002f)
+		{
+			P.Poly(Points, Colors, 6);
+		}
+	}
 	PaintMotes(P, Screen, A);
 	PaintFrame(P, Screen, A);
 

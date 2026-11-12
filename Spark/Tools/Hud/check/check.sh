@@ -20,3 +20,17 @@ if [ "$1" = "run" ]; then
   ASAN_OPTIONS=detect_leaks=0 "$OUT/menu_run"
   rm -rf "$OUT"
 fi
+#   check.sh picture <out.png> <screen> <w> <h> [key=value ...]
+#                       the real paint code as a picture: menu_dump.cpp paints one frame through the stub engine, which
+#                       records the draw calls; replay.html redraws them in headless Chromium with the engine's fonts
+#                       (Roboto-*.ttf next to replay.html). Screens and keys: see the top of menu_dump.cpp.
+if [ "$1" = "picture" ]; then
+  PNG="$(realpath "$2")"; SCREEN="$3"; W="${4:-1920}"; H="${5:-1080}"; shift 5 || true
+  OUT="$(mktemp -d)"
+  clang++ $FLAGS -O2 -Wno-everything "$HERE/menu_dump.cpp" -o "$OUT/menu_dump"
+  "$OUT/menu_dump" "$HERE/frame.js" "$SCREEN" "$W" "$H" "$@"
+  chromium --headless=new --no-sandbox --disable-gpu --hide-scrollbars --allow-file-access-from-files --window-size="$W,$H" \
+    --virtual-time-budget=20000 --screenshot="$PNG" "file://$HERE/replay.html?frame=frame.js" >/dev/null 2>&1
+  rm -rf "$OUT" "$HERE/frame.js"
+  echo "$PNG"
+fi

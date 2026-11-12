@@ -51,7 +51,8 @@ static const FSparkLevelInfo GLevels[] = { { u"THE SUMP", u"Where dead machines 
 	{ u"THE DATA CORE", u"Every thought the machine ever had. Still running. Still angry.", u"datacore" }, { u"THE CLEANROOM", u"White. Silent. Guarded.", u"cleanroom" } };
 static FSparkAugment GAugments[12];
 TConstArrayView<FSparkLevelInfo> SparkData::Levels() { return TConstArrayView<FSparkLevelInfo>{ GLevels, 4 }; }
-TConstArrayView<FSparkAugment> SparkData::Augments() { return TConstArrayView<FSparkAugment>{ GAugments, 12 }; }
+static TConstArrayView<FSparkAugment> GDumpAugments;   // menu_dump.cpp swaps in the save the mock shows
+TConstArrayView<FSparkAugment> SparkData::Augments() { return GDumpAugments.Num() > 0 ? GDumpAugments : TConstArrayView<FSparkAugment>{ GAugments, 12 }; }
 
 // ---- driving the widget ----
 static FGeometry Geo;
