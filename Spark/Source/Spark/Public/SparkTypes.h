@@ -50,6 +50,7 @@ namespace Spark
 		float ShaftCandelas = 9000.0f;
 		float FightDim = 1.0f;           // how much of the key and fill light is left while the gates are shut
 		float Alarm = 1.0f;              // the red lockdown light, turned down where the walls are glass
+		float RobotShade = 0.0f;         // a soft patch of dark behind the robot, so a pale robot holds against a pale wall
 	};
 	inline FPalette Palette()
 	{
@@ -63,7 +64,7 @@ namespace Spark
 			P.Fill = FLinearColor(0.62f, 0.82f, 0.90f); P.FillLux = 1.1f;
 			P.Sky = FLinearColor(0.42f, 0.68f, 1.0f); P.SkyGlow = 0.95f;
 			P.Lamp = FLinearColor(1.0f, 0.90f, 0.72f);
-			P.Bloom = 0.8f; P.BloomThreshold = 0.9f; P.RobotHaze = 0.6f; P.RobotLight = 0.42f; P.Vignette = 0.4f; P.FightDim = 0.45f; P.Alarm = 0.6f;
+			P.Bloom = 0.8f; P.BloomThreshold = 0.9f; P.RobotHaze = 0.6f; P.RobotLight = 0.42f; P.Vignette = 0.4f; P.FightDim = 0.45f; P.Alarm = 0.6f; P.RobotShade = 0.42f;
 			break;
 		case 2:  // The Data Core: black glass, violet dusk, magenta through the gaps.
 			P.Moon = FLinearColor(0.50f, 0.34f, 1.0f); P.MoonLux = 7.0f;
@@ -80,7 +81,7 @@ namespace Spark
 			P.Fill = FLinearColor(0.90f, 0.95f, 1.0f); P.FillLux = 1.6f;
 			P.Sky = FLinearColor(0.80f, 0.88f, 1.0f); P.SkyGlow = 0.85f;
 			P.Lamp = FLinearColor(0.85f, 0.95f, 1.0f);
-			P.Bloom = 0.7f; P.BloomThreshold = 0.9f; P.RobotHaze = 0.4f; P.RobotLight = 0.38f; P.Vignette = 0.3f; P.FightDim = 0.12f;
+			P.Bloom = 0.7f; P.BloomThreshold = 0.9f; P.RobotHaze = 0.4f; P.RobotLight = 0.38f; P.Vignette = 0.3f; P.FightDim = 0.12f; P.RobotShade = 0.5f;
 			break;
 		case 4:  // The workshop: a dark room, warm work lights, a cool edge from the door.
 			P.Moon = FLinearColor(0.50f, 0.66f, 1.0f); P.MoonLux = 0.9f;

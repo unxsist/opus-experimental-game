@@ -211,6 +211,8 @@ private:
 	int32 OrbWeapon = -1;
 	bool bAugFins = false;
 	float RobotLight = 1.0f;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> ShadeDisc;
 	int32 LumenRun = 0;
 	float MirrorCooldown = 0.0f;
 	FVector DashFrom = FVector::ZeroVector;

@@ -257,6 +257,21 @@ def build_holo():
     return g.finish()
 
 
+def build_shade():
+    """A soft round patch of dark, hung behind the robot in bright places so a pale robot never
+    dissolves into a pale wall. Drawn on the engine's Plane (UV 0..1)."""
+    g = Graph(MAT, "M_Shade", blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, shading_model=UNLIT, two_sided=True)
+    uv = g.node(unreal.MaterialExpressionTextureCoordinate)
+    strength = g.scalar("Strength", 0.4)
+    black = g.vector("Color", (0.0, 0.0, 0.0, 1))
+    op = g.custom("float d = saturate(1.0 - length(UV - 0.5) * 2.0); return Strength * d * d * (3.0 - 2.0 * d);", ["UV", "Strength"], F1, "ShadeOpacity")
+    g.link(uv, "", op, "UV")
+    g.link(strength, "", op, "Strength")
+    g.out(black, "", MP.MP_EMISSIVE_COLOR)
+    g.out(op, "", MP.MP_OPACITY)
+    return g.finish()
+
+
 def build_beam():
     """Light barriers: a curtain of streaming light."""
     g = Graph(MAT, "M_Beam", blend_mode=unreal.BlendMode.BLEND_ADDITIVE, shading_model=UNLIT, two_sided=True)
@@ -281,6 +296,7 @@ def main():
     build_glow()
     build_glow_inst()
     build_holo()
+    build_shade()
     build_beam()
 
     def hull_mi(name, tex_name, meters, tint, rough=1.0, metal=0.7, normal=1.0, top="metal_plate"):

@@ -202,6 +202,25 @@ void ASparkCharacter::BeginPlay()
 	}
 	CoreLight->SetVolumetricScatteringIntensity(Spark::Palette().RobotHaze);
 	RobotLight = Spark::Palette().RobotLight;
+	if (Spark::Palette().RobotShade > 0.0f && !bHub)
+	{
+		// A soft patch of dark that travels behind the robot, just in front of the scenery.
+		if (UMaterialInterface* Shade = Spark::Material(TEXT("M_Shade")))
+		{
+			ShadeDisc = NewObject<UStaticMeshComponent>(this);
+			ShadeDisc->SetStaticMesh(Spark::Shape(TEXT("Plane")));
+			ShadeDisc->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			ShadeDisc->SetCastShadow(false);
+			ShadeDisc->SetupAttachment(GetCapsuleComponent());
+			ShadeDisc->RegisterComponent();
+			ShadeDisc->SetRelativeLocation(FVector(0.0f, -70.0f, 8.0f));
+			ShadeDisc->SetRelativeRotation(FRotator(0.0f, 0.0f, 90.0f));
+			ShadeDisc->SetRelativeScale3D(FVector(4.6f, 4.6f, 1.0f));
+			UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Shade, this);
+			Mid->SetScalarParameterValue(TEXT("Strength"), Spark::Palette().RobotShade);
+			ShadeDisc->SetMaterial(0, Mid);
+		}
+	}
 	SparkMPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_Spark.MPC_Spark"));
 	ApplyPolarity(false);
 	CameraDistance = Tune::CameraDistance;
