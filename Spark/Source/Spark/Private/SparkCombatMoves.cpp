@@ -1036,8 +1036,9 @@ bool ASparkCharacter::TickBot(ASparkLevel* Level, float DeltaTime)
 	BotSwitchClock -= DeltaTime;
 	// Nobody concentrates for a whole level: every few seconds its guard drops for a moment
 	// (longer and more often the further it has come, where a real player is busiest).
-	const float Tired = 0.25f * FMath::Clamp(Spark::LevelIndex, 0, 3);
-	const bool bLapse = Tired > 0.0f && !Level->IsSurgeActive() && !Level->IsChaseActive() && FMath::Fmod(Clock, 4.2f) < 0.5f + 0.9f * Tired;
+	static const float LapseOf[] = { 0.0f, 1.5f, 1.9f, 1.2f };   // seconds out of every 4.2, per level (tuned so each run shows a fight, not a walkover)
+	const float Tired = LapseOf[FMath::Clamp(Spark::LevelIndex, 0, 3)];
+	const bool bLapse = Tired > 0.0f && !Level->IsSurgeActive() && !Level->IsChaseActive() && FMath::Fmod(Clock, 4.2f) < Tired;
 	if (bBolt && Incoming != Polarity && BotSwitchClock <= 0.0f && !bLapse)
 	{
 		// Quick, not perfect: it reads a bolt's color late, and cannot flicker between the two.
