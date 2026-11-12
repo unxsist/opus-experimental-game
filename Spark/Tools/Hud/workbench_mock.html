@@ -517,41 +517,47 @@ function fauxPanel(u) {
   g.restore();
 }
 function paintIntro() {
-  const t = T, panels = 4, index = 1, bar = Math.round(H * 0.105);
+  const t = T, panels = 4, index = +(q.get('panel') || 1), bar = Math.round(H * 0.105);
+  const tint = index % 2 === 0 ? Cyan : Amber, tintLt = mix(tint, WhiteC, 0.45);   // the two lights take turns
   const hasArt = q.get('noart') !== '1';
   if (hasArt) fauxPanel(clamp01(t / IntroPanel.seconds));
-  else { P.gradY(0, W, 0, H, [6, 10, 16], 1, 1); P.gradY(0, W, 0, H, Cyan, 0.02, 0.10); P.glowE(W * 0.5, H * 0.45, 700, 380, Cyan, 0.10); }
-  // the cut: a hard white frame that is gone in a blink, then the picture
-  const cut = Math.exp(-14 * t); P.rect(0, 0, W, H, WhiteC, 0.85 * cut);
+  else { P.rect(0, 0, W, H, [5, 8, 13], 1); P.gradY(0, W, 0, H, tint, 0.0, 0.10); P.glowE(W * 0.5, H * 0.45, 760, 400, tint, 0.12); for (let i = 0; i < 9; i++) P.line(W * 0.5 + (i - 4) * 150, bar, W * 0.5 + (i - 4) * 420, H - bar, 1, WhiteC, 0.0, 0.05); }
   P.vignette(BlackC, 0.6, 0.45);
+  // the cut: the gutters slam open from the middle, with a white frame that is gone in a blink
+  const open = eo(phase(t, 0, 0.22));
+  if (open < 1) { const half = W / 2 * (1 - open); P.rect(0, 0, half, H, BlackC, 1); P.rect(W - half, 0, half, H, BlackC, 1); P.line(half, 0, half, H, 2, WhiteC, 1 - open, 1 - open); P.line(W - half, 0, W - half, H, 2, WhiteC, 1 - open, 1 - open); }
+  P.rect(0, 0, W, H, WhiteC, 0.5 * Math.exp(-16 * t));
   // letterbox
   P.rect(0, 0, W, bar, BlackC, 1); P.rect(0, H - bar, W, bar, BlackC, 1);
   P.line(0, bar, W, bar, 1, WhiteC, 0.16, 0.16); P.line(0, H - bar, W, H - bar, 1, WhiteC, 0.16, 0.16);
-  // caption: line by line, word by word, on a dark band that grows with it
-  const lines = []; for (const para of IntroPanel.text.split('\n')) lines.push(...wrap(para, F.Caption, W - 2 * 220));
-  const pitch = 48, baseY = H - bar - 64 - (lines.length - 1) * pitch;
-  P.gradY(0, W, baseY - 150, H - bar, BlackC, 0, 0.82);
-  let wordIndex = 0; const perWord = 0.11, start = 0.45;
+  // the caption: a narration box in a bottom corner (left, then right, turn about), its words landing one by one
+  const lines = []; for (const para of IntroPanel.text.split('\n')) lines.push(...wrap(para, F.Caption, 860));
+  const pitch = 46, padX = 30, padY = 24, textW = Math.max(...lines.map(l => P.measure(l, F.Caption)));
+  const boxW = textW + 2 * padX, boxH = (lines.length - 1) * pitch + capH(25) + 2 * padY;
+  const right = index % 2 === 1, slide = (1 - eo(phase(t, 0.12, 0.3))) * (right ? 40 : -40), boxA = phase(t, 0.12, 0.2);
+  const bx = (right ? W - 150 - boxW : 150) + slide, by = H - bar - 56 - boxH;
+  P.glowE(bx + boxW / 2, by + boxH / 2, boxW * 0.75, boxH * 1.5, BlackC, 0.55 * boxA);
+  P.box(bx, by, boxW, boxH, 2, Ink, 0.86 * boxA, WhiteC, 0.14 * boxA, 1);
+  P.rect(bx - 5, by, 5, boxH, tintLt, boxA); P.glowE(bx - 3, by + boxH / 2, 26, boxH * 0.7, tint, 0.6 * boxA);
+  let wordIndex = 0; const perWord = 0.09, start = 0.4;
   lines.forEach((line, li) => {
-    const y = baseY + li * pitch, total = P.measure(line, F.Caption); let x = W / 2 - total / 2;
+    const y = by + padY + capH(25) + li * pitch; let x = bx + padX;
     for (const word of line.split(' ')) {
-      const wt = phase(t, start + wordIndex * perWord, 0.22), a = eo(wt);
-      P.text(word, F.Caption, x, y + 10 * (1 - a), BlackC, 0.7 * a); // shadow pass sits 2 px lower in the port
-      P.text(word, F.Caption, x, y - 2 + 10 * (1 - a), WhiteC, a);
-      if (wt > 0 && wt < 1) P.glowE(x + P.measure(word, F.Caption) / 2, y - 12, 80, 30, Cyan, 0.35 * (1 - wt));
-      x += P.measure(word + ' ', F.Caption) + F.Caption.track / 1000 * P.px(F.Caption.size); wordIndex++;
+      const wt = phase(t, start + wordIndex * perWord, 0.18), a = eo(wt);
+      if (wt > 0 && wt < 1) P.glowE(x + P.measure(word, F.Caption) / 2, y - 12, 90, 34, tint, 0.5 * (1 - wt));
+      P.text(word, F.Caption, x, y + 9 * (1 - a), mix(tintLt, WhiteC, a), a);
+      x += P.measure(word, F.Caption) + P.measure(' ', F.Caption) + 2 * F.Caption.track / 1000 * P.px(F.Caption.size); wordIndex++;
     }
   });
   const done = phase(t, start + wordIndex * perWord, 0.3);
-  P.fadeLine(W / 2, baseY + (lines.length - 1) * pitch + 26, 180 * eo(done), 1, Lt, 0.9 * done); P.spark(W / 2, baseY + (lines.length - 1) * pitch + 26, 5, WhiteC, done, t * 0.35);
-  // counter (top left, in the bar) and prompts (bottom right, in the bar)
+  if (done > 0) { const mx = bx + boxW - 16, my = by + boxH - 14, beat = 0.5 + 0.5 * Math.sin(t * 5); P.glow(mx, my, 12, tint, 0.8 * done); P.diamond(mx, my, 3.5 + beat, WhiteC, done, true); }
+  // the level's name, the panel counter, the time left on this panel, the prompts
   P.text('THE SUMP', F.Kicker, Margin, bar / 2 + capH(10) / 2, Lt, 0.9);
   for (let i = 0; i < panels; i++) { const x = W / 2 + (i - (panels - 1) / 2) * 34, on = i === index, seen = i < index;
     P.line(x - 13, bar / 2, x + 13, bar / 2, 2, WhiteC, on || seen ? 0.9 : 0.22, on || seen ? 0.9 : 0.22);
-    if (on) { P.glowE(x, bar / 2, 26, 10, Cyan, 0.8); } }
+    if (on) { P.glowE(x, bar / 2, 26, 10, tint, 0.9); } }
   P.text(`0${index + 1} / 0${panels}`, F.Label, W - Margin, bar / 2 + capH(8) / 2, WhiteC, 0.6, 1);
-  // time left on this panel: a hairline along the bottom bar's edge
-  P.line(0, H - bar, W * clamp01(t / IntroPanel.seconds), H - bar, 2, Lt, 0.2, 0.95);
+  P.line(0, H - bar, W * clamp01(t / IntroPanel.seconds), H - bar, 2, tintLt, 0.2, 0.95);
   let x = W - Margin; const cy = H - bar / 2;
   x -= P.measure('SKIP', F.Prompt); P.text('SKIP', F.Prompt, x, cy + capH(9) / 2, WhiteC, 0.6); x -= keyW('ESC', false) + 10; key('ESC', x, cy, false, 0.8);
   x -= 34 + P.measure('NEXT', F.Prompt); P.text('NEXT', F.Prompt, x, cy + capH(9) / 2, WhiteC, 0.8); x -= keyW('SPACE', false) + 10; key('SPACE', x, cy, false, 1);
