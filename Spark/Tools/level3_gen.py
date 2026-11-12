@@ -1,148 +1,139 @@
 #!/usr/bin/env python3
-"""Draws Level 03, "The Ascent", and writes it to Source/Spark/Private/Levels/Level03.inl.
+"""Draws Level 02, "The Spire": a tower climbed floor by floor, then a race up its shaft ahead of
+a rising surge. Writes Source/Spark/Private/Levels/Level02.inl (and Tools/out/Level02.txt)."""
+from levelkit import Grid
 
-Updraft shafts carry you up through the machine; at the top the grinder wakes and chases you out.
-Coordinates: x to the right, y up from the bottom row. Legend in SparkLevel.h.
-"""
-import os
+W, H = 46, 72
+g = Grid(W, H)
+L, R = 2, 43                       # interior columns
 
-W, H = 300, 42
-g = [[" "] * W for _ in range(H)]
+g.fill(0, 0, W - 1, 3)
+g.fill(0, 0, 1, H - 1)             # the tower's walls
+g.fill(W - 2, 0, W - 1, H - 1)
 
+# --- Floor A (stand on y = 4), heading right: first enemy, a saw, a spring up ---------------------
+A = 4
+g.put(4, A, "S")
+g.put(8, A + 1, "5")               # hint: dash through enemies
+g.put(15, A, "m")
+g.motes(10, 20, A + 1)
+g.put(22, A, "C")
+g.put(27, A, "O")                  # a saw sweeping the floor: jump it
+g.row(28, 32, A, "=")
+g.motes(27, 32, A + 3, 1)
+g.put(43, A, "%")                  # spring pad against the wall: up the right-hand shaft
 
-def put(x, y, ch):
-    if 0 <= x < W and 0 <= y < H:
-        g[y][x] = ch
+# --- Floor B (y = 9), heading left: a brittle bridge under turret fire, a spring up ---------------
+B = 9
+g.fill(L, B - 2, 40, B - 1)
+g.fill(41, A + 2, 43, B + 1, "<")
+g.put(35, B, "C")
+g.put(33, B + 1, "8")              # hint: your own color cannot hurt you
+g.fill(23, B - 2, 30, B - 1, " ")
+g.row(23, 30, B - 1, "~")
+g.motes(23, 30, B + 1)
+g.put(13, B, "t")
+g.put(8, B, "C")
+g.put(2, B, "%")
 
+# --- Floor C (y = 14), heading right: two sockets, a door, a face to kick up ----------------------
+C = 14
+g.fill(5, C - 2, R, C - 1)
+g.fill(2, B + 2, 4, C + 1, ">")
+g.put(10, C, "C")
+g.put(12, C + 1, "7")              # hint: light every socket
+g.put(14, C, "1")                  # the first socket: the clock starts
+g.put(17, C, "m")
+# The second socket waits across a pit, on a bridge of the other color: switch in the air, be quick.
+g.fill(21, C - 2, 31, C - 1, " ")
+g.row(21, 24, C - 1, "B")
+g.put(19, C, "(")
+g.col(26, C, C + 3, ")")
+g.row(27, 31, C - 1, "A")
+g.put(29, C, "1")
+g.col(34, C, C + 3, "!")
+g.put(36, C, "C")
+g.fill(38, C, R, C + 5)            # a sheer face, six high
+g.col(37, C + 1, C + 6, "k")
 
-def fill(x0, y0, x1, y1, ch="#"):
-    for y in range(y0, y1 + 1):
-        for x in range(x0, x1 + 1):
-            put(x, y, ch)
+# --- Floor D (y = 20), heading left: a spring, a long glide past a sentry, a power cell, the lift --
+D = 20
+g.fill(L + 3, D - 2, 34, D - 1)
+g.put(42, D, "<"); g.put(43, D, "<")
+g.put(41, D, "<")
+g.put(31, D, "C")
+g.put(30, D + 1, "6")              # hint: hold jump to glide
+g.put(29, D, "%")
+g.fill(16, D - 2, 26, D - 1, " ")  # the chasm (falls back to floor C)
+g.fill(12, D + 1, 28, D + 5, "g")  # glide here
+g.put(20, D + 4, "v")
+g.put(8, D, "K")
+g.put(5, D, "L")
+g.put(2, D - 1, "V")
+g.col(2, D, D + 7, ":")
 
+# --- Floor E (y = 28): the top of the lift. A breath, then the surge wakes and the race begins -------
+E = 28
+g.fill(5, E - 2, R, E - 1)
+for x in (2, 3, 4):
+    g.put(x, E, ">")
+g.put(8, E, "C")
+g.put(10, E, "W")                  # two lasers, out of step
+g.col(12, E, E + 3, "l")
+g.col(15, E, E + 3, "l")
+g.put(18, E + 2, "R")              # the surge wakes when the robot rises past here
+g.put(19, E, "%")
 
-def row(x0, x1, y, ch):
-    fill(x0, y, x1, y, ch)
+# --- The shaft: straight up, the surge behind -----------------------------------------------------
+S1 = E + 5                         # ledge 1
+g.fill(22, S1 - 2, 28, S1 - 1)
+g.put(24, S1, "C")
+g.motes(25, 27, S1 + 1)
+g.put(32, S1 + 1, "v")             # a chain of sentries over the gap
+g.put(36, S1 + 1, "v")
+g.fill(30, S1 + 2, 36, S1 + 2, "g")   # autopilot: glide the gap (it shoots the sentries now)
+g.fill(37, S1 - 2, R, S1 - 1)      # ledge 2
+g.put(43, S1, "%")
+S2 = S1 + 5                        # ledge 3, heading left
+g.fill(41, S1 + 2, 43, S2 + 1, "<")
+g.fill(34, S2 - 2, 40, S2 - 1)
+g.row(28, 33, S2 - 1, "~")         # brittle plates
+g.motes(28, 33, S2 + 1)
+g.fill(18, S2, 27, S2 + 5)         # a face to kick up
+g.col(28, S2 + 1, S2 + 6, "k")
+S3 = S2 + 6                        # on top of the block, heading left
+g.put(22, S3, "m")
+g.put(26, S3, "C")
+g.fill(12, S3, 12, S3 + 12)        # the updraft's guard
+g.fill(15, S3 + 4, 15, S3 + 12)
+g.fill(13, S3 - 4, 14, S3 + 12, "f")
+g.fill(11, S3 - 6, 16, S3 - 5)     # the fan's housing
+TOP = S3 + 13
+g.fill(L, TOP - 2, 11, TOP - 1)
+g.put(8, TOP, "K")
+g.put(4, TOP, "E")
+g.fill(0, TOP + 9, W - 1, H - 1)   # the roof
 
+# --- Company: the tower is not empty any more --------------------------------------------------------
+g.put(20, A + 4, "z")              # floor A: a swarm over the mite
+g.put(34, A, "&")
+g.put(36, A, "&")
+g.put(18, B + 3, "z")              # floor B: a swarm joins the turret
+g.put(30, E, "T")                  # floor E: a storm turret sweeps the laser hall
+g.put(28, E, "&")
+g.put(32, E, "&")
+g.put(31, S2 + 4, "M")             # the shaft: bombers hunt the climber
+g.put(36, S2 + 5, "M")
+g.put(24, S3 + 4, "z")
+g.put(8, TOP + 4, "w")
+g.put(14, D + 4, "z")              # floor D: a swarm waits where the glide lands
+g.put(23, E + 4, "v")              # floor E: sentries over the lasers, a brute behind the storm turret
+g.put(26, E + 5, "v")
+g.put(42, E, "<")                  # autopilot: knocked down here? turn back to the pad
+g.put(43, E, "<")
+g.fill(18, E + 3, 20, E + 5, ">")  # and head right again once it has thrown you
+g.put(26, S2 + 4, "z")             # the shaft: more on your back
+g.put(6, TOP + 3, "z")
 
-def col(x, y0, y1, ch):
-    fill(x, y0, x, y1, ch)
-
-
-def motes(x0, x1, y, step=2):
-    for x in range(x0, x1 + 1, step):
-        put(x, y, "o")
-
-
-F = 4
-
-# --- 1. The bottom of the shaft ------------------------------------------------------------------
-fill(0, 0, 21, F - 1)
-fill(0, F, 1, H - 1)
-put(4, F, "S")
-motes(8, 14, F + 1)
-
-# --- 2. First updraft: ride the fan wind up the face ----------------------------------------------
-fill(20, F, 21, F + 10, "f")
-fill(22, 0, 60, F + 8)              # the face; its top is the next floor
-fill(17, F + 4, 19, F + 16)         # a guard so the wind can't carry you off to the left
-T1 = F + 9
-motes(25, 29, T1 + 1)
-put(33, T1 + 3, "P")
-put(39, T1 + 3, "P")
-motes(35, 37, T1 + 1, 1)
-put(46, T1, "C")
-
-# --- 3. Stairs of light: a different color on every step ---------------------------------------------
-row(63, 66, T1, "B")
-col(68, T1 + 1, T1 + 5, "x")
-row(69, 72, T1 + 1, "A")
-col(74, T1 + 2, T1 + 6, "x")
-row(75, 78, T1 + 2, "B")
-motes(64, 77, T1 + 5, 3)
-fill(81, 0, 140, T1 + 3)
-T2 = T1 + 4
-
-# --- 4. Gates and the second updraft ------------------------------------------------------------------
-put(84, T2, "C")
-put(88, T2, "x")                    # amber for the gate
-fill(90, T2 + 5, 94, H - 1)
-col(92, T2, T2 + 4, "a")
-motes(94, 97, T2 + 1, 1)
-fill(100, T2, 101, T2 + 11, "f")
-fill(100, T2 + 6, 101, T2 + 6, "x")  # in the wind: back to cyan
-fill(102, T2, 140, T2 + 9)
-fill(97, T2 + 4, 99, T2 + 17)
-T3 = T2 + 10
-fill(103, T3 + 5, 107, H - 1)
-col(105, T3, T3 + 4, "b")
-put(110, T3, "C")
-motes(112, 118, T3 + 1)
-motes(125, 126, T3 + 1, 1)
-
-# --- 5. The leap: two dashes through crystals -----------------------------------------------------------
-col(143, T3 - 2, T3 + 5, "u")
-put(146, T3 + 5, "*")
-col(148, T3, T3 + 8, "d")
-put(151, T3 + 6, "*")
-motes(144, 150, T3 + 7, 3)
-fill(150, 0, W - 1, T3 + 1)
-T4 = T3 + 2
-
-# --- 6. The grinder wakes: run! ---------------------------------------------------------------------------
-put(155, T4, "C")
-put(160, T4, "G")
-motes(162, 166, T4 + 1)
-fill(170, T4, 177, T4)               # a step
-fill(183, 0, 185, T4 - 1, " ")       # a gap
-motes(183, 185, T4 + 2, 1)
-row(192, 193, T4, "^")
-fill(200, 0, 203, T4 - 1, " ")       # a wider gap
-motes(200, 203, T4 + 3, 1)
-put(206, T4, "C")                    # halfway: the chase restarts from here
-fill(210, T4, 217, T4 + 1)           # a higher step
-fill(224, 0, 226, T4 - 1, " ")
-row(234, 235, T4, "^")
-fill(242, 0, 248, T4 - 1, " ")       # a light bridge over the last pit
-row(242, 248, T4 - 1, "B")
-motes(243, 247, T4 + 1)
-put(256, T4, "C")
-fill(262, 0, 264, T4 - 1, " ")
-put(274, T4, "E")
-fill(W - 2, T4, W - 1, H - 1)
-
-# --- Company: enemies and traps along the way -------------------------------------------------------
-put(10, F, "m")                     # at the bottom of the shaft
-put(27, T1, "O")                    # a saw sweeping the floor before the pistons
-row(28, 31, T1, "=")
-put(52, T1, "t")                    # a turret before the light stairs
-put(56, T1, "C")
-put(115, T3, "m")
-put(133, T3, "t")                   # a turret watches the run-up to the leap
-put(201, T4 + 2, "v")
-put(194, T4 + 5, "z")               # swarms join the chase
-put(216, T4 + 6, "z")
-put(240, T4 + 5, "z")
-put(12, F + 4, "z")                 # and one at the very start
-put(30, T1 + 5, "M")
-put(42, T1 + 4, "M")
-# An arena on the high ground before the leap: three waves.
-col(109, T3, T3 + 6, "{")
-fill(109, T3 + 7, 109, H - 1)
-col(141, T3, T3 + 6, "{")
-fill(141, T3 + 7, 141, H - 1)
-put(117, T3 + 8, "N")
-put(133, T3 + 8, "N")
-put(120, T3, "&")
-put(130, T3, "&")
-put(128, T3 + 1, "J")               # the scatter gun
-put(107, T3, "C")
-
-rows = ["".join(r).rstrip() for r in reversed(g)]
-out = os.path.join(os.path.dirname(__file__), "..", "Source", "Spark", "Private", "Levels", "Level03.inl")
-rows.append(f";arena 110 140 {T3} {T3 + 12} zzzzzzzzz|MMMMvvvvzz|XzzzzzzzMM")
-with open(out, "w") as f:
-    f.write('// Generated by Tools/level3_gen.py. Edit the script, not this file.\nTEXT(R"LEVEL(\n')
-    f.write("\n".join(rows))
-    f.write('\n)LEVEL")\n')
-print("\n".join(rows))
+g.write(3, "level3_gen.py")
+print("\n".join(g.rows()))

@@ -4,9 +4,34 @@
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/CommandLine.h"
+#include "SparkProfile.h"
 #include "SparkTypes.h"
 
 int32 Spark::LevelIndex = 0;
+
+int32 Spark::Biome()
+{
+	static int32 Forced = -2;
+	if (Forced == -2)
+	{
+		Forced = -1;
+		FParse::Value(FCommandLine::Get(), TEXT("biome="), Forced);
+	}
+	if (Forced >= 0)
+	{
+		return FMath::Clamp(Forced, 0, 3);
+	}
+	const TConstArrayView<FSparkLevelInfo> Levels = SparkData::Levels();
+	const FString Name = Levels.IsValidIndex(LevelIndex) ? Levels[LevelIndex].Biome : TEXT("sump");
+	return Name == TEXT("glasshouse") ? 1 : (Name == TEXT("datacore") ? 2 : (Name == TEXT("cleanroom") ? 3 : 0));
+}
+
+const TCHAR* Spark::BiomePrefix()
+{
+	static const TCHAR* Prefixes[] = { TEXT(""), TEXT("gh_"), TEXT("dc_"), TEXT("cr_") };
+	return Prefixes[Biome()];
+}
 
 UStaticMesh* Spark::Shape(const TCHAR* Name)
 {
@@ -25,6 +50,16 @@ UMaterialInterface* Spark::Material(const TCHAR* Name)
 
 UStaticMesh* Spark::KitMesh(const TCHAR* Name)
 {
+	// The place's own version of the piece first ("gh_lamp_post"), then the dark-hall original.
+	const TCHAR* Prefix = BiomePrefix();
+	if (Prefix[0] != 0)
+	{
+		const FString Themed = FString::Printf(TEXT("/Game/Generated/Kit/SM_%s%s"), Prefix, Name);
+		if (FPackageName::DoesPackageExist(Themed))
+		{
+			return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s.SM_%s%s"), *Themed, Prefix, Name));
+		}
+	}
 	const FString Path = FString::Printf(TEXT("/Game/Generated/Kit/SM_%s"), Name);
 	if (!FPackageName::DoesPackageExist(Path))
 	{

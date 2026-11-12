@@ -1179,6 +1179,19 @@ void ASparkCharacter::TickAutopilot(float DeltaTime)
 				}
 			}
 		}
+		// A wall too high for one jump, with a top within reach: jump again in the air, or kick off the face.
+		if (!bGrounded && !bDashing && !bGrappling && !bWaiting && Here != 'g' && Here != 'k' && Move->Velocity.Z < 120.0f && Move->Velocity.Z > -600.0f
+			&& Level->Cell(CellXY.X + Step, CellXY.Y) == '#' && (AirJumps > 0 || WallContact < 0.05f))
+		{
+			for (int32 Up = 1; Up <= 4; ++Up)
+			{
+				if (Level->Cell(CellXY.X + Step, CellXY.Y + Up) != '#')
+				{
+					JumpBuffer = Tune::JumpBuffer;
+					break;
+				}
+			}
+		}
 		if (bGrounded && !bWaiting && Here != 'W' && Level->SawAhead(P, AutoDir, 250.0f))
 		{
 			JumpBuffer = Tune::JumpBuffer;

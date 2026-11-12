@@ -266,6 +266,8 @@ private:
 		int32 State = 0;                 // 0 waiting, 1 fighting, 2 cleared
 		int32 Wave = 0;
 		float Timer = 0.0f;
+		float Clock = 0.0f;              // how long this wave has been going (a wave that drags gets logged)
+		float NextLog = 30.0f;
 	};
 	struct FBoss
 	{

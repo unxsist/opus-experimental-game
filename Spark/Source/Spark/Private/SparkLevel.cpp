@@ -139,7 +139,7 @@ void ASparkLevel::AddLamp(const TCHAR* KitName, const FTransform& Transform, con
 	UMaterialInstanceDynamic* Mid = Glow ? UMaterialInstanceDynamic::Create(Glow, this) : nullptr;
 	if (Mid)
 	{
-		Mid->SetVectorParameterValue(TEXT("Color"), FLinearColor(1.0f, 0.72f, 0.4f));
+		Mid->SetVectorParameterValue(TEXT("Color"), Spark::Palette().Lamp);
 		Mid->SetScalarParameterValue(TEXT("Intensity"), 0.03f);
 		Mids.Add(Mid);
 	}
@@ -152,7 +152,7 @@ void ASparkLevel::AddLamp(const TCHAR* KitName, const FTransform& Transform, con
 	}
 	const FVector LightLoc = Transform.TransformPosition(LightLocal);
 	FLamp Lamp;
-	Lamp.Light = AddLight(LightLoc + FVector(0, 40, 0), FLinearColor(1.0f, 0.68f, 0.38f), 0.0f, 1500.0f);
+	Lamp.Light = AddLight(LightLoc + FVector(0, 40, 0), Spark::Palette().Lamp, 0.0f, 1500.0f);
 	Lamp.Mid = Mid;
 	Lamp.Location = LightLoc;
 	Lamp.Target = 0.0f;
@@ -721,10 +721,46 @@ void ASparkLevel::BuildBackdrop()
 	const float LevelW = Width * Spark::Cell;
 	const float LevelH = Height * Spark::Cell;
 	const float WallY = -1500.0f;
+	const Spark::FPalette Palette = Spark::Palette();
+	// A place with its own kit (the glasshouse, the data core, the cleanroom) is dressed from that kit;
+	// without one this is the dark hall.
+	const bool bPlace = Spark::Biome() != 0 && HasKit(TEXT("prop_a"));
+	auto GroundTop = [this](int32 X) -> int32
+	{
+		for (int32 Y = Height - 2; Y >= 0; --Y)
+		{
+			if (IsHull(X, Y) && !IsHull(X, Y + 1))
+			{
+				return Y + 1;
+			}
+		}
+		return -1;
+	};
 
 	// The wall behind the path, set well back so the walkways stand free of it: the same machinery,
 	// two and a half times the size, with tall openings into the deep.
 	auto IsOpening = [](float X) { return FMath::Fmod(FMath::Abs(X) / 500.0f + 2.0f, 8.0f) < 2.0f; };
+	if (bPlace && HasKit(TEXT("bg_wall_panel_8x8")))
+	{
+		// The place's own wall: eight-meter panels, doubled, with the same tall openings.
+		const float S = 2.0f;
+		TArray<FTransform> Panels;
+		for (float Z = -1600.0f; Z < LevelH + 2400.0f; Z += 800.0f * S)
+		{
+			for (float X = -3200.0f; X < LevelW + 3200.0f; X += 800.0f * S)
+			{
+				if (!(IsOpening(X + 400.0f * S) && Z > 0.0f && Z < LevelH - 400.0f))
+				{
+					Panels.Add(FTransform(FQuat::Identity, FVector(X, WallY, Z), FVector(S)));
+				}
+			}
+		}
+		if (UInstancedStaticMeshComponent* Wall = Kit(TEXT("bg_wall_panel_8x8")))
+		{
+			Wall->AddInstances(Panels, false, true);
+		}
+	}
+	else
 	{
 		const float S = 3.5f;
 		const TCHAR* Big[] = { TEXT("hull_block_4x2_a"), TEXT("hull_block_4x2_b"), TEXT("hull_block_2x2_a"), TEXT("hull_block_2x2_b") };
@@ -768,8 +804,9 @@ void ASparkLevel::BuildBackdrop()
 		USpotLightComponent* Shaft = NewObject<USpotLightComponent>(this);
 		Shaft->SetMobility(EComponentMobility::Movable);
 		Shaft->SetIntensityUnits(ELightUnits::Candelas);
-		Shaft->SetIntensity(9000.0f);
-		Shaft->SetLightColor(Spark::Palette().Shaft);
+		Shaft->SetIntensity(Palette.ShaftCandelas);
+		// The data core's shafts come in two colors, turn about.
+		Shaft->SetLightColor(Spark::Biome() == 2 && FMath::RoundToInt(X / 4000.0f) % 2 == 0 ? FLinearColor(0.2f, 0.85f, 1.0f) : Palette.Shaft);
 		Shaft->SetAttenuationRadius(6500.0f);
 		Shaft->SetInnerConeAngle(10.0f);
 		Shaft->SetOuterConeAngle(19.0f);
@@ -784,7 +821,7 @@ void ASparkLevel::BuildBackdrop()
 
 	// Pipe runs along the wall, with a valve now and then.
 	TArray<FTransform> PipeXf;
-	for (int32 i = 0; i < 4; ++i)
+	for (int32 i = 0; i < (bPlace ? 0 : 4); ++i)
 	{
 		const float Z = 350.0f + i * (LevelH / 4.0f) + Random.FRandRange(-80.0f, 80.0f);
 		const float Y = WallY + 130.0f + i * 45.0f;
@@ -807,7 +844,7 @@ void ASparkLevel::BuildBackdrop()
 	}
 
 	// Wall dressing: vents, fans turning slowly, bulkhead lamps that wake.
-	for (float X = 300.0f; X < LevelW; X += Random.FRandRange(500.0f, 1100.0f))
+	for (float X = 300.0f; X < LevelW && !bPlace; X += Random.FRandRange(500.0f, 1100.0f))
 	{
 		if (IsOpening(X - 200.0f) || IsOpening(X + 200.0f))
 		{
@@ -857,8 +894,54 @@ void ASparkLevel::BuildBackdrop()
 		}
 	}
 
+	if (bPlace)
+	{
+		// The middle distance of a place: its big things, standing just behind the walkways on the same ground.
+		const TCHAR* Props[] = { TEXT("prop_a"), TEXT("prop_b"), TEXT("prop_c"), TEXT("prop_d") };
+		int32 Turn = Random.RandRange(0, 3);
+		for (int32 X = 5; X < Width - 5; X += Random.RandRange(7, 13))
+		{
+			const int32 Top = GroundTop(X);
+			if (Top < 0 || GroundTop(X - 1) != Top || GroundTop(X + 1) != Top)
+			{
+				continue;
+			}
+			const float WX = (X + 0.5f) * Spark::Cell;
+			// Big ones stay out from behind a fight; the eye needs a calm wall to read bolts against.
+			const bool bFight = IsFightColumn(WX);
+			const float Y = bFight ? Random.FRandRange(-1250.0f, -1000.0f) : Random.FRandRange(-900.0f, -480.0f);
+			AddKit(Props[Turn++ % 4], FTransform(FRotator(0.0f, Random.FRandRange(-25.0f, 25.0f), 0.0f), FVector(WX, Y, Top * Spark::Cell - 30.0f), FVector(Random.FRandRange(0.9f, 1.25f))));
+		}
+		// Things hanging from a roof that is too high to see.
+		const TCHAR* Hang[] = { TEXT("hang_a"), TEXT("hang_b") };
+		for (float X = 400.0f; X < LevelW; X += Random.FRandRange(600.0f, 1300.0f))
+		{
+			AddKit(Hang[Random.RandRange(0, 1)], FTransform(FRotator(0.0f, Random.FRandRange(0.0f, 360.0f), 0.0f),
+				FVector(X, Random.FRandRange(-1200.0f, -420.0f), LevelH + Random.FRandRange(-500.0f, 300.0f)), FVector(Random.FRandRange(1.2f, 2.0f))));
+		}
+		// Small things along the walkways, behind the path.
+		const TCHAR* Deco[] = { TEXT("deco_a"), TEXT("deco_b"), TEXT("deco_c") };
+		TMap<FName, TArray<FTransform>> Small;
+		for (int32 X = 3; X < Width - 3; ++X)
+		{
+			const int32 Top = GroundTop(X);
+			if (Top < 0 || Random.FRand() > 0.3f)
+			{
+				continue;
+			}
+			Small.FindOrAdd(Deco[Random.RandRange(0, 2)]).Add(FTransform(FRotator(0.0f, Random.FRandRange(0.0f, 360.0f), 0.0f),
+				FVector(X * Spark::Cell + Random.FRandRange(10.0f, 90.0f), Random.FRandRange(-265.0f, -150.0f), Top * Spark::Cell), FVector(Random.FRandRange(0.85f, 1.2f))));
+		}
+		for (TPair<FName, TArray<FTransform>>& Pair : Small)
+		{
+			if (UInstancedStaticMeshComponent* Instances = Kit(*Pair.Key.ToString()))
+			{
+				Instances->AddInstances(Pair.Value, false, true);
+			}
+		}
+	}
 	// The middle distance: heavy columns, girders, and gear trains turning in the gloom.
-	for (float X = -3000.0f; X < LevelW + 3000.0f; X += Random.FRandRange(900.0f, 1700.0f))
+	for (float X = -3000.0f; X < LevelW + 3000.0f && !bPlace; X += Random.FRandRange(900.0f, 1700.0f))
 	{
 		const float Y = Random.FRandRange(-1300.0f, -500.0f);
 		const float S = Random.FRandRange(1.6f, 3.2f);
@@ -897,10 +980,14 @@ void ASparkLevel::BuildBackdrop()
 		}
 	}
 	// One enormous gear, far away.
-	AddGearTrain(FVector(LevelW * 0.35f, -6500.0f, LevelH * 0.6f), 7.0f, 1.2f);
-	AddGearTrain(FVector(LevelW * 0.8f, -7000.0f, LevelH * 0.3f), 8.0f, -1.0f);
+	if (!bPlace)
+	{
+		AddGearTrain(FVector(LevelW * 0.35f, -6500.0f, LevelH * 0.6f), 7.0f, 1.2f);
+		AddGearTrain(FVector(LevelW * 0.8f, -7000.0f, LevelH * 0.3f), 8.0f, -1.0f);
+	}
 
-	// Overgrowth: the place has been still for a very long time.
+	// Overgrowth: the place has been still for a very long time (and the garden never stopped).
+	if (Spark::Biome() <= 1)
 	{
 		TMap<FName, TArray<FTransform>> Green;
 		for (int32 Y = 0; Y < Height; ++Y)
@@ -962,11 +1049,30 @@ void ASparkLevel::BuildBackdrop()
 	{
 		const float Y = Random.FRandRange(-9000.0f, -3800.0f);
 		const float Pick = Random.FRand();
-		const TCHAR* Name = Pick < 0.4f ? TEXT("bg_tower") : (Pick < 0.7f ? TEXT("bg_tank") : TEXT("bg_arch"));
-		const float S = Random.FRandRange(1.2f, 2.2f);
+		const TCHAR* Name = bPlace ? (Pick < 0.4f ? TEXT("bg_a") : (Pick < 0.7f ? TEXT("bg_b") : TEXT("bg_c")))
+			: (Pick < 0.4f ? TEXT("bg_tower") : (Pick < 0.7f ? TEXT("bg_tank") : TEXT("bg_arch")));
+		const float S = bPlace ? Random.FRandRange(1.0f, 1.5f) : Random.FRandRange(1.2f, 2.2f);
 		AddKit(Name, FTransform(FRotator(0.0f, Random.FRandRange(-20.0f, 20.0f), 0.0f), FVector(X, Y, Random.FRandRange(-1800.0f, -300.0f)), FVector(S)));
-		const FLinearColor Col = Random.FRand() < 0.5f ? FLinearColor(0.3f, 0.6f, 1.0f) : FLinearColor(1.0f, 0.55f, 0.25f);
+		const FLinearColor Col = bPlace ? Palette.Shaft : (Random.FRand() < 0.5f ? FLinearColor(0.3f, 0.6f, 1.0f) : FLinearColor(1.0f, 0.55f, 0.25f));
 		AddLight(FVector(X, Y + 900.0f, Random.FRandRange(600.0f, LevelH)), Col, 2500.0f, 5000.0f);
+	}
+
+	// What lies beyond everything: in the bright places, a glow from horizon to zenith.
+	if (Palette.SkyGlow > 0.0f && Glow)
+	{
+		const int32 Bands = 14;
+		const float Bottom = -6000.0f, Top = LevelH + 16000.0f;
+		for (int32 i = 0; i < Bands; ++i)
+		{
+			const float T = (i + 0.5f) / Bands;
+			UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Glow, this);
+			// Pale and bright at the horizon, deeper overhead.
+			Mid->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(FLinearColor(0.95f, 0.97f, 1.0f), Palette.Sky, FMath::Pow(T, 0.7f)));
+			Mid->SetScalarParameterValue(TEXT("Intensity"), Palette.SkyGlow * FMath::Lerp(1.25f, 0.8f, T));
+			Mids.Add(Mid);
+			const float H = (Top - Bottom) / Bands;
+			AddMesh(Cube, FTransform(FQuat::Identity, FVector(LevelW * 0.5f, -15000.0f, Bottom + H * (i + 0.5f)), FVector((LevelW + 60000.0f) / 100.0f, 0.1f, H / 100.0f + 0.02f)), Mid, false, false);
+		}
 	}
 
 	// Close to the camera: chains, cables and the odd column, dark and out of the light.
@@ -977,7 +1083,15 @@ void ASparkLevel::BuildBackdrop()
 		{
 			continue;   // nothing between the camera and a fight
 		}
-		if (Pick < 0.45f)
+		if (bPlace)
+		{
+			if (Pick < 0.5f)
+			{
+				const int32 Top = FMath::Max(GroundTop(FMath::FloorToInt(X / Spark::Cell)), 0);
+				AddKit(TEXT("fg_a"), FTransform(FRotator(0.0f, Random.FRandRange(-20.0f, 20.0f), 0.0f), FVector(X, Random.FRandRange(520.0f, 700.0f), Top * Spark::Cell - 250.0f), FVector(Random.FRandRange(1.2f, 1.8f))));
+			}
+		}
+		else if (Pick < 0.45f)
 		{
 			const float Top = LevelH + Random.FRandRange(-300.0f, 400.0f);
 			for (int32 i = 0; i < 3; ++i)

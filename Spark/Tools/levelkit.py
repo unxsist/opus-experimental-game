@@ -13,6 +13,19 @@ class Grid:
         self.w, self.h = w, h
         self.g = [[" "] * w for _ in range(h)]
         self.off = 0
+        self.directives = []
+
+    def give(self, x, y, augment):
+        """An augment to salvage here (ids in SparkProfile.cpp)."""
+        self.directives.append(f";give {x + self.off} {y} {augment}")
+
+    def say(self, x, y, line):
+        """The lamps speak line number `line` of this level (Art/Story/story.json) when the robot passes."""
+        self.directives.append(f";say {x + self.off} {y} {line}")
+
+    def arena(self, x0, x1, y0, y1, waves):
+        """Locks between the gates at x0-1 and x1+1; waves is a list of enemy-letter strings."""
+        self.directives.append(f";arena {x0 + self.off} {x1 + self.off} {y0} {y1} {'|'.join(waves)}")
 
     def put(self, x, y, ch):
         x += self.off
@@ -41,7 +54,7 @@ class Grid:
             self.put(x, y, "o")
 
     def rows(self):
-        return ["".join(r).rstrip() for r in reversed(self.g)]
+        return ["".join(r).rstrip() for r in reversed(self.g)] + self.directives
 
     def write(self, number, script):
         here = os.path.dirname(os.path.abspath(__file__))

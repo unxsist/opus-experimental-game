@@ -1447,12 +1447,28 @@ void ASparkLevel::UpdateArenas(ASparkCharacter* Player, float DeltaTime)
 		}
 		else if (A.State == 1)
 		{
+			// A wave that will not end is a bug in the level or the enemy: say what is still standing.
+			A.Clock += DeltaTime;
+			if (A.Clock > A.NextLog)
+			{
+				A.NextLog += 15.0f;
+				for (const FEnemy& E : Enemies)
+				{
+					if (E.bAlive && E.bDynamic && E.Arena == ActiveArena)
+					{
+						UE_LOG(LogTemp, Display, TEXT("LogSpark: arena %d wave %d drags (%.0f s): kind %d at %.1f,%.1f health %.1f shield %d spawn %.1f, robot at %.1f,%.1f"), Index, A.Wave, A.Clock,
+							static_cast<int32>(E.Kind), E.Pos.X / Spark::Cell, E.Pos.Z / Spark::Cell, E.Health, E.bShield ? 1 + static_cast<int32>(E.Shield) : 0, E.Spawn, P.X / Spark::Cell, P.Z / Spark::Cell);
+					}
+				}
+			}
 			if (GetEnemiesLeft() == 0)
 			{
 				A.Timer += DeltaTime;
 				if (A.Timer > 0.9f)
 				{
 					A.Timer = 0.0f;
+					A.Clock = 0.0f;
+					A.NextLog = 30.0f;
 					if (A.Wave < A.Waves.Num())
 					{
 						++A.Wave;
