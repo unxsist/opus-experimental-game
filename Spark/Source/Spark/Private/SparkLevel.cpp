@@ -1085,7 +1085,7 @@ void ASparkLevel::BuildBackdrop()
 		AddLight(FVector(X, Y + 900.0f, Random.FRandRange(600.0f, LevelH)), Col, 2500.0f, 5000.0f);
 	}
 
-	// What lies beyond everything: in the bright places, a glow from horizon to zenith.
+	// What lies beyond everything: in the bright places, a glow from horizon to zenith (lamp haze, never open sky).
 	if (Palette.SkyGlow > 0.0f && Glow)
 	{
 		const int32 Bands = 14;
@@ -1095,7 +1095,7 @@ void ASparkLevel::BuildBackdrop()
 			const float T = (i + 0.5f) / Bands;
 			UMaterialInstanceDynamic* Mid = UMaterialInstanceDynamic::Create(Glow, this);
 			// Pale and bright at the horizon, deeper overhead.
-			Mid->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(FLinearColor(0.95f, 0.97f, 1.0f), Palette.Sky, FMath::Pow(T, 0.7f)));
+			Mid->SetVectorParameterValue(TEXT("Color"), FMath::Lerp(FMath::Lerp(FLinearColor::White, Palette.Sky, 0.25f), Palette.Sky, FMath::Pow(T, 0.7f)));
 			Mid->SetScalarParameterValue(TEXT("Intensity"), Palette.SkyGlow * FMath::Lerp(1.25f, 0.8f, T));
 			Mids.Add(Mid);
 			const float H = (Top - Bottom) / Bands;

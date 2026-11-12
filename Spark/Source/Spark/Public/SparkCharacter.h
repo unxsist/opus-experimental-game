@@ -208,6 +208,8 @@ private:
 	TArray<TObjectPtr<UStaticMeshComponent>> AugmentParts;
 	UPROPERTY()
 	TObjectPtr<UStaticMeshComponent> RotorBlades;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> CutterPart;
 	int32 OrbWeapon = -1;
 	bool bAugFins = false;
 	float CheckpointDir = 1.0f;       // the way the autopilot was heading when it took the checkpoint

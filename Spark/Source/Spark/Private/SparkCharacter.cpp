@@ -855,6 +855,7 @@ void ASparkCharacter::RebuildAugments()
 	}
 	AugmentParts.Reset();
 	RotorBlades = nullptr;
+	CutterPart = nullptr;
 	if (!bKitRobot)
 	{
 		return;
@@ -870,6 +871,10 @@ void ASparkCharacter::RebuildAugments()
 		}
 		UStaticMeshComponent* Part = AddPart(A.Mesh, TEXT("Cube"), FVector::ZeroVector, FVector::OneVector, nullptr);
 		AugmentParts.Add(Part);
+		if (A.Id == FName("limb_cutter"))
+		{
+			CutterPart = Part;
+		}
 		bFins |= A.Id == FName("limb_fins");
 		if (A.Id == FName("limb_rotor") && Spark::KitMesh(TEXT("aug_rotor_blades")))
 		{
@@ -935,6 +940,11 @@ void ASparkCharacter::UpdateVisual(float DeltaTime)
 		// Three-quarters to the camera, and it follows the pointer with its whole body.
 		Pitch = FMath::FInterpTo(static_cast<float>(Visual->GetRelativeRotation().Pitch), static_cast<float>(AimDir.Z) * 13.0f, DeltaTime, 5.0f);
 		Whirl = 34.0f - static_cast<float>(AimDir.X) * 16.0f + FMath::Sin(Clock * 0.6f) * 3.0f;
+	}
+	if (CutterPart)
+	{
+		// The arm is modeled on one flank: mirror it so it is always on the side the camera sees.
+		CutterPart->SetRelativeScale3D(FVector(1.0f, VisualYaw > 90.0f && !bHub ? -1.0f : 1.0f, 1.0f));
 	}
 	if (RotorBlades)
 	{

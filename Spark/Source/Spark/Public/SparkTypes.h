@@ -63,12 +63,13 @@ namespace Spark
 		FPalette P;
 		switch (Biome())
 		{
-		case 1:  // The Glasshouse: noon outside, soft green shade inside, gold through the gaps.
+		case 1:  // The Glasshouse: noon made by grow lamps (the world outside has been dark for a thousand years).
+		         // Soft green shade where the robot plays, a warm lit haze beyond the wall, gold through the gaps. Never a blue sky.
 			P.Moon = FLinearColor(1.0f, 0.93f, 0.78f); P.MoonLux = 9.0f;
 			P.Fog = FLinearColor(0.060f, 0.100f, 0.105f); P.FogDensity = 0.03f; P.FogAlbedo = FColor(232, 242, 236);
 			P.Shaft = FLinearColor(1.0f, 0.86f, 0.55f); P.ShaftCandelas = 16000.0f;
 			P.Fill = FLinearColor(0.62f, 0.82f, 0.90f); P.FillLux = 1.1f;
-			P.Sky = FLinearColor(0.42f, 0.68f, 1.0f); P.SkyGlow = 0.95f;
+			P.Sky = FLinearColor(1.0f, 0.86f, 0.58f); P.SkyGlow = 0.8f;
 			P.Lamp = FLinearColor(1.0f, 0.90f, 0.72f);
 			P.Bloom = 0.8f; P.BloomThreshold = 0.9f; P.RobotHaze = 0.6f; P.RobotLight = 0.42f; P.Vignette = 0.4f; P.FightDim = 0.45f; P.Alarm = 0.6f; P.RobotShade = 0.42f;
 			break;
