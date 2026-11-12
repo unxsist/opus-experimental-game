@@ -1867,6 +1867,139 @@
         ]
       }
     },
+    "gh_prop_a": {
+      "file": "gh_prop_a.glb",
+      "category": "prop",
+      "size_m": [
+        8.365,
+        5.015,
+        9.089
+      ],
+      "bounds_min": [
+        -4.115,
+        -2.459,
+        0.0
+      ],
+      "bounds_max": [
+        4.25,
+        2.556,
+        9.089
+      ],
+      "origin": "floor center (under the tub)",
+      "triangles": 23598,
+      "material_slots": [
+        "Paint_White",
+        "Soil",
+        "Metal_Brass",
+        "Metal_Bare",
+        "Vine",
+        "Leaf_Lush",
+        "Flower_Warm"
+      ],
+      "notes": "Huge tree in a riveted white tub with brass bands, 9 m tall, 7 m across: roots over the rim, eight masses of big leaves, oranges (Flower_Warm), aerial roots. Stands behind the play area."
+    },
+    "gh_prop_b": {
+      "file": "gh_prop_b.glb",
+      "category": "prop",
+      "size_m": [
+        2.403,
+        2.214,
+        7.27
+      ],
+      "bounds_min": [
+        -1.302,
+        -1.121,
+        0.0
+      ],
+      "bounds_max": [
+        1.101,
+        1.093,
+        7.27
+      ],
+      "origin": "floor center (under the planter)",
+      "triangles": 19200,
+      "material_slots": [
+        "Paint_White",
+        "Soil",
+        "Metal_Brass",
+        "Vine",
+        "Leaf_Lush",
+        "Flower_Cool",
+        "Flower_Warm"
+      ],
+      "notes": "Trellis tower, 7.3 m: white lattice obelisk with a brass ball in a 2 m brass-cornered planter, three climbers wound round it with Flower_Cool and Flower_Warm blooms."
+    },
+    "gh_prop_c": {
+      "file": "gh_prop_c.glb",
+      "category": "prop",
+      "size_m": [
+        4.502,
+        1.505,
+        5.29
+      ],
+      "bounds_min": [
+        -2.183,
+        -0.746,
+        0.0
+      ],
+      "bounds_max": [
+        2.319,
+        0.759,
+        5.29
+      ],
+      "origin": "floor center",
+      "triangles": 20020,
+      "material_slots": [
+        "Paint_White",
+        "Metal_Brass",
+        "Metal_Bare",
+        "Soil",
+        "Steel_Brushed",
+        "Light_Panel",
+        "Leaf_Lush",
+        "Vine",
+        "Leaf_Fern",
+        "Flower_Warm",
+        "Flower_Cool"
+      ],
+      "notes": "Planter racks, 5.3 m tall, 4.4 m wide, 1.4 m deep: four trays of plants on a white frame with ladder ends, a Light_Panel grow light over each tray, brass manifold with a tap per tray, trailers over the front edges."
+    },
+    "gh_prop_d": {
+      "file": "gh_prop_d.glb",
+      "category": "prop",
+      "size_m": [
+        6.321,
+        2.813,
+        6.85
+      ],
+      "bounds_min": [
+        -2.825,
+        -1.25,
+        0.0
+      ],
+      "bounds_max": [
+        3.496,
+        1.563,
+        6.85
+      ],
+      "origin": "floor center (under the plinth)",
+      "triangles": 21246,
+      "material_slots": [
+        "Concrete",
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Metal_Bare",
+        "Emissive_Line",
+        "Paint_White",
+        "Hull_Green",
+        "Glass_Dark",
+        "Vine",
+        "Leaf_Lush",
+        "Leaf_Fern",
+        "Moss"
+      ],
+      "notes": "Irrigation pump on a 5.6 x 2.5 m concrete plinth: steel tank with brass bands, manhole and an Emissive_Line sight glass, a smaller white tank, Hull_Green motor pump with a brass flange and gauge, brass pipework with valves, a guyed 6.9 m sprinkler mast with two arms. A climber on the big tank, ferns and moss at the foot."
+    },
     "girder_4": {
       "file": "girder_4.glb",
       "category": "structure",
