@@ -21,13 +21,19 @@ from mathutils import Vector  # noqa: E402
 
 from kit import core  # noqa: E402
 
-TILING = {"Hull_Dark", "Hull_Rust", "Hull_Green", "Concrete"}
+TILING = {"Hull_Dark", "Hull_Rust", "Hull_Green", "Concrete", "Paint_White"}
 BUDGET = {"robot": 40000, "tile": 60000, "platform": 40000, "gear": 60000, "lamp": 40000, "structure": 40000,
           "gameplay": 40000, "foliage": 40000, "background": 200000, "enemy": 13000, "trap": 9000,
-          "puzzle": 13000, "boss": 40000, "fx": 2000, "pickup": 9000, "debris": 300}
+          "puzzle": 13000, "boss": 40000, "fx": 2000, "pickup": 9000, "debris": 300,
+          # themed level kits (build_glasshouse.py): mid-distance props, far set pieces, walkway dressing,
+          # hanging things, foreground
+          "prop": 25000, "far": 30000, "deco": 6000, "hanging": 12000, "foreground": 15000}
+# themed kits keep their tiles and back wall tighter than the dark hall's
+THEMED_PREFIXES = ("gh_",)
+THEMED_BUDGET = {"tile": 45000, "background": 30000}
 # the merged still-life robot is the sum of its parts; swarmers and the boss ring have their own caps
 BUDGET_OVERRIDE = {"robot": 60000, "swarmer_body": 3000, "warden_ring": 25000}
-UV_CHECK = {"tile", "platform", "background"}
+UV_CHECK = {"tile", "platform", "background", "far", "prop"}
 
 
 def clean():
@@ -186,6 +192,8 @@ def main():
         if sorted(mats) != sorted(entry["material_slots"]):
             failures.append((name, "material slots %s != manifest %s" % (mats, entry["material_slots"])))
         budget = BUDGET_OVERRIDE.get(name, BUDGET.get(entry["category"], 40000))
+        if name.startswith(THEMED_PREFIXES):
+            budget = THEMED_BUDGET.get(entry["category"], budget)
         r["budget"] = budget
         if tris > budget:
             failures.append((name, "%d tris over budget %d" % (tris, budget)))

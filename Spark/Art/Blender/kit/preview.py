@@ -178,7 +178,7 @@ def _wire_vertex_color(objs):
 
 def shots(objs, args, name, color="cyan", lit_az=72.0, lit_el=7.0, day_az=52.0, day_el=18.0, lens=50.0,
           light_pos=None, light_power=1.0, ground=True, margin=0.84, lit=True, day=True, key=True,
-          backdrop=True, exposure=0.0):
+          backdrop=True, exposure=0.0, day_exposure=0.0):
     """objs: object or list (already placed in the scene). color: "cyan" | "amber".
     light_pos: fractions of the bbox (fx, fy_front_distance_in_diagonals, fz); default up-left in front."""
     if args.no_preview:
@@ -216,7 +216,7 @@ def shots(objs, args, name, color="cyan", lit_az=72.0, lit_el=7.0, day_az=52.0, 
     if day:
         _clear_helpers()
         _world(True)
-        sc.view_settings.exposure = 0.0
+        sc.view_settings.exposure = day_exposure
         sun = _light("PvSun", "SUN", (0, 0, 10), (1.0, 0.95, 0.88), 3.6)
         az, el = math.radians(day_az + 50), math.radians(40)
         dvec = Vector((math.cos(el) * math.cos(az), -math.cos(el) * math.sin(az), math.sin(el)))
