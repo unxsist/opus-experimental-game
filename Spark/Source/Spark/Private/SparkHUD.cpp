@@ -178,7 +178,8 @@ void ASparkHUD::Tick(float DeltaSeconds)
 	{
 		return;
 	}
-	static const bool bTour = FParse::Param(FCommandLine::Get(), TEXT("tour")) && !FParse::Param(FCommandLine::Get(), TEXT("still"));
+	// The walk through the screens; with -screen= the recording stays on that one screen.
+	static const bool bTour = FParse::Param(FCommandLine::Get(), TEXT("tour")) && FCString::Strifind(FCommandLine::Get(), TEXT("-screen=")) == nullptr;
 	if (bTour && FSparkFlow::IsHub())
 	{
 		TickTour(DeltaSeconds);
