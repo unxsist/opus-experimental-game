@@ -1,0 +1,528 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>
+/* Roboto as shipped with the engine: copy Engine/Content/Slate/Fonts/Roboto-{Light,Regular,Medium,Bold}.ttf next to this file. */
+@font-face { font-family: RLight; src: url(Roboto-Light.ttf); }
+@font-face { font-family: RRegular; src: url(Roboto-Regular.ttf); }
+@font-face { font-family: RMedium; src: url(Roboto-Medium.ttf); }
+@font-face { font-family: RBold; src: url(Roboto-Bold.ttf); }
+html,body { margin:0; background:#000; overflow:hidden; }
+canvas { display:block; }
+</style></head><body><canvas id="c"></canvas>
+<script>
+// Canvas copy of SSparkMenu's paint code. Same layout math, same names; state is injected from the URL.
+const q = new URLSearchParams(location.search);
+const PW = +(q.get('w') || 1920), PH = +(q.get('h') || 1080);
+const Scale = Math.min(PH / 1080, PW / 1920 * 16 / 9 >= PH / 1080 ? PH / 1080 : PW / 1920); // engine DPI curve: by short side
+const W = PW / Scale, H = PH / Scale;   // local size
+const view = q.get('view') || 'main';
+const num = (k, d) => q.has(k) ? +q.get(k) : d;
+const cv = document.getElementById('c'); cv.width = PW; cv.height = PH;
+const g = cv.getContext('2d');
+
+const Cyan = [0x2c, 0xc6, 0xff], Amber = [0xff, 0x8a, 0x2a], WhiteC = [255, 255, 255], BlackC = [0, 0, 0], Red = [0xff, 0x3b, 0x30], Ink0 = [0x04, 0x07, 0x0c];
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const css = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(0, Math.min(1, a))})`;
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const phase = (t, s, d) => clamp01((t - s) / d);
+const eo = t => 1 - Math.pow(1 - t, 3), smooth = t => t * t * (3 - 2 * t);
+
+// ---- painter (as in hud_mock.html, plus gradient sheets) ----
+const Fonts = { Light: 'RLight', Regular: 'RRegular', Medium: 'RMedium', Bold: 'RBold' };
+const P = {
+  px(size) { return size * 96 / 72; },
+  setFont(f) { g.font = `${P.px(f.size) * Scale}px ${Fonts[f.face]}`; },
+  measure(str, f, spread = 0) { P.setFont(f); let w = 0; const tr = f.track / 1000 * P.px(f.size) + spread; for (let i = 0; i < str.length; i++) { w += g.measureText(str[i]).width / Scale; if (i < str.length - 1) w += tr; } return w; },
+  text(str, f, x, baseline, col, a, align = 0, spread = 0) {
+    const w = P.measure(str, f, spread); if (a <= 0.002) return w; P.setFont(f);
+    let pen = x - w * align; const tr = f.track / 1000 * P.px(f.size) + spread;
+    g.fillStyle = css(col, a); g.textBaseline = 'alphabetic';
+    for (let i = 0; i < str.length; i++) { g.fillText(str[i], Math.round(pen * Scale), Math.round(baseline * Scale)); pen += g.measureText(str[i]).width / Scale + tr; }
+    return w;
+  },
+  glowE(x, y, rx, ry, col, a) { if (a <= 0.002) return; g.save(); g.translate(x * Scale, y * Scale); g.scale(1, ry / rx); const rg = g.createRadialGradient(0, 0, 0, 0, 0, rx * Scale);
+    [[0, 1], [0.12, 0.72], [0.3, 0.36], [0.55, 0.12], [0.8, 0.03], [1, 0]].forEach(s => rg.addColorStop(s[0], css(col, a * s[1])));
+    g.fillStyle = rg; g.beginPath(); g.arc(0, 0, rx * Scale, 0, 7); g.fill(); g.restore(); },
+  glow(x, y, r, col, a) { P.glowE(x, y, r, r, col, a); },
+  disc(x, y, r, col, a) { if (a <= 0.002) return; g.fillStyle = css(col, a); g.beginPath(); g.arc(x * Scale, y * Scale, r * Scale, 0, 7); g.fill(); },
+  ring(x, y, r, th, col, a, a0 = 0, a1 = 1) { if (a <= 0.002 || a1 <= a0) return; g.strokeStyle = css(col, a); g.lineWidth = th * Scale; g.beginPath(); g.arc(x * Scale, y * Scale, r * Scale, -Math.PI / 2 + a0 * 2 * Math.PI, -Math.PI / 2 + a1 * 2 * Math.PI); g.stroke(); },
+  line(x0, y0, x1, y1, th, col, a0, a1, colB) { const px = Math.max(Math.round(th * Scale), 1), snap = v => (Math.round(v * Scale - px / 2) + px / 2) / Scale;
+    if (Math.abs(y1 - y0) < 1e-3) y0 = y1 = snap(y0); else if (Math.abs(x1 - x0) < 1e-3) x0 = x1 = snap(x0);
+    const lg = g.createLinearGradient(x0 * Scale, y0 * Scale, x1 * Scale, y1 * Scale); lg.addColorStop(0, css(col, a0)); lg.addColorStop(1, css(colB || col, a1)); g.strokeStyle = lg; g.lineWidth = Math.max(th * Scale, 1); g.beginPath(); g.moveTo(x0 * Scale, y0 * Scale); g.lineTo(x1 * Scale, y1 * Scale); g.stroke(); },
+  fadeLine(cx, y, half, th, col, a) { if (half <= 0.2) return; P.line(cx - half, y, cx, y, th, col, 0, a); P.line(cx, y, cx + half, y, th, col, a, 0); },
+  diamond(x, y, r, col, a, filled, th = 1.25) { if (a <= 0.002) return; g.beginPath(); g.moveTo(x * Scale, (y - r) * Scale); g.lineTo((x + r) * Scale, y * Scale); g.lineTo(x * Scale, (y + r) * Scale); g.lineTo((x - r) * Scale, y * Scale); g.closePath();
+    if (filled) { g.fillStyle = css(col, a); g.fill(); } else { g.strokeStyle = css(col, a); g.lineWidth = th * Scale; g.stroke(); } },
+  spark(x, y, r, col, a, rot = 0) { if (a <= 0.002) return; g.save(); g.translate(x * Scale, y * Scale); g.rotate(rot); g.fillStyle = css(col, a); const w = r * 0.2 * Scale, R = r * Scale;
+    g.beginPath(); g.moveTo(0, -R); g.lineTo(w, 0); g.lineTo(0, R); g.lineTo(-w, 0); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(-R * 0.7, 0); g.lineTo(0, w); g.lineTo(R * 0.7, 0); g.lineTo(0, -w); g.closePath(); g.fill(); g.restore(); },
+  box(x, y, w, h, radius, fillCol, fillA, lineCol = WhiteC, lineA = 0, lineW = 1) { if (w <= 0 || h <= 0) return; g.beginPath(); g.roundRect(x * Scale, y * Scale, w * Scale, h * Scale, Math.min(radius, w / 2, h / 2) * Scale); if (fillA > 0.002) { g.fillStyle = css(fillCol, fillA); g.fill(); } if (lineA > 0.002) { g.strokeStyle = css(lineCol, lineA); g.lineWidth = lineW * Scale; g.stroke(); } },
+  vignette(col, a, inner) { const rg = g.createRadialGradient(PW / 2, PH / 2, Math.hypot(PW, PH) / 2 * inner, PW / 2, PH / 2, Math.hypot(PW, PH) / 2); rg.addColorStop(0, css(col, 0)); rg.addColorStop(0.55, css(col, a * 0.3)); rg.addColorStop(1, css(col, a)); g.fillStyle = rg; g.fillRect(0, 0, PW, PH); },
+  // A sheet whose color runs from one side to the other (Poly with a color per corner in the widget).
+  sheetH(x, y, w, h, col, a0, a1) { if (w <= 0 || h <= 0) return; const lg = g.createLinearGradient(x * Scale, 0, (x + w) * Scale, 0); lg.addColorStop(0, css(col, a0)); lg.addColorStop(1, css(col, a1)); g.fillStyle = lg; g.fillRect(x * Scale, y * Scale, w * Scale, h * Scale); },
+  sheetV(x, y, w, h, col, a0, a1) { if (w <= 0 || h <= 0) return; const lg = g.createLinearGradient(0, y * Scale, 0, (y + h) * Scale); lg.addColorStop(0, css(col, a0)); lg.addColorStop(1, css(col, a1)); g.fillStyle = lg; g.fillRect(x * Scale, y * Scale, w * Scale, h * Scale); },
+};
+
+// ---- fonts (face, pt size, tracking in em/1000): the HUD's set, then the menu's own ----
+const F = {
+  Title: { face: 'Light', size: 80, track: 520 }, Sub: { face: 'Regular', size: 11, track: 620 },
+  Label: { face: 'Bold', size: 8, track: 460 }, Timer: { face: 'Light', size: 22, track: 30 },
+  Notice: { face: 'Medium', size: 12, track: 640 }, Key: { face: 'Medium', size: 10, track: 80 },
+  Kicker: { face: 'Bold', size: 10, track: 700 }, Hero: { face: 'Light', size: 92, track: 10 },
+  Stat: { face: 'Light', size: 32, track: 20 }, StatSmall: { face: 'Regular', size: 15, track: 40 },
+  Rating: { face: 'Light', size: 24, track: 560 }, Prompt: { face: 'Bold', size: 9, track: 420 },
+  Tiny: { face: 'Bold', size: 7.5, track: 240 }, Moment: { face: 'Light', size: 50, track: 380 },
+  Mega: { face: 'Light', size: 124, track: 240 },      // the word SPARK
+  Item: { face: 'Light', size: 28, track: 320 },       // menu items
+  Body: { face: 'Regular', size: 12.5, track: 50 },    // sentences
+  Row: { face: 'Medium', size: 12, track: 300 },       // settings rows, tabs
+  Name: { face: 'Light', size: 21, track: 180 },       // level names
+  Value: { face: 'Medium', size: 11, track: 260 },     // values, small readouts
+};
+const capH = size => size * 96 / 72 * 0.711;
+
+// ---- tunables (the widget has the same names) ----
+const Margin = 72, RobotX = 0.28, RobotY = 0.55;
+const ItemPitch = 60, HeadY = 132, RowPitch = 62, RowsTop = 318, RowsWidth = 880;
+const CardGap = 26, CardTop = 222, CardHeight = 660, CardMaxWidth = 392;
+const TourStep = 1.2;
+
+// ---- state (mirrors the widget's members; the profile and the flow are faked) ----
+const Profile = {
+  progress: num('progress', 1) === 1, cleared: num('cleared', 2), lumen: 1240,
+  bestTime: [83.4, 127.9, 0, 0], bestScore: [152800, 96300, 0, 0],
+  settings: { master: 0.8, music: 0.6, sfx: 1.0, shake: 0.7, window: 1, vsync: true, quality: 3, aim: true, hints: true, contrast: num('contrast', 0) === 1 },
+};
+const Levels = [
+  { name: 'THE SUMP', tag: 'Where dead machines are thrown. You woke up here.', biome: 'sump', parts: [1, 1, 1, 0] },
+  { name: 'THE GLASSHOUSE', tag: "The machine's garden. It kept growing after the lights went out.", biome: 'glasshouse', parts: [1, 0, 0, 0] },
+  { name: 'THE DATA CORE', tag: 'Every thought the machine ever had. Still running. Still angry.', biome: 'datacore', parts: [0, 0, 0, 0, 0] },
+  { name: 'THE CLEANROOM', tag: 'White. Silent. Guarded.', biome: 'cleanroom', parts: [0] },
+];
+const M = {
+  T: num('t', 4), time: num('time', 7.3), out: num('out', 0), sel: num('sel', 0), tab: num('tab', 0), row: num('row', 0),
+  confirm: q.get('confirm') || '', confirmSel: num('csel', 0), confirmT: num('ct', 2), pad: num('pad', 0) === 1, selT: num('st', 2), level: 1,
+  light: num('amber', 0) === 1 ? Amber : Cyan,
+};
+M.lt = mix(M.light, WhiteC, 0.45);
+// Secondary text gets brighter with the high-contrast setting.
+const ink = a => Profile.settings.contrast ? lerp(a, 1, 0.5) : a;
+
+// ---- faux backdrops: the hub (robot on its stand) and a frozen fight ----
+function blob(x, y, r, c, a) { const rg = g.createRadialGradient(x * Scale, y * Scale, 0, x * Scale, y * Scale, r * Scale); rg.addColorStop(0, css(c, a)); rg.addColorStop(1, css(c, 0)); g.fillStyle = rg; g.fillRect(0, 0, PW, PH); }
+function hub() {
+  const bg = g.createLinearGradient(0, 0, 0, PH); bg.addColorStop(0, '#06090f'); bg.addColorStop(1, '#0b1018'); g.fillStyle = bg; g.fillRect(0, 0, PW, PH);
+  const x = W * RobotX, y = H * RobotY;
+  for (let i = 0; i < 7; i++) { g.fillStyle = i % 2 ? '#0a0e15' : '#080b11'; g.fillRect((x - 620 + i * 330) * Scale, 0, 120 * Scale, H * 0.78 * Scale); }
+  blob(x + 500, y - 300, 520, [120, 150, 255], 0.16); blob(x, y, 520, M.light, 0.42); blob(x - 260, y + 200, 300, [255, 170, 90], 0.2);
+  g.fillStyle = '#0d131c'; g.fillRect(0, H * 0.8 * Scale, PW, PH); g.fillStyle = '#18222f'; g.fillRect(0, H * 0.8 * Scale, PW, 4 * Scale);
+  g.fillStyle = '#141c28'; g.fillRect((x - 190) * Scale, (y + 150) * Scale, 380 * Scale, 26 * Scale); g.fillRect((x - 16) * Scale, (y + 110) * Scale, 32 * Scale, 190 * Scale);
+  g.fillStyle = '#1b2533'; g.beginPath(); g.roundRect((x - 52) * Scale, (y + 6) * Scale, 104 * Scale, 96 * Scale, 22 * Scale); g.fill();
+  blob(x, y - 56, 150, WhiteC, 0.75); g.fillStyle = css(mix(M.light, WhiteC, 0.75), 1); g.beginPath(); g.arc(x * Scale, (y - 56) * Scale, 62 * Scale, 0, 7); g.fill();
+}
+function fight() {
+  const bg = g.createLinearGradient(0, 0, 0, PH); bg.addColorStop(0, '#0a1020'); bg.addColorStop(1, '#101a2c'); g.fillStyle = bg; g.fillRect(0, 0, PW, PH);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = '#17202e'; g.fillRect(0, H * 0.7 * Scale, PW, PH);
+  for (let i = 0; i < 9; i++) { const x = rnd() * W, y = rnd() * H * 0.9, r = 60 + rnd() * 170; blob(x, y, r, [255, 150 + rnd() * 80, 60], 0.75); blob(x, y, r * 0.3, [255, 255, 240], 0.95); }
+  for (let i = 0; i < 130; i++) { const x = rnd() * W, y = rnd() * H, an = rnd() * 7, c = rnd() < 0.5 ? Cyan : Amber; g.strokeStyle = css(mix(c, WhiteC, 0.4), 0.95); g.lineWidth = 3 * Scale; g.beginPath(); g.moveTo(x * Scale, y * Scale); g.lineTo((x + Math.cos(an) * 26) * Scale, (y + Math.sin(an) * 26) * Scale); g.stroke(); blob(x, y, 26, c, 0.6); }
+}
+
+// ---- shared pieces ----
+const keyW = (label, round) => round ? 24 : Math.max(26, P.measure(label, F.Key) + 18);
+function key(label, x, cy, round, a) { const w = keyW(label, round); P.box(x, cy - 12, w, 24, round ? 12 : 5, [8, 12, 18], a * 0.4, WhiteC, a * 0.5, 1); P.text(label, F.Key, x + w / 2, cy + capH(F.Key.size) / 2, WhiteC, a * 0.92, 0.5); }
+
+// Greedy word wrap; returns the lines.
+function wrap(str, f, width) { const out = []; let line = ''; for (const word of str.split(' ')) { const next = line ? line + ' ' + word : word; if (line && P.measure(next, f) > width) { out.push(line); line = word; } else line = next; } if (line) out.push(line); return out; }
+function paragraph(str, f, x, y, width, pitch, col, a, align = 0) { const lines = wrap(str, f, width); lines.forEach((l, i) => P.text(l, f, x, y + i * pitch, col, a, align)); return lines.length; }
+
+// A word whose letters each carry their own light: a slow wave runs through them, and now and then one stutters like a tube.
+function word(str, f, x, base, A, spread, glowR) {
+  const tr = f.track / 1000 * P.px(f.size) + spread; let pen = x;
+  for (let i = 0; i < str.length; i++) {
+    const w = P.measure(str[i], f);
+    const wave = 0.5 + 0.5 * Math.sin(M.time * 1.7 - i * 0.9);
+    const tick = Math.floor(M.time * 9), stutter = ((tick * 7 + i * 13) % 61 === 0) ? 0.45 : 1;
+    const lit = (0.8 + 0.2 * wave) * stutter;
+    P.glowE(pen + w / 2, base - capH(f.size) / 2, glowR * 1.5, glowR, M.light, A * (0.1 + 0.16 * wave) * stutter);
+    P.text(str[i], f, pen, base, mix(M.light, WhiteC, 0.72 + 0.28 * wave), A * lit);
+    pen += w + tr;
+  }
+}
+
+// The projector: faint lines from the robot's bulb to what it is showing.
+function beam(tx, ty0, ty1, sy, A) {
+  const rx = W * RobotX, ry = H * RobotY - 20;
+  const from = t => [lerp(rx, tx, t), lerp(ry, ty0, t), lerp(ry, ty1, t), lerp(ry, sy, t)];
+  const a = from(0.26), b = from(1);
+  P.line(a[0], a[1], b[0], b[1], 1, M.light, 0, 0.16 * A); P.line(a[0], a[2], b[0], b[2], 1, M.light, 0, 0.16 * A);
+  P.line(a[0], a[3], b[0], b[3], 1, M.lt, 0, 0.5 * A);
+}
+
+// Motes drifting up through the projection: sparse, slow, each with its own twinkle. Every fifth is the other color.
+function motes(A) {
+  for (let i = 0; i < 28; i++) {
+    const h = n => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const x = W * (0.3 + 0.7 * h(2)) + Math.sin(M.time * (0.2 + 0.3 * h(3)) + i) * 24, y = H - ((M.time * (8 + 18 * h(1)) + h(4) * H) % H);
+    const a = A * (0.5 + 0.5 * Math.sin(M.time * (1 + 2 * h(5)) + i * 1.7)) * Math.min(1, y / 160, (H - y) / 160), c = i % 5 === 0 ? Amber : M.light;
+    P.glow(x, y, 9 + 6 * h(6), c, 0.5 * a); P.disc(x, y, 1.1, WhiteC, 0.8 * a);
+  }
+}
+// The corners of the projection.
+function frame(A) {
+  const d = 28, len = 22, a = 0.3 * A;
+  for (const [x, y, sx, sy] of [[d, d, 1, 1], [W - d, d, -1, 1], [d, H - d, 1, -1], [W - d, H - d, -1, -1]]) { P.line(x, y, x + sx * len, y, 1, WhiteC, a, a); P.line(x, y, x, y + sy * len, 1, WhiteC, a, a); }
+}
+
+function prompts(list, x, y, A, align = 0) {
+  // list: [[key, caption, round]]
+  const gap = 34, tight = 6; let total = -gap; for (const it of list) total += keyW(it[0], it[2]) + (it[1] ? 10 + P.measure(it[1], F.Prompt) + gap : tight);
+  let pen = x - total * align;
+  for (const it of list) { key(it[0], pen, y, it[2], A); pen += keyW(it[0], it[2]); if (!it[1]) { pen += tight; continue; } pen += 10; pen += P.text(it[1], F.Prompt, pen, y + capH(9) / 2, WhiteC, ink(0.62) * A) + gap; }
+}
+const promptSet = () => M.pad ? [['A', 'SELECT', true], ['B', 'BACK', true]] : [['ENTER', 'SELECT', false], ['ESC', 'BACK', false]];
+
+// The head of a sheet screen: kicker, name, a hairline drawing in from the left; lumen on the right.
+function header(kicker, name, T, A) {
+  const In = eo(phase(T, 0.0, 0.35));
+  P.text(kicker, F.Kicker, Margin, HeadY - 62, M.lt, A * phase(T, 0.1, 0.25));
+  P.text(name, F.Moment, Margin - 3, HeadY, WhiteC, A * In, 0, 26 * (1 - In));
+  const y = HeadY + 30, reach = (W - 2 * Margin) * In;
+  P.line(Margin, y, Margin + reach, y, 1, WhiteC, 0.5 * A, 0.06 * A);
+  P.line(Margin, y, Margin + 150 * In, y, 2, M.lt, A, 0, M.light);
+  P.glow(Margin, y, 14, M.light, 0.8 * A); P.spark(Margin, y, 6, WhiteC, A, M.time * 0.35);
+  lumen(W - Margin, HeadY - 4, A * phase(T, 0.2, 0.3), 1);
+}
+function lumen(x, base, A, align) {
+  const s = Profile.lumen.toLocaleString('en').replace(/,/g, ' ');
+  const w = P.measure(s, F.Timer), lw = P.measure('LUMEN', F.Label), total = 26 + w + 12 + lw, x0 = x - total * align;
+  P.glow(x0 + 8, base - 10, 16, Amber, 0.7 * A); P.spark(x0 + 8, base - 10, 8, mix(Amber, WhiteC, 0.6), A, M.time * 0.5);
+  P.text(s, F.Timer, x0 + 26, base, WhiteC, 0.95 * A); P.text('LUMEN', F.Label, x0 + 26 + w + 12, base, WhiteC, ink(0.5) * A);
+  return total;
+}
+
+// ---- TITLE and MAIN MENU: the word stays; what is under it changes ----
+function column() { return Math.min(W - 760, W * 0.62); }
+function wordmark(T, A, arriving) {
+  const X0 = column(), base = 318;
+  const In = arriving ? eo(phase(T, 0.05, 0.7)) : 1;
+  // The right side of the hub goes dark so the light reads.
+  P.sheetH(X0 - 420, 0, 420, H, Ink0, 0, 0.72 * A); P.sheetH(X0, 0, W - X0, H, Ink0, 0.72 * A, 0.86 * A);
+  motes(A); frame(A);
+  word('SPARK', F.Mega, X0 - 8, base, A * In, 60 * (1 - In) * (1 - In), 78);
+  const wd = P.measure('SPARK', F.Mega), y = base + 40;
+  const reach = wd * (arriving ? eo(phase(T, 0.35, 0.6)) : 1);
+  P.line(X0, y, X0 + reach, y, 1, WhiteC, 0.75 * A, 0.1 * A);
+  const run = (M.time * 0.23) % 1;   // a spark runs along the hairline
+  P.glow(X0 + reach * run, y, 22, M.light, 0.8 * A * Math.sin(run * Math.PI)); P.disc(X0 + reach * run, y, 1.6, WhiteC, A * Math.sin(run * Math.PI));
+  P.glow(X0, y, 16, M.light, 0.9 * A); P.spark(X0, y, 6, WhiteC, A, M.time * 0.35);
+  return { X0, base, y, wd };
+}
+function paintTitle(T, A, keepWord) {
+  const wm = wordmark(T, keepWord ? 1 : A, !keepWord);
+  const a1 = A * phase(T, 0.7, 0.5);
+  // Two lines like a poster: the second one in the other color of the light.
+  const in1 = eo(phase(T, 0.7, 0.5)), in2 = eo(phase(T, 0.85, 0.5)), hot = mix(Amber, WhiteC, 0.3);
+  P.text('THE LAST LIGHT', F.Item, wm.X0 + 2, wm.y + 78, WhiteC, a1, 0, 14 * (1 - in1));
+  P.glowE(wm.X0 + 170, wm.y + 112, 300, 46, Amber, 0.28 * A * in2);
+  P.text('BITES BACK', F.Item, wm.X0 + 2, wm.y + 126, hot, A * phase(T, 0.85, 0.4), 0, 14 * (1 - in2));
+  paragraph('A dead machine the size of a world. One small robot it forgot to switch off.', F.Body, wm.X0 + 2, wm.y + 176, 520, 24, WhiteC, ink(0.66) * A * phase(T, 1.0, 0.5));
+  const a2 = A * phase(T, 1.3, 0.5), pulse = 0.5 + 0.5 * Math.sin(M.time * 2.6), py = wm.y + 330;
+  P.diamond(wm.X0 + 6, py - capH(12) / 2, 4.5, WhiteC, a2 * (0.5 + 0.5 * pulse), true); P.glow(wm.X0 + 6, py - capH(12) / 2, 18 + 8 * pulse, Amber, a2 * (0.4 + 0.5 * pulse));
+  P.text(M.pad ? 'PRESS ANY BUTTON' : 'PRESS ANY KEY', F.Notice, wm.X0 + 30, py, WhiteC, a2 * (0.6 + 0.4 * pulse));
+  P.line(wm.X0 + 30, py + 16, wm.X0 + 30 + 300 * eo(phase(T, 1.3, 0.6)), py + 16, 1, WhiteC, 0.4 * a2, 0);
+  beam(wm.X0 - 30, wm.base - 150, wm.y + 190, wm.y, A * phase(T, 0.5, 0.8));
+}
+function mainItems() {
+  const cont = Math.min(Profile.cleared, Levels.length - 1), it = [];
+  if (Profile.progress) it.push(['CONTINUE', `Back into ${title(Levels[cont].name)}. It has not forgotten you.`, `LEVEL ${String(cont + 1).padStart(2, '0')}  /  ${Levels[cont].name}`]);
+  it.push(['NEW GAME', 'Wake up in the Sump with nothing but a spark and a grudge.'], ['LEVELS', 'Pick your fight. Beat your best.'],
+    ['WORKBENCH', 'Bolt on what you tore off. Burn lumen in the filament.'], ['SETTINGS', 'Sound, picture, and how hard the world kicks.'], ['QUIT', 'Lights out. The machine will wait.']);
+  return it;
+}
+const title = s => s.split(' ').map(w => w[0] + w.slice(1).toLowerCase()).join(' ');
+// One line of a list, lit by how selected it is (heat 0..1).
+function item(label, x, base, heat, A, In, extra) {
+  const cy = base - capH(28) / 2;
+  if (heat > 0.002) {
+    P.sheetH(x - 46, cy - 26, 640, 52, M.light, 0.2 * heat * A, 0);
+    P.line(x - 46, cy - 26, x - 46, cy + 26, 2, M.lt, heat * A, heat * A);
+    P.line(x - 46, cy + 26, x + 480, cy + 26, 1, M.lt, 0.7 * heat * A, 0);
+    P.glow(x - 22, cy, 26, M.light, 0.85 * heat * A); P.spark(x - 22, cy, 9, WhiteC, heat * A, M.time * 0.9);
+  }
+  const w = P.text(label, F.Item, x + 14 * heat + 30 * (1 - In), base, mix(WhiteC, M.light, 0.0), A * In * lerp(ink(0.5), 1, heat), 0, 2.5 * heat + 10 * (1 - In));
+  if (extra) P.text(extra, F.Label, x + 14 * heat + w + 26, base - 3, M.lt, A * In * lerp(0.55, 1, heat));
+}
+function paintMain(T, A, keepWord) {
+  const wm = wordmark(T, keepWord ? 1 : A, !keepWord), X0 = wm.X0 + 4, items = mainItems(), top = wm.y + 86;
+  // The rail the selection rides on.
+  const railTop = top - 58, railBot = top + (items.length - 1) * ItemPitch + 26, ra = A * phase(T, 0.1, 0.4);
+  P.line(X0 - 46, railTop, X0 - 46, railBot, 1, WhiteC, 0.05 * ra, 0.24 * ra);
+  items.forEach((it, i) => P.line(X0 - 46, top + i * ItemPitch - capH(28) / 2, X0 - 38, top + i * ItemPitch - capH(28) / 2, 1, WhiteC, 0.4 * ra, 0.4 * ra));
+  items.forEach((it, i) => item(it[0], X0, top + i * ItemPitch, i === M.sel ? 1 : 0, A, eo(phase(T, 0.06 + i * 0.045, 0.3)), it[2]));
+  // What the selected one does.
+  const dy = top + items.length * ItemPitch + 8, da = A * phase(M.selT, 0, 0.2) * phase(T, 0.4, 0.3);
+  P.line(X0, dy - 26, X0 + 520, dy - 26, 1, WhiteC, 0.22 * A, 0);
+  P.text(items[M.sel][1], F.Body, X0 + 8 * (1 - eo(phase(M.selT, 0, 0.25))), dy, WhiteC, ink(0.74) * da);
+  // The save, in two numbers.
+  const sy = H - 108, sa = A * phase(T, 0.45, 0.4);
+  const lw = lumen(X0, sy, sa, 0), ax = X0 + lw + 44;
+  P.line(ax - 22, sy - 22, ax - 22, sy + 6, 1, WhiteC, 0, 0.3 * sa);
+  P.glow(ax + 8, sy - 10, 16, M.light, 0.7 * sa); P.diamond(ax + 8, sy - 10, 6, M.lt, sa, false, 1.5); P.diamond(ax + 8, sy - 10, 2.5, WhiteC, sa, true);
+  const w1 = P.text('7', F.Timer, ax + 26, sy, WhiteC, 0.95 * sa), w2 = P.text(' / 17', F.StatSmall, ax + 26 + w1, sy, WhiteC, ink(0.5) * sa);
+  P.text('AUGMENTS', F.Label, ax + 26 + w1 + w2 + 12, sy, WhiteC, ink(0.5) * sa);
+  prompts(promptSet(), X0, H - 56, sa);
+  beam(wm.X0 - 50, wm.y + 40, top + (items.length - 1) * ItemPitch + 14, top + M.sel * ItemPitch - capH(28) / 2, A * phase(T, 0.2, 0.6));
+}
+
+// ---- LEVEL SELECT ----
+const BiomeColor = { sump: [0x5f, 0xa8, 0xff], glasshouse: [0x5d, 0xf2, 0xa6], datacore: [0xb0, 0x7c, 0xff], cleanroom: [0xff, 0x5a, 0x48] };
+// Each place as a small drawing of light: pipes that drip, a glass vault with a shoot, a spinning core, an eye.
+function emblem(biome, x0, y0, k, col, A, live) {
+  // (the widget multiplies every offset by k; the canvas can scale around the center instead)
+  g.save(); g.translate(x0 * Scale, y0 * Scale); g.scale(k, k); g.translate(-x0 * Scale, -y0 * Scale); emblemAt(biome, x0, y0, col, A, live); g.restore();
+}
+function emblemAt(biome, x, y, col, A, live) {
+  const t = M.time * live, lt = mix(col, WhiteC, 0.5);
+  P.glowE(x, y, 150, 100, col, 0.22 * A);
+  if (biome === 'sump') {
+    for (let i = 0; i < 5; i++) { const px = x - 72 + i * 36, len = [64, 96, 44, 82, 56][i]; P.line(px, y - 78, px, y - 78 + len, 1.5, lt, 0.25 * A, 0.9 * A); P.ring(px, y - 78 + len + 4, 4, 1.2, lt, 0.9 * A);
+      const d = (t * 0.55 + i * 0.37) % 1; P.disc(px, y - 70 + len + d * (112 - len), 2, WhiteC, A * (1 - d)); }
+    P.fadeLine(x, y + 46, 130, 1, lt, 0.9 * A); P.fadeLine(x, y + 56, 90, 1, lt, 0.4 * A); P.fadeLine(x, y + 64, 50, 1, lt, 0.2 * A);
+  } else if (biome === 'glasshouse') {
+    P.ring(x, y + 40, 96, 1.5, lt, 0.9 * A, -0.25, 0.25); P.ring(x, y + 40, 66, 1, lt, 0.45 * A, -0.25, 0.25);
+    for (let i = -2; i <= 2; i++) { const an = i * 0.52; P.line(x, y + 40, x + Math.sin(an) * 96, y + 40 - Math.cos(an) * 96, 1, lt, 0.1 * A, 0.5 * A); }
+    P.fadeLine(x, y + 40, 130, 1, lt, 0.9 * A);
+    const sway = Math.sin(t * 1.3) * 5; P.line(x, y + 40, x + sway * 0.4, y + 4, 1.5, WhiteC, 0.9 * A, 0.9 * A);
+    P.line(x + sway * 0.4, y + 4, x - 20 + sway, y - 16, 1.5, WhiteC, 0.9 * A, 0.3 * A); P.line(x + sway * 0.4, y + 4, x + 20 + sway, y - 18, 1.5, WhiteC, 0.9 * A, 0.3 * A);
+    P.glow(x + sway * 0.4, y + 2, 20, col, 0.8 * A);
+  } else if (biome === 'datacore') {
+    for (let r = 0; r < 4; r++) { const rad = 26 + r * 22, sp = (r % 2 ? -1 : 1) * t * (0.09 - r * 0.012), n = 3 + r;
+      for (let k = 0; k < n; k++) { const a0 = k / n + sp; P.ring(x, y - 4, rad, r === 0 ? 2 : 1.25, lt, (0.95 - r * 0.18) * A, a0, a0 + 0.62 / n); } }
+    P.glow(x, y - 4, 26, col, 0.9 * A); P.diamond(x, y - 4, 7, WhiteC, A, true);
+    P.fadeLine(x, y - 4, 150, 1, lt, 0.35 * A);
+  } else {
+    const blink = 0.5 + 0.5 * Math.sin(t * 2.1);
+    P.ring(x, y - 4, 86, 1, WhiteC, 0.5 * A, 0.27, 0.73); P.ring(x, y - 4, 86, 1, WhiteC, 0.5 * A, -0.23, 0.23);
+    P.ring(x, y - 4, 54, 1.5, WhiteC, 0.9 * A); P.ring(x, y - 4, 30, 1.25, lt, 0.9 * A);
+    P.glow(x, y - 4, 40 + 10 * blink, col, (0.7 + 0.3 * blink) * A); P.disc(x, y - 4, 9, mix(col, WhiteC, 0.5 + 0.3 * blink), A);
+    P.fadeLine(x, y - 4, 150, 1, WhiteC, 0.5 * A);
+    for (const s of [-1, 1]) P.line(x + s * 100, y - 16, x + s * 100, y + 8, 1.5, WhiteC, 0.8 * A, 0.8 * A);
+  }
+}
+function padlock(x, y, A) { P.ring(x, y - 9, 8, 1.5, WhiteC, A, -0.25, 0.25); P.line(x - 8, y - 9, x - 8, y - 2, 1.5, WhiteC, A, A); P.line(x + 8, y - 9, x + 8, y - 2, 1.5, WhiteC, A, A); P.box(x - 12, y - 2, 24, 18, 3, Ink0, 0.6 * A, WhiteC, A, 1.5); P.disc(x, y + 6, 2, WhiteC, A); }
+function chip(x, y, found, col, A) {
+  if (found) { P.glow(x + 15, y + 15, 22, col, 0.6 * A); P.box(x, y, 30, 30, 6, col, 0.16 * A, mix(col, WhiteC, 0.5), 0.9 * A, 1); P.diamond(x + 15, y + 15, 5, WhiteC, A, true); }
+  else { P.box(x, y, 30, 30, 6, BlackC, 0.5 * A, WhiteC, 0.24 * A, 1); P.text('?', F.Value, x + 15, y + 15 + capH(11) / 2, WhiteC, 0.5 * A, 0.5); }
+}
+function paintLevels(T, A) {
+  P.box(0, 0, W, H, 0, Ink0, 0.88 * A); P.vignette(BlackC, 0.5 * A, 0.4);
+  header('PICK YOUR FIGHT', 'LEVELS', T, A); frame(A);
+  const n = Levels.length, cw = Math.min(CardMaxWidth, (W - 2 * Margin - (n - 1) * CardGap) / n), x0 = (W - (n * cw + (n - 1) * CardGap)) / 2;
+  // Every card keeps its name on the same line: the longest text decides how far all of them move up.
+  const pad0 = cw < 340 ? 20 : 28; let lift = 0;
+  Levels.forEach((lv, i) => { const tag = i <= Profile.cleared ? lv.tag : `Clear ${title(Levels[i - 1].name)} to open the way.`;
+    lift = Math.max(lift, 384 + wrap(lv.name, F.Name, cw - 2 * pad0).length * 34 + wrap(tag, F.Body, cw - 2 * pad0).length * 24 - (CardHeight - 176 - 66)); });
+  Levels.forEach((lv, i) => {
+    const In = eo(phase(T, 0.1 + i * 0.07, 0.4)), a = A * In, sel = i === M.sel, heat = sel ? 1 : 0, open = i <= Profile.cleared;
+    const x = x0 + i * (cw + CardGap), y = CardTop - 12 * heat + 30 * (1 - In), col = open ? BiomeColor[lv.biome] : [150, 160, 175], lt = mix(col, WhiteC, 0.5);
+    const pad = cw < 340 ? 20 : 28, dim = open ? 1 : 0.45;
+    // The card: dark glass, a hairline, the place's own light along the top.
+    if (sel) P.glowE(x + cw / 2, y + CardHeight / 2, cw * 0.9, CardHeight * 0.72, open ? col : WhiteC, 0.16 * a);
+    P.box(x, y, cw, CardHeight, 10, [9, 13, 20], (sel ? 0.92 : 0.8) * a, sel ? lt : WhiteC, (sel ? 0.95 : 0.16) * a, sel ? 1.5 : 1);
+    P.sheetV(x + 2, y + 2, cw - 4, 250, col, (sel ? 0.2 : 0.09) * a * dim, 0);
+    P.line(x + 10, y, x + cw - 10, y, 2, lt, (sel ? 1 : 0.5) * a * dim, (sel ? 1 : 0.5) * a * dim);
+    P.text(String(i + 1).padStart(2, '0'), F.Hero, x + pad - 5, y + 118, WhiteC, (sel ? 0.95 : 0.5) * a * dim);
+    P.text('LEVEL', F.Label, x + cw - pad, y + 44, lt, 0.9 * a * dim, 1);
+    // The name and its line sit above the bests; a long one pushes the drawing up.
+    const tag = open ? lv.tag : `Clear ${title(Levels[i - 1].name)} to open the way.`;
+    const names = wrap(lv.name, F.Name, cw - 2 * pad), tags = wrap(tag, F.Body, cw - 2 * pad);
+    const by = y + CardHeight - 176;
+    const ey = y + (126 + 354 - lift) / 2 + 10, ek = cw < 340 ? 0.8 : 1;
+    if (open) emblem(lv.biome, x + cw / 2, ey, ek, col, a * (sel ? 1 : 0.6), sel ? 1 : 0.25);
+    else { P.glow(x + cw / 2, ey, 90, WhiteC, 0.06 * a); padlock(x + cw / 2, ey, 0.7 * a); P.text('LOCKED', F.Notice, x + cw / 2, ey + 54, WhiteC, 0.7 * a, 0.5); }
+    let ty = y + 384 - lift;
+    names.forEach((l, k) => P.text(l, F.Name, x + pad - 1, ty + k * 34, WhiteC, a * (open ? 1 : 0.6))); ty += names.length * 34;
+    tags.forEach((l, k) => P.text(l, F.Body, x + pad, ty + k * 24, WhiteC, ink(open ? 0.66 : 0.45) * a));
+    // Bests.
+    P.line(x + pad, by - 40, x + cw - pad, by - 40, 1, WhiteC, 0.25 * a, 0.05 * a);
+    const bt = Profile.bestTime[i], bs = Profile.bestScore[i];
+    const fmt = s => { const t = Math.floor(s * 10); return `${Math.floor(t / 600)}:${String(Math.floor(t / 10) % 60).padStart(2, '0')}.${t % 10}`; };
+    P.text(bt > 0 ? fmt(bt) : '-:--.-', F.Timer, x + pad, by, WhiteC, (bt > 0 ? 0.95 : 0.3) * a); P.text('BEST TIME', F.Label, x + pad, by + 20, WhiteC, ink(0.46) * a);
+    P.text(bs > 0 ? bs.toLocaleString('en').replace(/,/g, ' ') : '-', F.Timer, x + cw - pad, by, bs > 0 ? lt : WhiteC, (bs > 0 ? 0.95 : 0.3) * a, 1); P.text('BEST SCORE', F.Label, x + cw - pad, by + 20, WhiteC, ink(0.46) * a, 1);
+    // Salvage: what is found here is lit, what is still out there is a dark chip.
+    const sy = y + CardHeight - 78, left = lv.parts.filter(p => !p).length;
+    P.text('SALVAGE', F.Label, x + pad, sy - 16, WhiteC, ink(0.46) * a);
+    P.text(left === 0 ? 'ALL FOUND' : `${left} STILL OUT THERE`, F.Label, x + cw - pad, sy - 16, left === 0 ? lt : WhiteC, (left === 0 ? 0.9 : ink(0.5)) * a, 1);
+    lv.parts.forEach((p, k) => chip(x + pad + k * 38, sy, !!p, col, a));
+    if (sel) {   // corner ticks, and the way in
+      const tk = 16; for (const [cx, cy, sx, sy2] of [[x - 7, y - 7, 1, 1], [x + cw + 7, y - 7, -1, 1], [x - 7, y + CardHeight + 7, 1, -1], [x + cw + 7, y + CardHeight + 7, -1, -1]]) { P.line(cx, cy, cx + sx * tk, cy, 1.5, WhiteC, a, a); P.line(cx, cy, cx, cy + sy2 * tk, 1.5, WhiteC, a, a); }
+      const pulse = 0.5 + 0.5 * Math.sin(M.time * 3);
+      P.text(open ? 'ENTER' : 'LOCKED', F.Kicker, x + cw / 2, y + CardHeight + 44, open ? lt : WhiteC, a * (open ? 0.7 + 0.3 * pulse : 0.5), 0.5);
+      if (open) P.fadeLine(x + cw / 2, y + CardHeight + 56, 60 + 14 * pulse, 1, lt, a);
+    }
+  });
+  prompts(promptSet(), Margin, H - 56, A * phase(T, 0.4, 0.3));
+}
+
+// ---- SETTINGS ----
+const Tabs = ['SOUND', 'DISPLAY', 'PLAY', 'CONTROLS'];
+const S = Profile.settings;
+const RowsOf = [
+  [['MASTER VOLUME', 'slider', S.master, 'Everything at once.'], ['MUSIC', 'slider', S.music, "The machine's heartbeat."], ['EFFECTS', 'slider', S.sfx, 'Bolts, blades and things exploding.']],
+  [['WINDOW MODE', 'choice', S.window, 'Fullscreen is fastest. Borderless plays nicest with other windows.', ['FULLSCREEN', 'BORDERLESS', 'WINDOWED']], ['QUALITY', 'choice', S.quality, 'Epic, if the hardware can take it.', ['LOW', 'MEDIUM', 'HIGH', 'EPIC']],
+   ['VSYNC', 'toggle', S.vsync, 'No tearing. A hair more delay between your hand and the robot.'], ['HIGH CONTRAST', 'toggle', S.contrast, 'Stronger, shape-coded cyan and amber, and brighter small print. Built for color-blind play.']],
+  [['SCREEN SHAKE', 'slider', S.shake, 'How hard the world kicks when you hit it.'], ['AIM LINE', 'toggle', S.aim, 'A faint line from the robot to the pointer.'], ['HINTS', 'toggle', S.hints, 'The controls list, for the first minutes of a run.'],
+   ['RESET PROGRESS', 'danger', 0, 'Scrap every augment, every lumen and every best time. Your settings stay.']],
+  [],
+];
+const Controls = [
+  ['MOVE', '', ['A', 'D'], ['L STICK']], ['AIM', '', ['MOUSE'], ['R STICK']], ['FIRE', 'Hold.', ['LMB'], ['RT']], ['BLADE', '', ['RMB'], ['RB']],
+  ['JUMP', 'Again in the air. Hold to glide.', ['SPACE'], ['A']], ['DASH', 'Eight directions. Down in the air is a slam.', ['SHIFT'], ['LT']],
+  ['GRAPPLE', 'Toward the aim.', ['Q', 'MMB'], ['LB']], ['SLIDE', 'While running.', ['S', 'CTRL'], ['L DOWN']], ['SWITCH LIGHT', '', ['E'], ['Y']],
+  ['NOVA', '', ['F'], ['X']], ['OVERDRIVE', '', ['R'], ['B']], ['SWARM', '', ['C'], ['R3']], ['WEAPONS', '', ['1', '2', '3', 'WHEEL'], ['D-PAD']],
+  ['RESTART LEVEL', '', ['F5'], ['VIEW']], ['PAUSE', '', ['ESC'], ['MENU']],
+];
+function paintSettings(T, A) {
+  P.box(0, 0, W, H, 0, Ink0, 0.86 * A); P.vignette(BlackC, 0.5 * A, 0.4);
+  header('TUNE THE MACHINE', 'SETTINGS', T, A); frame(A);
+  // Tabs, with the keys that turn them.
+  const ty = 226, ta = A * phase(T, 0.12, 0.3); let pen = Margin;
+  const kl = M.pad ? 'LB' : 'Q', kr = M.pad ? 'RB' : 'E';
+  key(kl, pen, ty - 5, M.pad, 0.8 * ta); pen += keyW(kl, M.pad) + 26;
+  Tabs.forEach((name, i) => {
+    const on = i === M.tab, w = P.measure(name, F.Row), focus = on && M.row < 0;
+    P.text(name, F.Row, pen, ty, WhiteC, ta * (on ? 1 : ink(0.5)));
+    if (on) { P.line(pen - 4, ty + 16, pen + w + 4, ty + 16, 2, M.lt, ta, ta); P.glowE(pen + w / 2, ty + 16, w * 0.8, 16, M.light, 0.6 * ta); }
+    if (focus) { P.glowE(pen + w / 2, ty - 5, w, 30, M.light, 0.35 * ta); P.spark(pen - 16, ty - 5, 7, WhiteC, ta, M.time * 0.9); }
+    pen += w + 56;
+  });
+  key(kr, pen - 30, ty - 5, M.pad, 0.8 * ta);
+
+  const rows = RowsOf[M.tab], X0 = Margin, X1 = Margin + Math.min(RowsWidth, W - 2 * Margin - 380);
+  if (M.tab === 3) { paintControls(T, A); prompts(promptSet().slice(1), Margin, H - 56, A * phase(T, 0.4, 0.3)); return; }
+  rows.forEach((r, i) => {
+    const In = eo(phase(T, 0.14 + i * 0.05, 0.3)), a = A * In, sel = i === M.row, heat = sel ? 1 : 0, cy = RowsTop + i * RowPitch, base = cy + capH(12) / 2, danger = r[1] === 'danger';
+    const hot = danger ? Red : M.light, hotLt = mix(hot, WhiteC, 0.45);
+    if (sel) { P.sheetH(X0 - 24, cy - 25, X1 - X0 + 60, 50, hot, 0.2 * a, 0.02 * a); P.line(X0 - 24, cy - 25, X0 - 24, cy + 25, 2, hotLt, a, a); P.glow(X0 - 24, cy, 30, hot, 0.5 * a); }
+    P.line(X0, cy + 31, X1, cy + 31, 1, WhiteC, 0.1 * a, 0.03 * a);
+    P.text(r[0], F.Row, X0 + 10 * heat + 20 * (1 - In), base, danger ? mix(Red, WhiteC, sel ? 0.7 : 0.35) : WhiteC, a * (sel ? 1 : ink(0.62)));
+    if (r[1] === 'slider') {
+      const sw = 300, sx = X1 - 64 - sw, v = r[2], tip = sx + sw * v;
+      P.line(sx, cy, sx + sw, cy, 1, WhiteC, 0.3 * a, 0.3 * a);
+      for (let k = 0; k <= 10; k++) P.line(sx + sw * k / 10, cy + 5, sx + sw * k / 10, cy + (k % 5 ? 8 : 11), 1, WhiteC, 0.28 * a, 0.28 * a);
+      P.line(sx, cy, tip, cy, 2, hot, (sel ? 0.7 : 0.45) * a, (sel ? 1 : 0.7) * a, sel ? hotLt : hot);
+      P.glow(tip, cy, sel ? 20 : 10, hot, (sel ? 0.9 : 0.5) * a); P.diamond(tip, cy, sel ? 6.5 : 5, sel ? WhiteC : hotLt, a, true);
+      P.text(String(Math.round(v * 100)), F.Value, X1, base, WhiteC, a * (sel ? 1 : 0.7), 1);
+    } else if (r[1] === 'choice') {
+      const opts = r[4], name = opts[r[2]], cx = X1 - 150;
+      P.text(name, F.Value, cx, base, WhiteC, a * (sel ? 1 : 0.75), 0.5);
+      for (const s of [-1, 1]) { const ax = cx + s * 130, can = s < 0 ? r[2] > 0 : r[2] < opts.length - 1, aa = a * (can ? (sel ? 1 : 0.5) : 0.15);
+        P.line(ax + s * 5, cy, ax - s * 3, cy - 7, 1.5, WhiteC, aa, aa); P.line(ax + s * 5, cy, ax - s * 3, cy + 7, 1.5, WhiteC, aa, aa); }
+      opts.forEach((o, k) => { const px = cx + (k - (opts.length - 1) / 2) * 14; if (k === r[2]) { P.glow(px, cy + 19, 8, hot, 0.8 * a); P.diamond(px, cy + 19, 3, hotLt, a, true); } else P.diamond(px, cy + 19, 2.5, WhiteC, 0.3 * a, false, 1); });
+    } else if (r[1] === 'toggle') {
+      const on = r[2], bx = X1 - 52, kx = on ? X1 - 13 : X1 - 39;
+      P.text(on ? 'ON' : 'OFF', F.Value, bx - 16, base, WhiteC, a * (on ? (sel ? 1 : 0.8) : 0.45), 1);
+      P.box(bx, cy - 13, 52, 26, 13, on ? hot : BlackC, (on ? 0.22 : 0.4) * a, on ? hotLt : WhiteC, (on ? 0.95 : 0.35) * a, 1);
+      if (on) P.glow(kx, cy, 20, hot, 0.9 * a); P.disc(kx, cy, 8, on ? WhiteC : [120, 130, 145], a);
+    } else {
+      P.text('HOLD NOTHING BACK', F.Label, X1 - 34, base - 1, mix(Red, WhiteC, 0.5), a * (sel ? 0.9 : 0.4), 1);
+      P.line(X1 - 22, cy, X1 - 4, cy, 1.5, mix(Red, WhiteC, 0.5), a * (sel ? 1 : 0.4), a * (sel ? 1 : 0.4)); P.line(X1 - 10, cy - 6, X1 - 4, cy, 1.5, mix(Red, WhiteC, 0.5), a * (sel ? 1 : 0.4), a * (sel ? 1 : 0.4)); P.line(X1 - 10, cy + 6, X1 - 4, cy, 1.5, mix(Red, WhiteC, 0.5), a * (sel ? 1 : 0.4), a * (sel ? 1 : 0.4));
+    }
+  });
+  // The selected row, large: an instrument on the right, and what it does.
+  if (M.row >= 0 && M.row < rows.length) {
+    const r = rows[M.row], cx = (X1 + W - Margin) / 2 + 20, cy = RowsTop + 150, a = A * phase(M.selT, 0, 0.2) * phase(T, 0.3, 0.3), danger = r[1] === 'danger';
+    const hot = danger ? Red : M.light, hotLt = mix(hot, WhiteC, 0.45), R = 104;
+    P.glow(cx, cy, 190, hot, 0.12 * a);
+    P.ring(cx, cy, R, 1, WhiteC, 0.2 * a); P.ring(cx, cy, R - 14, 1, WhiteC, 0.08 * a);
+    for (let k = 0; k < 40; k++) { const an = k / 40 * 2 * Math.PI, r0 = R + 8, r1 = R + (k % 5 ? 12 : 17); P.line(cx + Math.sin(an) * r0, cy - Math.cos(an) * r0, cx + Math.sin(an) * r1, cy - Math.cos(an) * r1, 1, WhiteC, 0.25 * a, 0.25 * a); }
+    let big = '', small = r[0];
+    if (r[1] === 'slider') { const v = r[2] * eo(phase(M.selT, 0, 0.4)); P.ring(cx, cy, R, 3, hotLt, a, 0, v); const an = v * 2 * Math.PI; P.glow(cx + Math.sin(an) * R, cy - Math.cos(an) * R, 22, hot, a); P.disc(cx + Math.sin(an) * R, cy - Math.cos(an) * R, 3.5, WhiteC, a); big = String(Math.round(r[2] * 100)); }
+    else if (r[1] === 'choice') { const n = r[4].length; for (let k = 0; k < n; k++) P.ring(cx, cy, R, k === r[2] ? 3 : 1.5, k <= r[2] ? hotLt : WhiteC, (k === r[2] ? 1 : k < r[2] ? 0.55 : 0.25) * a, k / n + 0.012, (k + 1) / n - 0.012); P.text(r[4][r[2]], F.Row, cx, cy + capH(12) / 2, WhiteC, a, 0.5); small = `${r[2] + 1} OF ${n}`; }
+    else if (r[1] === 'toggle') { if (r[2]) { P.ring(cx, cy, R, 3, hotLt, a); P.glow(cx, cy, 120, hot, 0.2 * a); } big = r[2] ? 'ON' : 'OFF'; }
+    else { const pulse = 0.5 + 0.5 * Math.sin(M.time * 4); P.ring(cx, cy, R, 3, hotLt, a * (0.6 + 0.4 * pulse)); big = '!'; small = 'NO WAY BACK'; }
+    const bf = big.length > 2 ? F.Moment : F.Hero;
+    P.text(big, bf, cx, cy + capH(bf.size) / 2, WhiteC, a * (r[1] === 'toggle' && !r[2] ? 0.45 : 1), 0.5);
+    P.text(small, F.Kicker, cx, cy + R + 58, hotLt, a, 0.5);
+    paragraph(r[3], F.Body, cx, cy + R + 96, Math.min(380, W - Margin - X1 - 40), 24, WhiteC, ink(0.72) * a, 0.5);
+  }
+  // What the keys do on this row.
+  const kind = M.row >= 0 && M.row < rows.length ? rows[M.row][1] : '', back = M.pad ? ['B', 'BACK', true] : ['ESC', 'BACK', false];
+  const pr = kind === 'slider' || kind === 'choice' ? (M.pad ? [['D-PAD', 'ADJUST', false]] : [['A', '', false], ['D', 'ADJUST', false]])
+    : kind ? [[M.pad ? 'A' : 'ENTER', kind === 'danger' ? 'RESET' : 'SWITCH', M.pad]] : (M.pad ? [['D-PAD', 'TAB', false]] : [['A', '', false], ['D', 'TAB', false]]);
+  prompts([...pr, back], Margin, H - 56, A * phase(T, 0.4, 0.3));
+}
+function paintControls(T, A) {
+  const top = 304, pitch = 43, kx = Margin + Math.min(520, W * 0.3), px = kx + Math.min(420, W * 0.24), X1 = Math.min(W - Margin, px + 520);
+  const ha = A * phase(T, 0.14, 0.3);
+  P.text('KEYBOARD AND MOUSE', F.Label, kx, top - 34, M.lt, ha); P.text('GAMEPAD', F.Label, px, top - 34, M.lt, ha);
+  Controls.forEach((c, i) => {
+    const a = A * eo(phase(T, 0.14 + i * 0.02, 0.3)), cy = top + i * pitch;
+    P.line(Margin, cy - pitch / 2, X1, cy - pitch / 2, 1, WhiteC, 0.12 * a, 0.03 * a);
+    const w = P.text(c[0], F.Row, Margin, cy + capH(12) / 2, WhiteC, 0.92 * a);
+    if (c[1] && W > 1700) P.text(c[1], F.Body, px + 150, cy + capH(12.5) / 2, WhiteC, ink(0.5) * a);
+    let pen = kx; for (const k of c[2]) { key(k, pen, cy, false, a); pen += keyW(k, false) + 6; }
+    pen = px; for (const k of c[3]) { key(k, pen, cy, k.length <= 2, a); pen += keyW(k, k.length <= 2) + 6; }
+  });
+}
+
+// ---- PAUSE ----
+const PauseItems = [['RESUME', 'Back into the noise.'], ['RESTART LEVEL', 'From the top. Faster this time.'], ['SETTINGS', 'Sound, picture, and how hard the world kicks.'], ['QUIT TO MENU', 'Walk away. This run is scrap.']];
+function dim(A) {
+  // The frozen fight sinks: a heavy sheet, darker bands above and below, the corners gone.
+  P.box(0, 0, W, H, 0, Ink0, 0.84 * A); P.glowE(W / 2, H / 2 - 20, 760, 470, BlackC, 0.7 * A); P.sheetV(0, 0, W, 300, BlackC, 0.55 * A, 0); P.sheetV(0, H - 300, W, 300, BlackC, 0, 0.55 * A); P.vignette(BlackC, 0.7 * A, 0.3);
+}
+function paintPause(T, A) {
+  dim(A * phase(T, 0, 0.2)); frame(A);
+  const cx = W / 2, base = 352, In = eo(phase(T, 0, 0.3));
+  P.glowE(cx, base - 30, 520, 200, M.light, 0.1 * A);
+  P.text(`LEVEL ${String(M.level + 1).padStart(2, '0')}  /  ${Levels[M.level].name}`, F.Kicker, cx, base - 92, M.lt, A * phase(T, 0.1, 0.25), 0.5);
+  P.text('PAUSED', F.Moment, cx, base, WhiteC, A * In, 0.5, 30 * (1 - In) * (1 - In));
+  P.fadeLine(cx, base + 34, 300 * In, 1, WhiteC, 0.75 * A); P.glow(cx, base + 34, 16, M.light, 0.9 * A); P.spark(cx, base + 34, 6, WhiteC, A, M.time * 0.35);
+  PauseItems.forEach((it, i) => {
+    const a = A * eo(phase(T, 0.08 + i * 0.045, 0.3)), sel = i === M.sel, y = base + 128 + i * ItemPitch, cy = y - capH(28) / 2;
+    const w = P.measure(it[0], F.Item, sel ? 2.5 : 0), half = w / 2 + 34;
+    if (sel) {
+      P.glowE(cx, cy, half + 150, 44, M.light, 0.3 * a);
+      P.line(cx - half - 150, cy, cx - half, cy, 1, M.lt, 0, a); P.line(cx + half, cy, cx + half + 150, cy, 1, M.lt, a, 0);
+      P.glow(cx - half, cy, 16, M.light, 0.9 * a); P.glow(cx + half, cy, 16, M.light, 0.9 * a);
+      P.spark(cx - half, cy, 8, WhiteC, a, M.time * 0.9); P.spark(cx + half, cy, 8, WhiteC, a, -M.time * 0.9);
+    }
+    P.text(it[0], F.Item, cx, y, WhiteC, a * (sel ? 1 : ink(0.5)), 0.5, sel ? 2.5 : 0);
+  });
+  const dy = base + 128 + PauseItems.length * ItemPitch + 18;
+  P.text(PauseItems[M.sel][1], F.Body, cx, dy, WhiteC, ink(0.74) * A * phase(M.selT, 0, 0.2) * phase(T, 0.4, 0.3), 0.5);
+  prompts(promptSet(), cx, H - 72, A * phase(T, 0.4, 0.3), 0.5);
+}
+
+// ---- the question before anything is scrapped ----
+function paintConfirm(T, A) {
+  const In = eo(phase(T, 0, 0.25)), cx = W / 2, cy = H / 2 - 20, a = A * In, hw = 400 * In, hh = 170;
+  P.box(0, 0, W, H, 0, BlackC, 0.78 * a); P.glowE(cx, cy, 700, 300, Red, 0.12 * a);
+  P.box(cx - hw, cy - hh, 2 * hw, 2 * hh, 12, [10, 8, 10], 0.985 * a, mix(Red, WhiteC, 0.3), 0.6 * a, 1);
+  P.line(cx - hw + 12, cy - hh, cx + hw - 12, cy - hh, 2, mix(Red, WhiteC, 0.4), a, a);
+  const ta = A * phase(T, 0.12, 0.25);
+  P.text('NO WAY BACK', F.Kicker, cx, cy - 98, mix(Red, WhiteC, 0.45), ta, 0.5);
+  P.text(M.confirm === 'reset' ? 'RESET PROGRESS?' : 'START OVER?', F.Rating, cx, cy - 44, WhiteC, ta, 0.5);
+  P.text('Every augment, every lumen, every best time: scrap.', F.Body, cx, cy + 2, WhiteC, ink(0.74) * ta, 0.5);
+  ['KEEP MY SAVE', 'SCRAP IT'].forEach((label, i) => {
+    const sel = i === M.confirmSel, bx = cx + (i ? 1 : -1) * 170, by = cy + 86, col = i ? Red : M.light, lt = mix(col, WhiteC, 0.45);
+    if (sel) P.glowE(bx, by, 200, 60, col, 0.4 * ta);
+    P.box(bx - 150, by - 27, 300, 54, 27, col, (sel ? 0.24 : 0.0) * ta, sel ? lt : WhiteC, (sel ? 1 : 0.28) * ta, sel ? 1.5 : 1);
+    P.text(label, F.Row, bx, by + capH(12) / 2, WhiteC, ta * (sel ? 1 : ink(0.55)), 0.5);
+  });
+}
+
+function paint() {
+  const A = 1 - M.out;
+  if (view === 'pause' || q.get('over') === 'pause') fight(); else hub();
+  if (view === 'title') paintTitle(M.T, A, false);
+  if (view === 'main') paintMain(M.T, A, num('keep', 0) === 1);
+  if (view === 'levels') paintLevels(M.T, A);
+  if (view === 'settings') paintSettings(M.T, A);
+  if (view === 'pause') paintPause(M.T, A);
+  if (M.confirm) paintConfirm(M.confirmT, 1);
+}
+document.fonts.load('10px RLight').then(() => Promise.all(['RRegular', 'RMedium', 'RBold'].map(f => document.fonts.load('10px ' + f)))).then(() => { paint(); document.title = 'done'; });
+</script></body></html>
