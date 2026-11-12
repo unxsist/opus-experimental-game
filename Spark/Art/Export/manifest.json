@@ -1529,6 +1529,39 @@
       ],
       "deck_height_m": 0.1
     },
+    "gh_lamp_post": {
+      "file": "gh_lamp_post.glb",
+      "category": "lamp",
+      "size_m": [
+        0.578,
+        0.38,
+        2.54
+      ],
+      "bounds_min": [
+        -0.289,
+        -0.19,
+        0.0
+      ],
+      "bounds_max": [
+        0.289,
+        0.19,
+        2.54
+      ],
+      "origin": "bottom center",
+      "triangles": 4060,
+      "material_slots": [
+        "Metal_Brass",
+        "Metal_Bare",
+        "Paint_White",
+        "Emissive_Lamp"
+      ],
+      "notes": "Grow lamp, 2.54 m: slender white post on a bolted brass foot with a tap, brass yoke, white trough reflector with a brass rim and ridge, two glowing tubes (Emissive_Lamp) under it. Same footprint and light point as lamp_post.",
+      "light": [
+        0.0,
+        0.0,
+        2.24
+      ]
+    },
     "gh_platform_grate_2": {
       "file": "gh_platform_grate_2.glb",
       "category": "platform",
