@@ -533,6 +533,141 @@
         1.69
       ]
     },
+    "cr_bg_a": {
+      "file": "cr_bg_a.glb",
+      "category": "background",
+      "size_m": [
+        13.61,
+        8.4,
+        36.2
+      ],
+      "bounds_min": [
+        -8.41,
+        -4.2,
+        0.0
+      ],
+      "bounds_max": [
+        5.2,
+        4.2,
+        36.2
+      ],
+      "origin": "ground level, center of the footprint",
+      "triangles": 18560,
+      "material_slots": [
+        "Steel_Brushed",
+        "Carbon",
+        "Hazard_Paint",
+        "Paint_White",
+        "Light_Panel",
+        "Metal_Brass"
+      ],
+      "notes": "Air-handling stack, 36 m: louvred enamel plinth with a hazard floor line, hazard-banded drum, a white stack with four Light_Panel rings between steel lips, railed gallery, finned crown under a lit cap, a steel duct elbowing in from the left and an enamel riser on the right."
+    },
+    "cr_bg_b": {
+      "file": "cr_bg_b.glb",
+      "category": "background",
+      "size_m": [
+        29.0,
+        7.2,
+        24.6
+      ],
+      "bounds_min": [
+        -14.5,
+        -3.6,
+        0.0
+      ],
+      "bounds_max": [
+        14.5,
+        3.6,
+        24.6
+      ],
+      "origin": "ground level, center of the footprint",
+      "triangles": 9188,
+      "material_slots": [
+        "Carbon",
+        "Hazard_Paint",
+        "Paint_White",
+        "Light_Panel",
+        "Steel_Brushed",
+        "Glass_Black",
+        "Metal_Brass",
+        "Glass_Dark",
+        "Rubber_Black"
+      ],
+      "notes": "Gantry crane, 29 m span, 24 m tall: A-frame enamel legs on hazard-striped end trucks, a panelled box girder with a line of light, a trolley, and a sealed white pod (5.4 m across, steel bands, dark window band, light ring) hanging on a spreader. Operator's cabin under the girder."
+    },
+    "cr_bg_c": {
+      "file": "cr_bg_c.glb",
+      "category": "background",
+      "size_m": [
+        10.94,
+        10.8,
+        29.6
+      ],
+      "bounds_min": [
+        -5.54,
+        -5.4,
+        0.0
+      ],
+      "bounds_max": [
+        5.4,
+        5.4,
+        29.6
+      ],
+      "origin": "ground level, center of the footprint",
+      "triangles": 14724,
+      "material_slots": [
+        "Paint_White",
+        "Hazard_Paint",
+        "Carbon",
+        "Light_Panel",
+        "Steel_Brushed",
+        "Glass_Frost",
+        "Metal_Brass",
+        "Glass_Black",
+        "Enamel_Red",
+        "Rubber_Black"
+      ],
+      "notes": "Specimen cylinder, 30 m: plinth with a hazard band and a light ring, a 7.2 m frosted tube in a steel cage (the half toward the camera is open, since glass is opaque here), lit from the cap and the floor, and a black ribbed machine with six folded limbs and one Enamel_Red lens hanging in it."
+    },
+    "cr_bg_wall_panel_8x8": {
+      "file": "cr_bg_wall_panel_8x8.glb",
+      "category": "background",
+      "size_m": [
+        8.0,
+        1.229,
+        8.0
+      ],
+      "bounds_min": [
+        0.0,
+        -1.2,
+        0.0
+      ],
+      "bounds_max": [
+        8.0,
+        0.029,
+        8.0
+      ],
+      "origin": "lower-left corner of the front face: x 0..8, z 0..8, y -1.2..0; tiles in X and Z",
+      "triangles": 14152,
+      "material_slots": [
+        "Carbon",
+        "Hazard_Paint",
+        "Steel_Brushed",
+        "Glass_Black",
+        "Metal_Brass",
+        "Light_Panel",
+        "Enamel_Red",
+        "Paint_White",
+        "Glass_Dark"
+      ],
+      "notes": "Cleanroom wall: hazard-striped floor line, two 1.6 x 2.6 m enamel panels and a 3.3 x 2.1 m observation window (Glass_Dark, steel mullions, a small black camera dome with a red lens), a band of four Light_Panel panels, two steel air ducts with brass-bolted flanges in a 0.95 m coffer that runs on across tiles, a diffuser box with a light slot. Counterpart of bg_wall_panel_8x8.",
+      "tile_size_m": [
+        8,
+        1.2,
+        8
+      ]
+    },
     "cr_hull_block_1x1": {
       "file": "cr_hull_block_1x1.glb",
       "category": "tile",
@@ -916,6 +1051,222 @@
         0.1
       ],
       "deck_height_m": 0.1
+    },
+    "cr_lamp_post": {
+      "file": "cr_lamp_post.glb",
+      "category": "lamp",
+      "size_m": [
+        0.524,
+        0.38,
+        2.54
+      ],
+      "bounds_min": [
+        -0.262,
+        -0.19,
+        0.0
+      ],
+      "bounds_max": [
+        0.262,
+        0.19,
+        2.54
+      ],
+      "origin": "bottom center",
+      "triangles": 3724,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Paint_White",
+        "Hazard_Paint",
+        "Carbon",
+        "Glass_Black",
+        "Emissive_Lamp"
+      ],
+      "notes": "2.54 m inspection light mast: bolted steel foot, slim enamel mast with a hazard-banded base and a small service box, a 0.52 m ring light in Emissive_Lamp facing the camera (and the back). Counterpart of lamp_post.",
+      "light": [
+        0.0,
+        0.0,
+        2.24
+      ]
+    },
+    "cr_platform_grate_2": {
+      "file": "cr_platform_grate_2.glb",
+      "category": "platform",
+      "size_m": [
+        2.0,
+        2.008,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.3
+      ],
+      "bounds_max": [
+        2.0,
+        1.008,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 6372,
+      "material_slots": [
+        "Paint_White",
+        "Carbon",
+        "Light_Panel",
+        "Steel_Brushed",
+        "Hazard_Paint",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "notes": "White composite walkway 2 m wide, 2 m deep (y -1..+1), 0.3 m overall below z = 0: a 6 cm slotted deck between steel edge rails, hazard stripe on the camera-side rail, fish-belly steel brackets, a brass line and a Light_Panel line underneath. Hanger lugs with 48 mm eyes at the four corners rise to z = +0.15, as on platform_grate_2.",
+      "tile_size_m": [
+        2,
+        2,
+        0.3
+      ],
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            1.8599999999999999,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            1.8599999999999999,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
+    },
+    "cr_platform_grate_3": {
+      "file": "cr_platform_grate_3.glb",
+      "category": "platform",
+      "size_m": [
+        3.0,
+        2.008,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.3
+      ],
+      "bounds_max": [
+        3.0,
+        1.008,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 8176,
+      "material_slots": [
+        "Paint_White",
+        "Carbon",
+        "Light_Panel",
+        "Steel_Brushed",
+        "Hazard_Paint",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "notes": "White composite walkway 3 m wide, 2 m deep (y -1..+1), 0.3 m overall below z = 0: a 6 cm slotted deck between steel edge rails, hazard stripe on the camera-side rail, fish-belly steel brackets, a brass line and a Light_Panel line underneath. Hanger lugs with 48 mm eyes at the four corners rise to z = +0.15, as on platform_grate_3.",
+      "tile_size_m": [
+        3,
+        2,
+        0.3
+      ],
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            2.86,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            2.86,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
+    },
+    "cr_platform_grate_4": {
+      "file": "cr_platform_grate_4.glb",
+      "category": "platform",
+      "size_m": [
+        4.0,
+        2.008,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.3
+      ],
+      "bounds_max": [
+        4.0,
+        1.008,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 9972,
+      "material_slots": [
+        "Paint_White",
+        "Carbon",
+        "Light_Panel",
+        "Steel_Brushed",
+        "Hazard_Paint",
+        "Metal_Brass",
+        "Rubber_Black"
+      ],
+      "notes": "White composite walkway 4 m wide, 2 m deep (y -1..+1), 0.3 m overall below z = 0: a 6 cm slotted deck between steel edge rails, hazard stripe on the camera-side rail, fish-belly steel brackets, a brass line and a Light_Panel line underneath. Hanger lugs with 48 mm eyes at the four corners rise to z = +0.15, as on platform_grate_4.",
+      "tile_size_m": [
+        4,
+        2,
+        0.3
+      ],
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            3.86,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            3.86,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
     },
     "crumble_plate_1": {
       "file": "crumble_plate_1.glb",

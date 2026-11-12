@@ -514,6 +514,172 @@
       "coplanar_overlaps_back_to_back": 0,
       "has_vertex_color": false
     },
+    "cr_bg_a": {
+      "file": "cr_bg_a.glb",
+      "objects": 1,
+      "size_m": [
+        13.61,
+        8.4,
+        36.2
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        -1.605,
+        0.0
+      ],
+      "triangles": 18560,
+      "materials": [
+        "Carbon",
+        "Hazard_Paint",
+        "Light_Panel",
+        "Metal_Brass",
+        "Paint_White",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -8.41,
+        -4.2,
+        0.0
+      ],
+      "bounds_max": [
+        5.2,
+        4.2,
+        36.2
+      ],
+      "budget": 30000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "cr_bg_b": {
+      "file": "cr_bg_b.glb",
+      "objects": 1,
+      "size_m": [
+        29.0,
+        7.2,
+        24.6
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 9188,
+      "materials": [
+        "Carbon",
+        "Glass_Black",
+        "Glass_Dark",
+        "Hazard_Paint",
+        "Light_Panel",
+        "Metal_Brass",
+        "Paint_White",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -14.5,
+        -3.6,
+        0.0
+      ],
+      "bounds_max": [
+        14.5,
+        3.6,
+        24.6
+      ],
+      "budget": 30000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "cr_bg_c": {
+      "file": "cr_bg_c.glb",
+      "objects": 1,
+      "size_m": [
+        10.94,
+        10.8,
+        29.6
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        -0.07,
+        0.0
+      ],
+      "triangles": 14724,
+      "materials": [
+        "Carbon",
+        "Enamel_Red",
+        "Glass_Black",
+        "Glass_Frost",
+        "Hazard_Paint",
+        "Light_Panel",
+        "Metal_Brass",
+        "Paint_White",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -5.54,
+        -5.4,
+        0.0
+      ],
+      "bounds_max": [
+        5.4,
+        5.4,
+        29.6
+      ],
+      "budget": 30000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "cr_bg_wall_panel_8x8": {
+      "file": "cr_bg_wall_panel_8x8.glb",
+      "objects": 1,
+      "size_m": [
+        8.0,
+        1.229,
+        8.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        4.0,
+        0.586
+      ],
+      "triangles": 14152,
+      "materials": [
+        "Carbon",
+        "Enamel_Red",
+        "Glass_Black",
+        "Glass_Dark",
+        "Hazard_Paint",
+        "Light_Panel",
+        "Metal_Brass",
+        "Paint_White",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -1.2,
+        0.0
+      ],
+      "bounds_max": [
+        8.0,
+        0.029,
+        8.0
+      ],
+      "budget": 30000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
     "cr_hull_block_1x1": {
       "file": "cr_hull_block_1x1.glb",
       "objects": 1,
@@ -903,6 +1069,166 @@
         0.303
       ],
       "budget": 45000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "cr_lamp_post": {
+      "file": "cr_lamp_post.glb",
+      "objects": 1,
+      "size_m": [
+        0.524,
+        0.38,
+        2.54
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        0.0,
+        0.0
+      ],
+      "triangles": 3724,
+      "materials": [
+        "Carbon",
+        "Emissive_Lamp",
+        "Glass_Black",
+        "Hazard_Paint",
+        "Metal_Brass",
+        "Paint_White",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -0.262,
+        -0.19,
+        0.0
+      ],
+      "bounds_max": [
+        0.262,
+        0.19,
+        2.54
+      ],
+      "budget": 6000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "cr_platform_grate_2": {
+      "file": "cr_platform_grate_2.glb",
+      "objects": 1,
+      "size_m": [
+        2.0,
+        2.008,
+        0.45
+      ],
+      "min_z": -0.3,
+      "center_xy": [
+        1.0,
+        -0.004
+      ],
+      "triangles": 6372,
+      "materials": [
+        "Carbon",
+        "Hazard_Paint",
+        "Light_Panel",
+        "Metal_Brass",
+        "Paint_White",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.3
+      ],
+      "bounds_max": [
+        2.0,
+        1.008,
+        0.15
+      ],
+      "budget": 25000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "cr_platform_grate_3": {
+      "file": "cr_platform_grate_3.glb",
+      "objects": 1,
+      "size_m": [
+        3.0,
+        2.008,
+        0.45
+      ],
+      "min_z": -0.3,
+      "center_xy": [
+        1.5,
+        -0.004
+      ],
+      "triangles": 8176,
+      "materials": [
+        "Carbon",
+        "Hazard_Paint",
+        "Light_Panel",
+        "Metal_Brass",
+        "Paint_White",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.3
+      ],
+      "bounds_max": [
+        3.0,
+        1.008,
+        0.15
+      ],
+      "budget": 25000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "cr_platform_grate_4": {
+      "file": "cr_platform_grate_4.glb",
+      "objects": 1,
+      "size_m": [
+        4.0,
+        2.008,
+        0.45
+      ],
+      "min_z": -0.3,
+      "center_xy": [
+        2.0,
+        -0.004
+      ],
+      "triangles": 9972,
+      "materials": [
+        "Carbon",
+        "Hazard_Paint",
+        "Light_Panel",
+        "Metal_Brass",
+        "Paint_White",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.3
+      ],
+      "bounds_max": [
+        4.0,
+        1.008,
+        0.15
+      ],
+      "budget": 25000,
       "overlap_examples": [],
       "uv_m_per_unit": {},
       "coplanar_overlaps_same_facing": 0,
