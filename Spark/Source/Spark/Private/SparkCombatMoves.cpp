@@ -165,6 +165,10 @@ void ASparkCharacter::RefreshStats()
 		Weapon = 0;
 	}
 	Energy = FMath::Min(Energy, static_cast<float>(Stats.MaxEnergy));
+	if (Body)
+	{
+		RebuildAugments();
+	}
 }
 
 void ASparkCharacter::AddLumen(int32 Amount)
@@ -294,7 +298,7 @@ void ASparkCharacter::UpdateAim(float DeltaTime)
 		return;
 	}
 	APlayerController* PC = Cast<APlayerController>(GetController());
-	if (PC && !bCursorReady)
+	if (PC && !bCursorReady && !bHub)
 	{
 		// A crosshair pointer that stays inside the window and keeps moving while buttons are held.
 		bCursorReady = true;
@@ -848,9 +852,25 @@ void ASparkCharacter::UpdateCombatVisual(float DeltaTime)
 	// The gun floats where the robot aims, kicks back when it fires.
 	const FRotator AimRot = FRotationMatrix::MakeFromX(AimDir).Rotator();
 	const FVector OrbAt = P + AimDir * (64.0f - 20.0f * Recoil) + FVector(0.0f, 46.0f, 10.0f + FMath::Sin(Clock * 4.0f) * 3.0f);
+	if (OrbWeapon != Weapon)
+	{
+		// Each emitter is its own piece of hardware.
+		OrbWeapon = Weapon;
+		const TCHAR* Names[] = { TEXT("gun_orb"), TEXT("aug_emit_scatter"), TEXT("aug_emit_lance") };
+		UStaticMesh* OrbMesh = Spark::KitMesh(Names[FMath::Clamp(Weapon, 0, 2)]);
+		OrbMesh = OrbMesh ? OrbMesh : Spark::KitMesh(TEXT("gun_orb"));
+		if (OrbMesh)
+		{
+			GunOrb->SetStaticMesh(OrbMesh);
+			if (GlowMid && GunOrb->GetMaterialSlotNames().Contains(FName("Emissive_Core")))
+			{
+				GunOrb->SetMaterialByName(FName("Emissive_Core"), GlowMid);
+			}
+		}
+	}
 	GunOrb->SetVisibility(bShown && !bFinished);
 	GunOrb->SetWorldLocationAndRotation(OrbAt, AimRot);   // snapped, not eased: the gun is where the hand is
-	GunOrb->SetWorldScale3D(FVector(Spark::KitMesh(TEXT("gun_orb")) ? 1.5f : 0.2f) * (1.0f + 0.25f * FMath::Min(MuzzleFlash, 1.0f) + 0.3f * LanceCharge));
+	GunOrb->SetWorldScale3D(FVector(bKitRobot ? 1.5f : 0.2f) * (1.0f + 0.25f * FMath::Min(MuzzleFlash, 1.0f) + 0.3f * LanceCharge));
 	MuzzleLight->SetWorldLocation(P + AimDir * 90.0f + FVector(0, 120.0f, 0));
 	MuzzleLight->SetLightColor(Hot);
 	MuzzleLight->SetIntensity(bShown ? 420.0f * MuzzleFlash + 260.0f * LanceCharge + (BladeTime > 0.0f ? 500.0f : 0.0f) : 0.0f);

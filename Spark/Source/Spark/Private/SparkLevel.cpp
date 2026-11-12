@@ -12,6 +12,7 @@
 #include "Misc/FileHelper.h"
 #include "SparkCharacter.h"
 #include "SparkEvents.h"
+#include "SparkFlow.h"
 #include "SparkFx.h"
 
 DEFINE_LOG_CATEGORY_STATIC(LogSparkLevel, Log, All);
@@ -27,6 +28,25 @@ namespace
 		,
 #include "Levels/Level04.inl"
 	};
+
+	// The hub: a strip of workshop floor. The robot hangs over the stand at S.
+	const TCHAR* HubText = TEXT(R"LEVEL(
+#                                          #
+#                                          #
+#                                          #
+#                                          #
+#                                          #
+#                                          #
+#                                          #
+#                                          #
+#                                          #
+#                                          #
+#                   S                      #
+############################################
+############################################
+############################################
+############################################
+)LEVEL");
 
 }
 
@@ -183,10 +203,11 @@ void ASparkLevel::Build()
 {
 	// Parse: the text is drawn top-down; Rows[0] becomes the bottom row.
 	TArray<FString> Lines;
-	FString Text(LevelTexts[FMath::Clamp(Spark::LevelIndex, 0, Spark::LevelCount - 1)]);
+	const bool bHub = FSparkFlow::IsHub();
+	FString Text(bHub ? HubText : LevelTexts[FMath::Clamp(Spark::LevelIndex, 0, Spark::LevelCount - 1)]);
 	// -levelfile=<path>: try a level without rebuilding the game.
 	FString Override;
-	if (FParse::Value(FCommandLine::Get(), TEXT("levelfile="), Override))
+	if (!bHub && FParse::Value(FCommandLine::Get(), TEXT("levelfile="), Override))
 	{
 		FString Loaded;
 		if (FFileHelper::LoadFileToString(Loaded, *Override))
@@ -232,7 +253,14 @@ void ASparkLevel::Build()
 	BuildHull();
 	BuildThings();
 	BuildPlay();
-	BuildBackdrop();
+	if (bHub)
+	{
+		BuildHub();
+	}
+	else
+	{
+		BuildBackdrop();
+	}
 	UE_LOG(LogSparkLevel, Display, TEXT("LogSpark: level %dx%d, %d things, %d motes, %d lamps"), Width, Height, Things.Num(), MoteCount, Lamps.Num());
 }
 
@@ -1111,6 +1139,79 @@ void ASparkLevel::BuildBackdrop()
 			}
 		}
 	}
+}
+
+void ASparkLevel::BuildHub()
+{
+	// The workshop: the stand the robot is built on, two tool arms, a wall of parts, and the dark beyond.
+	const FVector Floor(Start.X, 0.0f, FMath::FloorToFloat(Start.Z / Spark::Cell) * Spark::Cell);
+	AddKit(TEXT("hub_stand"), FTransform(FRotator(0.0f, 0.0f, 0.0f), Floor + FVector(0.0f, -30.0f, 0.0f)));
+	AddKit(TEXT("hub_arm"), FTransform(FRotator(0.0f, 25.0f, 0.0f), Floor + FVector(-215.0f, -120.0f, 0.0f)));
+	AddKit(TEXT("hub_arm"), FTransform(FRotator(0.0f, 150.0f, 0.0f), Floor + FVector(205.0f, -170.0f, 0.0f)));
+	if (UInstancedStaticMeshComponent* Wall = Kit(TEXT("hub_wall")))
+	{
+		TArray<FTransform> Panels;
+		for (int32 Row = 0; Row < 3; ++Row)
+		{
+			for (int32 Col = -5; Col < 5; ++Col)
+			{
+				Panels.Add(FTransform(Floor + FVector(Col * 400.0f, Spark::BackY, Row * 400.0f)));
+			}
+		}
+		Wall->AddInstances(Panels, false, true);
+	}
+	// Work lights: a warm one over the bench, a cool edge from behind, and small practicals along the wall.
+	auto Spot = [this](const FVector& At, const FVector& Toward, const FLinearColor& Color, float Candelas, float Cone, bool bShadow)
+	{
+		USpotLightComponent* L = NewObject<USpotLightComponent>(this);
+		L->SetMobility(EComponentMobility::Movable);
+		L->SetIntensityUnits(ELightUnits::Candelas);
+		L->SetIntensity(Candelas);
+		L->SetLightColor(Color);
+		L->SetAttenuationRadius(2600.0f);
+		L->SetInnerConeAngle(Cone * 0.55f);
+		L->SetOuterConeAngle(Cone);
+		L->SetCastShadows(bShadow);
+		L->SetVolumetricScatteringIntensity(1.6f);
+		L->SetupAttachment(GetRootComponent());
+		L->RegisterComponent();
+		L->SetWorldLocation(At);
+		L->SetWorldRotation((Toward - At).Rotation());
+	};
+	const FVector Robot = Floor + FVector(0.0f, 0.0f, 150.0f);
+	Spot(Robot + FVector(-260.0f, 420.0f, 520.0f), Robot, FLinearColor(1.0f, 0.80f, 0.56f), 900.0f, 30.0f, true);
+	Spot(Robot + FVector(420.0f, -240.0f, 380.0f), Robot, FLinearColor(0.45f, 0.70f, 1.0f), 1400.0f, 26.0f, false);
+	Spot(Robot + FVector(0.0f, -150.0f, 700.0f), Floor, FLinearColor(1.0f, 0.74f, 0.46f), 700.0f, 38.0f, true);
+	for (int32 i = -2; i <= 3; ++i)
+	{
+		AddLight(Floor + FVector(i * 520.0f + 130.0f, Spark::BackY + 90.0f, 330.0f + 60.0f * (i & 1)), FLinearColor(1.0f, 0.70f, 0.42f), 28.0f, 700.0f);
+	}
+	// The rest of the room: columns, a pipe run, a fan turning slowly, cables in front of the lens.
+	for (float X : { -1500.0f, -900.0f, 1300.0f, 1900.0f })
+	{
+		for (float Z = -400.0f; Z < 2000.0f; Z += 800.0f)
+		{
+			AddKit(TEXT("pillar_8"), FTransform(FQuat::Identity, Floor + FVector(X, Spark::BackY - 260.0f, Z)));
+		}
+	}
+	TArray<FTransform> PipeXf;
+	for (float X = -2400.0f; X < 2800.0f; X += 400.0f)
+	{
+		PipeXf.Add(FTransform(Floor + FVector(X, Spark::BackY + 40.0f, 1260.0f)));
+		PipeXf.Add(FTransform(Floor + FVector(X, Spark::BackY + 90.0f, 1330.0f)));
+	}
+	if (UInstancedStaticMeshComponent* Pipes = Kit(TEXT("pipe_straight_4")))
+	{
+		Pipes->AddInstances(PipeXf, false, true);
+	}
+	AddKit(TEXT("fan_large"), FTransform(Floor + FVector(900.0f, Spark::BackY - 200.0f, 900.0f)));
+	if (USceneComponent* Blades = AddKit(TEXT("fan_large_blades"), FTransform(Floor + FVector(900.0f, Spark::BackY - 200.0f, 900.0f))))
+	{
+		Spinners.Add({ Blades, FRotator(18.0f, 0.0f, 0.0f) });
+	}
+	AddKit(TEXT("cable_hanging_6"), FTransform(FQuat::Identity, Floor + FVector(-420.0f, 380.0f, 760.0f), FVector(1.6f)));
+	AddKit(TEXT("cable_hanging_6"), FTransform(FQuat::Identity, Floor + FVector(760.0f, 330.0f, 820.0f), FVector(1.9f)));
+	AddLamp(TEXT("lamp_post"), FTransform(Floor + FVector(560.0f, -215.0f, 0.0f)), FVector(0, 0, 224), 330.0f);
 }
 
 bool ASparkLevel::IsFightColumn(float X) const

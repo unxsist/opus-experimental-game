@@ -23,7 +23,7 @@ namespace Spark
 	extern int32 LevelIndex;
 	constexpr int32 LevelCount = 4;
 
-	/** The look of the place this level is in: 0 sump, 1 glasshouse, 2 data core, 3 cleanroom (-biome=N overrides). */
+	/** The look of the place this level is in: 0 sump, 1 glasshouse, 2 data core, 3 cleanroom (-biome=N overrides); 4 is the hub's workshop. */
 	int32 Biome();
 	/** The kit prefix of that place ("", "gh_", "dc_", "cr_"): a themed mesh replaces the dark-hall one of the same name. */
 	const TCHAR* BiomePrefix();
@@ -77,6 +77,13 @@ namespace Spark
 			P.Sky = FLinearColor(0.92f, 0.96f, 1.0f); P.SkyGlow = 3.5f;
 			P.Lamp = FLinearColor(0.85f, 0.95f, 1.0f);
 			P.Bloom = 0.65f; P.Vignette = 0.28f; P.FightDim = 0.12f;
+			break;
+		case 4:  // The workshop: a dark room, warm work lights, a cool edge from the door.
+			P.Moon = FLinearColor(0.50f, 0.66f, 1.0f); P.MoonLux = 3.0f;
+			P.Fog = FLinearColor(0.030f, 0.026f, 0.030f); P.FogDensity = 0.03f; P.FogAlbedo = FColor(235, 225, 215);
+			P.Shaft = FLinearColor(1.0f, 0.72f, 0.42f);
+			P.Lamp = FLinearColor(1.0f, 0.74f, 0.46f);
+			P.Bloom = 0.9f; P.Vignette = 0.55f;
 			break;
 		default: // The Sump: cold blue, the dark the game began in.
 			P.Moon = FLinearColor(0.45f, 0.62f, 1.0f);

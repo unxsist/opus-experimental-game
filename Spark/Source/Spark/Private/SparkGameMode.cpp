@@ -44,14 +44,23 @@ void ASparkGameMode::InitGame(const FString& MapName, const FString& Options, FS
 		// Automated runs play with the robot as it would be on arriving at this level, and save nothing.
 		int32 Progress = Spark::LevelIndex;
 		const bool bAsked = FParse::Value(FCommandLine::Get(), TEXT("progress="), Progress);
-		if (bAsked || FParse::Param(FCommandLine::Get(), TEXT("autopilot")) || FCString::Strifind(FCommandLine::Get(), TEXT("-autopilot=")) != nullptr
-			|| FCString::Strifind(FCommandLine::Get(), TEXT("-levelfile=")) != nullptr)
+		if (bAsked || FCString::Strifind(FCommandLine::Get(), TEXT("-autopilot=")) != nullptr || FCString::Strifind(FCommandLine::Get(), TEXT("-levelfile=")) != nullptr)
 		{
 			FSparkProfile::Get().MakeSynthetic(FMath::Clamp(Progress, 0, 9));
 		}
 	}
 	UWorld* World = GetWorld();
-	FSparkFlow::Bind(World, true, Spark::LevelIndex);
+	// The game opens on the title, in the hub. A run that names a level (or sends the autopilot) goes straight in.
+	static bool bFirstWorld = true;
+	const TCHAR* Cmd = FCommandLine::Get();
+	const bool bStraightIn = bFirstWorld && !FParse::Param(Cmd, TEXT("hub"))
+		&& (FCString::Strifind(Cmd, TEXT("-autopilot=")) || FCString::Strifind(Cmd, TEXT("-level=")) || FCString::Strifind(Cmd, TEXT("-levelfile=")));
+	if (bFirstWorld)
+	{
+		FSparkFlow::ApplySettings();
+	}
+	bFirstWorld = false;
+	FSparkFlow::Bind(World, bStraightIn, Spark::LevelIndex);
 	World->SpawnActor<ASparkFx>(ASparkFx::StaticClass(), FTransform::Identity);
 	World->SpawnActor<ASparkAudio>(ASparkAudio::StaticClass(), FTransform::Identity);
 	ASparkLevel* Level = World->SpawnActor<ASparkLevel>(ASparkLevel::StaticClass(), FTransform::Identity);

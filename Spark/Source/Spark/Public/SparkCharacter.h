@@ -199,6 +199,16 @@ private:
 	int32 HitsTaken = 0;
 	FSparkStats Stats;
 	int32 StatsRevision = -1;
+	/** The hub: the robot hangs over its workbench stand, turns to the pointer, and shows what it is made of. */
+	bool bHub = false;
+	void TickHub(float DeltaTime);
+	/** Bolts the installed augments onto the body (and takes off the ones that were removed). */
+	void RebuildAugments();
+	UPROPERTY()
+	TArray<TObjectPtr<UStaticMeshComponent>> AugmentParts;
+	UPROPERTY()
+	TObjectPtr<UStaticMeshComponent> RotorBlades;
+	int32 OrbWeapon = -1;
 	int32 LumenRun = 0;
 	float MirrorCooldown = 0.0f;
 	FVector DashFrom = FVector::ZeroVector;

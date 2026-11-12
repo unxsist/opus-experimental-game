@@ -7,6 +7,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/App.h"
+#include "Misc/CommandLine.h"
 #include "SparkProfile.h"
 #include "SparkStory.h"
 #include "SparkTypes.h"
@@ -60,6 +61,18 @@ void FSparkFlow::Cue(ECue Which)
 void FSparkFlow::Bind(UWorld* InWorld, bool bStartInLevel, int32 InLevel)
 {
 	World = InWorld;
+	static bool bParsed = false;
+	if (!bParsed)
+	{
+		// -screen=menu|levels|workbench|settings|intro: which screen the hub opens with (for recordings).
+		bParsed = true;
+		FString Name;
+		if (FParse::Value(FCommandLine::Get(), TEXT("screen="), Name))
+		{
+			OpenInHub = Name == TEXT("menu") ? ESparkScreen::MainMenu : (Name == TEXT("levels") ? ESparkScreen::LevelSelect : (Name == TEXT("workbench") ? ESparkScreen::Workbench
+				: (Name == TEXT("settings") ? ESparkScreen::Settings : (Name == TEXT("intro") ? ESparkScreen::Intro : ESparkScreen::Title))));
+		}
+	}
 	if (bStartInLevel)
 	{
 		bHub = false;

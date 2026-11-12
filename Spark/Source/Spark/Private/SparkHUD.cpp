@@ -6,6 +6,8 @@
 #include "Misc/CommandLine.h"
 #include "SSparkHud.h"
 #include "SparkCharacter.h"
+#include "SparkFlow.h"
+#include "SparkProfile.h"
 #include "SparkLevel.h"
 
 ASparkHUD::ASparkHUD()
@@ -89,6 +91,12 @@ void ASparkHUD::Tick(float DeltaSeconds)
 		Frame.Score = Robot->GetScore();
 		Frame.Kills = Robot->GetKills();
 		Frame.BestCombo = Robot->GetBestCombo();
+		Frame.bHub = FSparkFlow::IsHub();
+		Frame.Abilities = Robot->GetStats().Abilities;
+		Frame.Lumen = FSparkProfile::Get().Lumen;
+		Frame.LumenRun = Robot->GetLumenRun();
+		Frame.WattsUsed = Robot->GetStats().WattsUsed;
+		Frame.WattBudget = Robot->GetStats().WattBudget;
 
 		// Where the robot is on screen, as a fraction of the viewport: sparks fly from there.
 		int32 SizeX = 0;

@@ -89,7 +89,14 @@ void ASparkEnvironment::BeginPlay()
 	S.bOverride_ColorContrast = true; S.ColorContrast = FVector4(1.06f, 1.06f, 1.06f, 1.0f);
 	S.bOverride_ColorSaturation = true; S.ColorSaturation = FVector4(1.12f, 1.12f, 1.12f, 1.0f);
 	float Fstop = 0.0f;
-	if (FParse::Value(FCommandLine::Get(), TEXT("fstop="), Fstop) && Fstop > 0.0f)
+	if (Spark::Biome() == 4)
+	{
+		// The workshop is shot close: the robot sharp, the room soft behind it.
+		S.bOverride_DepthOfFieldFstop = true; S.DepthOfFieldFstop = 2.2f;
+		S.bOverride_DepthOfFieldFocalDistance = true; S.DepthOfFieldFocalDistance = 740.0f;
+		S.bOverride_DepthOfFieldSensorWidth = true; S.DepthOfFieldSensorWidth = 60.0f;
+	}
+	else if (FParse::Value(FCommandLine::Get(), TEXT("fstop="), Fstop) && Fstop > 0.0f)
 	{
 		// A shallow focus on the play plane: the near and the far soften.
 		S.bOverride_DepthOfFieldFstop = true; S.DepthOfFieldFstop = Fstop;

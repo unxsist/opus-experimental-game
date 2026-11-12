@@ -143,6 +143,7 @@ private:
 	void BuildHull();
 	void BuildThings();
 	void BuildBackdrop();
+	void BuildHub();
 	UInstancedStaticMeshComponent* Kit(const TCHAR* Name);
 	bool HasKit(const TCHAR* Name) const;
 	USceneComponent* AddKit(const TCHAR* Name, const FTransform& Transform, bool bShadow = true);

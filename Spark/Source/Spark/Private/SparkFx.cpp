@@ -5,6 +5,7 @@
 #include "EngineUtils.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/CommandLine.h"
+#include "SparkFlow.h"
 #include "SparkProfile.h"
 #include "SparkTypes.h"
 
@@ -18,6 +19,10 @@ int32 Spark::Biome()
 		Forced = -1;
 		FParse::Value(FCommandLine::Get(), TEXT("biome="), Forced);
 	}
+	if (FSparkFlow::IsHub())
+	{
+		return 4;   // the workshop behind the menus
+	}
 	if (Forced >= 0)
 	{
 		return FMath::Clamp(Forced, 0, 3);
@@ -29,7 +34,7 @@ int32 Spark::Biome()
 
 const TCHAR* Spark::BiomePrefix()
 {
-	static const TCHAR* Prefixes[] = { TEXT(""), TEXT("gh_"), TEXT("dc_"), TEXT("cr_") };
+	static const TCHAR* Prefixes[] = { TEXT(""), TEXT("gh_"), TEXT("dc_"), TEXT("cr_"), TEXT("") };
 	return Prefixes[Biome()];
 }
 
@@ -50,22 +55,32 @@ UMaterialInterface* Spark::Material(const TCHAR* Name)
 
 UStaticMesh* Spark::KitMesh(const TCHAR* Name)
 {
+	// Looked up many times; the answer never changes while the game runs.
+	static TMap<FString, TWeakObjectPtr<UStaticMesh>> Known;
+	auto Find = [](const FString& Short) -> UStaticMesh*
+	{
+		if (const TWeakObjectPtr<UStaticMesh>* Found = Known.Find(Short))
+		{
+			if (Found->IsValid() || Found->IsExplicitlyNull())
+			{
+				return Found->Get();
+			}
+		}
+		const FString Path = FString::Printf(TEXT("/Game/Generated/Kit/SM_%s"), *Short);
+		UStaticMesh* Mesh = FPackageName::DoesPackageExist(Path) ? LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s.SM_%s"), *Path, *Short)) : nullptr;
+		Known.Add(Short, Mesh);
+		return Mesh;
+	};
 	// The place's own version of the piece first ("gh_lamp_post"), then the dark-hall original.
 	const TCHAR* Prefix = BiomePrefix();
 	if (Prefix[0] != 0)
 	{
-		const FString Themed = FString::Printf(TEXT("/Game/Generated/Kit/SM_%s%s"), Prefix, Name);
-		if (FPackageName::DoesPackageExist(Themed))
+		if (UStaticMesh* Themed = Find(FString(Prefix) + Name))
 		{
-			return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s.SM_%s%s"), *Themed, Prefix, Name));
+			return Themed;
 		}
 	}
-	const FString Path = FString::Printf(TEXT("/Game/Generated/Kit/SM_%s"), Name);
-	if (!FPackageName::DoesPackageExist(Path))
-	{
-		return nullptr;
-	}
-	return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("%s.SM_%s"), *Path, Name));
+	return Find(Name);
 }
 
 ASparkFx::ASparkFx()

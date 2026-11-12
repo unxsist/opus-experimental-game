@@ -22,6 +22,7 @@
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
 #include "SparkEvents.h"
+#include "SparkFlow.h"
 #include "SparkFx.h"
 #include "SparkLevel.h"
 #include "UnrealClient.h"
@@ -49,6 +50,7 @@ namespace Tune
 	constexpr float StompBounce = 1280.0f;
 	constexpr float CameraDistance = 2150.0f;
 	constexpr float CameraFov = 42.0f;
+	const FVector RotorPivot(0.0f, 0.0f, 34.0f);   // where the lift rotor's blades spin, in the body's space (Art/Export/manifest.json)
 	constexpr float CoreCandelas = 700.0f;
 	constexpr float FillCandelas = 260.0f;
 }
@@ -185,8 +187,18 @@ void ASparkCharacter::BuildVisual()
 void ASparkCharacter::BeginPlay()
 {
 	Super::BeginPlay();
+	bHub = FSparkFlow::IsHub();
 	BuildVisual();
 	BuildCombatParts();
+	RebuildAugments();
+	if (bHub)
+	{
+		// On the stand: no gravity, no input, nothing to fight.
+		GetCharacterMovement()->SetMovementMode(MOVE_None);
+		GetCharacterMovement()->GravityScale = 0.0f;
+		SetActorLocation(GetActorLocation() + FVector(0.0f, 0.0f, 52.0f));
+		bIntro = false;
+	}
 	SparkMPC = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Generated/Materials/MPC_Spark.MPC_Spark"));
 	ApplyPolarity(false);
 	CameraDistance = Tune::CameraDistance;
@@ -646,6 +658,11 @@ void ASparkCharacter::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	Clock += DeltaTime;
 	UCharacterMovementComponent* Move = GetCharacterMovement();
+	if (bHub)
+	{
+		TickHub(DeltaTime);
+		return;
+	}
 
 	if (bAutopilot)
 	{
@@ -767,6 +784,86 @@ void ASparkCharacter::Tick(float DeltaTime)
 	UpdateCamera(DeltaTime);
 }
 
+void ASparkCharacter::TickHub(float DeltaTime)
+{
+	if (StatsRevision != FSparkProfile::Get().Revision)
+	{
+		RefreshStats();
+		Flash = 1.0f;
+	}
+	if (bAutopilot)
+	{
+		// A recorded visit to the hub: nothing to play, just the clock and the frames.
+		AutopilotTime += DeltaTime;
+		FrameTimes.Add(FApp::GetDeltaTime() * 1000.0f);
+		if (bCaptureFrames)
+		{
+			FScreenshotRequest::RequestScreenshot(FPaths::ProjectSavedDir() / TEXT("Autopilot") / TEXT("frames") / FString::Printf(TEXT("f_%05d.png"), CaptureFrame++), true, false);
+		}
+		if (AutopilotTime >= AutopilotDuration)
+		{
+			FinishAutopilot();
+		}
+		// With nobody at the mouse, the robot looks around on its own.
+		AimDir = FVector(FMath::Cos(Clock * 0.5f), 0.0f, FMath::Sin(Clock * 0.83f) * 0.6f).GetSafeNormal();
+	}
+	UpdateAim(DeltaTime);
+	Facing = 1.0f;
+	UpdateVisual(DeltaTime);
+	UpdateCombatVisual(DeltaTime);
+	// A close, still shot with the robot left of center (the screens live on the right), breathing a little.
+	const FVector P = GetActorLocation();
+	const float Breath = FMath::Sin(Clock * 0.35f);
+	Camera->SetWorldLocation(FVector(P.X + 128.0f + Breath * 7.0f, 740.0f, P.Z + 20.0f + Breath * 3.0f));
+	Camera->SetWorldRotation(FRotator(-2.0f, -90.0f, 0.0f));
+}
+
+void ASparkCharacter::RebuildAugments()
+{
+	for (UStaticMeshComponent* Part : AugmentParts)
+	{
+		if (Part)
+		{
+			Part->DestroyComponent();
+		}
+	}
+	AugmentParts.Reset();
+	RotorBlades = nullptr;
+	if (!bKitRobot)
+	{
+		return;
+	}
+	const FSparkProfile& Profile = FSparkProfile::Get();
+	bool bFins = false;
+	for (const FSparkAugment& A : SparkData::Augments())
+	{
+		// Emitters ride beside the robot as the gun; everything else is bolted to the body, in the body's own space.
+		if (!A.Mesh || A.Kind == ESparkAugmentKind::Emitter || !Profile.IsInstalled(A.Id) || !Spark::KitMesh(A.Mesh))
+		{
+			continue;
+		}
+		UStaticMeshComponent* Part = AddPart(A.Mesh, TEXT("Cube"), FVector::ZeroVector, FVector::OneVector, nullptr);
+		AugmentParts.Add(Part);
+		bFins |= A.Id == FName("limb_fins");
+		if (A.Id == FName("limb_rotor") && Spark::KitMesh(TEXT("aug_rotor_blades")))
+		{
+			RotorBlades = AddPart(TEXT("aug_rotor_blades"), TEXT("Cube"), Tune::RotorPivot, FVector::OneVector, nullptr);
+			AugmentParts.Add(RotorBlades);
+		}
+	}
+	for (UStaticMeshComponent* Part : AugmentParts)
+	{
+		// Whatever glows on a part glows in the robot's color.
+		if (GlowMid && Part->GetMaterialSlotNames().Contains(FName("Emissive_Core")))
+		{
+			Part->SetMaterialByName(FName("Emissive_Core"), GlowMid);
+		}
+	}
+	// The courier's burner pods sit where the bulb's own little fins were.
+	if (FinL) { FinL->SetVisibility(!bFins); }
+	if (FinR) { FinR->SetVisibility(!bFins); }
+}
+
 void ASparkCharacter::UpdateVisual(float DeltaTime)
 {
 	const FVector V = GetCharacterMovement()->Velocity;
@@ -806,6 +903,17 @@ void ASparkCharacter::UpdateVisual(float DeltaTime)
 		Whirl = (1.0f - BladeTime / BladeLength) * 360.0f * ((BladeStep % 2 == 1) ? 1.0f : -1.0f);
 	}
 	Visual->SetRelativeLocation(FVector(0.0f, 0.0f, (bKitRobot ? 18.0f : 6.0f) + (bSliding ? -14.0f : Bob)));
+	if (bHub)
+	{
+		// Three-quarters to the camera, and it follows the pointer with its whole body.
+		Pitch = FMath::FInterpTo(static_cast<float>(Visual->GetRelativeRotation().Pitch), static_cast<float>(AimDir.Z) * 13.0f, DeltaTime, 5.0f);
+		Whirl = 34.0f - static_cast<float>(AimDir.X) * 16.0f + FMath::Sin(Clock * 0.6f) * 3.0f;
+	}
+	if (RotorBlades)
+	{
+		// The rotor idles on the ground and screams in the air.
+		RotorBlades->AddLocalRotation(FRotator(0.0f, (GetCharacterMovement()->IsMovingOnGround() || bHub ? 500.0f : 2400.0f) * DeltaTime, 0.0f));
+	}
 	Visual->SetRelativeRotation(FRotator(Pitch, -VisualYaw + Whirl, Roll));
 	Visual->SetRelativeScale3D(FVector(1.0f - Stretch * 0.4f, 1.0f - Stretch * 0.4f, 1.0f + Stretch) * 1.32f);
 	if (bKitRobot)
@@ -1011,12 +1119,8 @@ void ASparkCharacter::OnJump(const FInputActionValue& Value)
 {
 	if (bFinished && FinishClock > 2.0f)
 	{
-		// On to the next level.
-		Spark::LevelIndex = (Spark::LevelIndex + 1) % Spark::LevelCount;
-		if (APlayerController* PC = Cast<APlayerController>(GetController()))
-		{
-			PC->ConsoleCommand(TEXT("RestartLevel"));
-		}
+		// Back to the workbench with whatever was found (the menu from there leads on).
+		FSparkFlow::NextAfterResults();
 		return;
 	}
 	if (bGrappling)
@@ -1051,17 +1155,18 @@ void ASparkCharacter::OnSwitch(const FInputActionValue& Value)
 
 void ASparkCharacter::OnQuit(const FInputActionValue& Value)
 {
-	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	// Esc pauses (the pause screen has the way out). In the hub the screens handle their own keys.
+	if (!bHub)
 	{
-		PC->ConsoleCommand(TEXT("quit"));
+		FSparkFlow::Pause();
 	}
 }
 
 void ASparkCharacter::OnRestart(const FInputActionValue& Value)
 {
-	if (APlayerController* PC = Cast<APlayerController>(GetController()))
+	if (!bHub)
 	{
-		PC->ConsoleCommand(TEXT("RestartLevel"));
+		FSparkFlow::RestartLevel();
 	}
 }
 
