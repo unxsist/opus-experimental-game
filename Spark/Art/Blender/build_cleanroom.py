@@ -1,0 +1,564 @@
+"""SPARK level 4 kit, THE CLEANROOM: "White. Silent. Spotless. You are the dirtiest thing that has
+ever been in here." A semiconductor fab crossed with an operating theatre, built by the same
+engineers as the dark halls: seamless white enamel with fine shadow gaps, luminous panels, brushed
+steel, hazard yellow as the only loud color, brass fittings and bolts where things are fastened.
+
+Every asset is the `cr_` counterpart of a dark-hall asset (same name after the prefix, same origin,
+same outer dimensions), or a new themed set piece:
+
+  cr_hull_block_*            ground tiles (x 0..W, z 0..H, y -3..+1; origin lower-left on y = 0)
+  cr_hull_top_trim_1         perforated raised-floor walkway edge, cr_hull_edge_cap(_l)
+  cr_platform_grate_2/3/4    white composite walkways (walk surface z = 0, left end, y = 0)
+  cr_lamp_post               inspection light mast (bottom center, light at z = 2.24)
+  cr_bg_wall_panel_8x8       back wall tile (x 0..8, z 0..8, y -1.2..0)
+  cr_bg_a/_b/_c              far set pieces (ground center)
+  cr_prop_a/_b/_c/_d         mid-distance props (floor center)
+  cr_deco_a/_b/_c            small things on the walkways (floor center)
+  cr_hang_a/_b               hanging things (origin at the top)
+  cr_fg_a                    foreground gantry leg (bottom center)
+
+White on white only reads through depth, so every form carries 2.4 cm dark shadow gaps, steel
+trims and stepped planes. All glass slots are opaque in the engine: "glass-fronted" things show
+their contents in front of a dark or frosted back pane, with a sash left ajar.
+"""
+import math
+import os
+import random
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bmesh  # noqa: E402
+import bpy  # noqa: E402
+from mathutils import Matrix, Vector  # noqa: E402
+
+from kit import core, hard, preview  # noqa: E402
+from kit.core import V, lerp  # noqa: E402
+from kit.panel import Block, Face  # noqa: E402
+
+WHITE, STEEL, CHROME = "Paint_White", "Steel_Brushed", "Chrome"
+FROST, GDARK, GBLACK = "Glass_Frost", "Glass_Dark", "Glass_Black"
+LIGHT, HAZ, CARBON = "Light_Panel", "Hazard_Paint", "Carbon"
+RUBBER, BARE, BRASS, RED = "Rubber_Black", "Metal_Bare", "Metal_Brass", "Enamel_Red"
+LAMP = "Emissive_Lamp"
+XZ = Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1)))   # local (x, y, z) -> world (x, -z, y)
+X, Y, Z = V((1, 0, 0)), V((0, 1, 0)), V((0, 0, 1))
+Y0, Y1 = -3.0, 1.0
+GAP = 0.024        # the shadow gap between enamel panels, everywhere
+
+
+# ----------------------------------------------------------------------------------------------
+# Shared vocabulary
+# ----------------------------------------------------------------------------------------------
+def gap(F, u0, u1, v0, v1, depth=0.022):
+    F.recess(u0, u1, v0, v1, depth, CARBON, 0.004)
+
+
+def vgap(F, u, v0, v1, w=GAP, depth=0.022):
+    gap(F, u - w / 2, u + w / 2, v0, v1, depth)
+
+
+def hgap(F, v, u0, u1, w=GAP, depth=0.022):
+    gap(F, u0, u1, v - w / 2, v + w / 2, depth)
+
+
+def gap_ring(F, u0, u1, v0, v1, w=GAP, depth=0.022):
+    """A panel outline: four gaps with the given OUTER rectangle."""
+    gap(F, u0, u0 + w, v0, v1, depth)
+    gap(F, u1 - w, u1, v0, v1, depth)
+    gap(F, u0, u1, v0, v0 + w, depth)
+    gap(F, u0, u1, v1 - w, v1, depth)
+
+
+def clip_poly(poly, a, b, c):
+    """The part of a 2D polygon where a*x + b*y + c >= 0."""
+    out = []
+    n = len(poly)
+    for i in range(n):
+        p, q = poly[i], poly[(i + 1) % n]
+        fp, fq = a * p[0] + b * p[1] + c, a * q[0] + b * q[1] + c
+        if fp >= 0:
+            out.append(p)
+        if (fp > 0 > fq) or (fp < 0 < fq):
+            t = fp / (fp - fq)
+            out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
+    clean = []
+    for p in out:
+        if not clean or math.hypot(p[0] - clean[-1][0], p[1] - clean[-1][1]) > 1e-5:
+            clean.append(p)
+    if len(clean) > 1 and math.hypot(clean[0][0] - clean[-1][0], clean[0][1] - clean[-1][1]) < 1e-5:
+        clean.pop()
+    return clean
+
+
+def hazard_m(b, m, u0, u1, v0, v1, t=0.012, pitch=0.2, lean=1.0, base=CARBON):
+    """Hazard-striped plate in the local XY plane of matrix m (z = out of the surface): a dark base
+    with raised yellow diagonals. The only loud color in the place."""
+    hard.cbox(b, (u0, v0, -0.004), (u1, v1, t), base, 0.004, m=m)
+    e = 0.006
+    rect = [(u0 + e, v0 + e), (u1 - e, v0 + e), (u1 - e, v1 - e), (u0 + e, v1 - e)]
+    h = v1 - v0
+    a = u0 - abs(lean) * h - pitch
+    while a < u1 + abs(lean) * h:
+        p = clip_poly(rect, 1.0, -lean, lean * v0 - a)
+        p = clip_poly(p, -1.0, lean, a + pitch / 2 - lean * v0)
+        if len(p) >= 3 and abs(hard.poly_area(p)) > 2e-5:
+            hard.plate(b, p, 0.005, HAZ, m=m @ Matrix.Translation((0, 0, t - 0.0015)), ch=0.0015)
+        a += pitch
+
+
+def hazard(F, u0, u1, v0, v1, d0, t=0.012, pitch=0.2, lean=1.0, base=CARBON):
+    hazard_m(F.b, F.m @ Matrix.Translation((0, 0, d0)), u0, u1, v0, v1, t, pitch, lean, base)
+
+
+def light(F, u0, u1, v0, v1, d0, t=0.02, m=0.02, housing=STEEL):
+    """A luminous panel as a designed fixture: steel housing, a dark reveal, the diffuser."""
+    F.box(u0, u1, v0, v1, d0 - 0.004, d0 + t, housing, 0.006)
+    F.box(u0 + m, u1 - m, v0 + m, v1 - m, d0 + t - 0.006, d0 + t + 0.005, LIGHT, 0.003)
+
+
+def fasteners(F, u0, u1, v0, v1, d=0.0, r=0.012, mat=STEEL, inset=0.05, kind="bolt"):
+    for u in (u0 + inset, u1 - inset):
+        for v in (v0 + inset, v1 - inset):
+            (F.bolt if kind == "bolt" else F.rivet)(u, v, d, r, mat)
+
+
+def steel_hatch(F, u0, u1, v0, v1, d0, handle=True, bolt_mat=BRASS):
+    """Brushed service hatch on quarter-turn brass fasteners, in a recess whose floor is at d0."""
+    F.plate(u0, u1, v0, v1, d0, 0.014, STEEL, bolts=True, bolt_r=0.013, inset=0.05, bolt_mat=bolt_mat, ch=0.005)
+    F.box(u0 + 0.10, u1 - 0.10, v0 + 0.10, v1 - 0.10, d0 + 0.010, d0 + 0.021, STEEL, 0.007)     # pressed centre
+    if handle:
+        w = min(0.34, (u1 - u0) * 0.4)
+        F.handle((u0 + u1) / 2, lerp(v0, v1, 0.5), d0 + 0.021, length=w, vertical=False, r=0.009, stand=0.012,
+                 mat=STEEL)
+
+
+def face_at(b, key, mn, mx):
+    return Face(b, key, V(mn), V(mx))
+
+
+def ring_tube(b, c, axis, r, tr, mat, n=32, sides=6, ref=None):
+    m = hard.axis_matrix(c, axis, ref)
+    pts = [m @ V((r * math.cos(2 * math.pi * k / n), r * math.sin(2 * math.pi * k / n), 0)) for k in range(n)]
+    b.tube(pts + [pts[0]], tr, mat, sides=sides, caps=False)
+
+
+def bar(b, p0, p1, w, mat, h=None, up=None):
+    """Square (or w x h) bar between two points."""
+    h = h or w
+    p0, p1 = V(p0), V(p1)
+    d = (p1 - p0).normalized()
+    if up is None:
+        up = Z if abs(d.z) < 0.9 else X
+    b.tube([p0, p1], 1.0, mat, sides=4, profile=[(1, 1), (-1, 1), (-1, -1), (1, -1)], up=up,
+           scale_xy=[(h / 2, w / 2)] * 2, smooth=False)
+
+
+# ----------------------------------------------------------------------------------------------
+# 1. Ground tiles
+# ----------------------------------------------------------------------------------------------
+def cr_block(b, W, H):
+    """White enamel block. Tile seams are dark V grooves (the same shadow gap as inside the tiles),
+    the walkable front edge is a steel nosing with a painted safety line behind it, the underside
+    carries a luminous strip so blocks overhead become a lit ceiling."""
+    blk = Block(b, (0, Y0, 0), (W, Y1, H), mat=WHITE, ch=0.015, bevel=0.02)
+    blk.edge_mat[("+y", "+z")] = STEEL
+    for k in (("+y", "-z"), ("+y", "+x"), ("+y", "-x")):
+        blk.edge_mat[k] = CARBON
+    top, bot = blk["+z"], blk["-z"]
+    top.recess(0, W, 0.84, 1.0, 0.0, STEEL)
+    top.recess(0, W, 0.70, 0.76, 0.0, HAZ)
+    for i in range(1, int(round(W))):
+        vgap(top, i, -2.95, 0.66)
+    for y in (-2.0, -1.0, 0.0):
+        hgap(top, y, 0.03, W - 0.03)
+    bot.recess(0.10, W - 0.10, 0.18, 0.66, 0.02, STEEL, 0.008)
+    bot.recess(0.14, W - 0.14, 0.22, 0.62, 0.032, LIGHT, 0.006)
+    for y in (-2.0, -1.0, -0.1):
+        hgap(bot, y, 0.03, W - 0.03)
+    for key in ("+x", "-x"):
+        s = blk[key]
+        for y in (-2.0, -1.0, 0.0):
+            vgap(s, y, 0.03, H - 0.03)
+        for j in range(1, int(round(H))):
+            hgap(s, j, -2.95, 0.95)
+    return blk
+
+
+def front_1x1(blk):
+    """Quiet filler: one enamel panel a hair back from its frame, a steel service slot."""
+    F = blk["+y"]
+    F.recess(0.09, 0.91, 0.27, 0.91, 0.014, None, 0.014)
+    fasteners(F, 0.09, 0.91, 0.27, 0.91, -0.014, 0.011, STEEL, inset=0.055)
+    F.recess(0.60, 0.82, 0.775, 0.835, 0.022, GBLACK, 0.004)                  # label window
+    F.recess(0.09, 0.91, 0.09, 0.19, 0.03, STEEL, 0.008)
+    for k in range(4):
+        u = 0.20 + 0.20 * k
+        F.box(u - 0.065, u + 0.065, 0.125, 0.155, -0.034, -0.024, CARBON, 0.003)
+
+
+def front_2x1(blk):
+    """Steel service hatch, a louvred return-air grille under a status light."""
+    F = blk["+y"]
+    F.recess(0.10, 1.10, 0.10, 0.90, 0.034, None, 0.012)
+    steel_hatch(F, 0.16, 1.04, 0.16, 0.84, -0.034)
+    vgap(F, 1.17, 0.05, 0.95)
+    F.recess(1.24, 1.90, 0.10, 0.66, 0.12, CARBON, 0.02)
+    F.louvres(1.25, 1.89, 0.12, 0.64, -0.12, 6, STEEL, slat=0.085, t=0.012)
+    F.recess(1.24, 1.90, 0.76, 0.90, 0.03, STEEL, 0.008)
+    F.box(1.27, 1.87, 0.79, 0.87, -0.034, -0.012, LIGHT, 0.004)
+
+
+def front_2x2_a(blk):
+    """Pass-through airlock port over a hazard kick plate."""
+    F = blk["+y"]
+    D = 0.14
+    F.recess(0.12, 1.88, 0.46, 1.88, D, None, 0.03)
+    cu, cv, R = 1.0, 1.10, 0.52
+    F.lathe([(R - 0.02, -0.004), (R + 0.11, -0.004), (R + 0.11, 0.035), (R + 0.09, 0.055), (R + 0.012, 0.055),
+             (R - 0.004, 0.040), (R - 0.02, 0.040)], cu, cv, -D, STEEL, 48)
+    for k in range(16):
+        a = 2 * math.pi * (k + 0.5) / 16
+        F.bolt(cu + (R + 0.06) * math.cos(a), cv + (R + 0.06) * math.sin(a), -D + 0.055, 0.016, BRASS)
+    F.lathe([(R * 0.985, 0.0), (R * 0.985, 0.030), (R * 0.90, 0.052), (R * 0.70, 0.068), (0.25, 0.074)],
+            cu, cv, -D, WHITE, 48)
+    F.lathe([(0.25, 0.074), (0.25, 0.088), (0.235, 0.100), (0.195, 0.100), (0.185, 0.086)], cu, cv, -D, STEEL, 40)
+    F.lathe([(0.185, 0.086), (0.10, 0.092), (0.0, 0.094)], cu, cv, -D, GDARK, 40)
+    for k in range(4):                                   # locking dogs
+        a = math.radians(45 + 90 * k)
+        F.rbox(cu + (R - 0.04) * math.cos(a), cv + (R - 0.04) * math.sin(a), -D + 0.075, (0.20, 0.07, 0.05), STEEL,
+               0.008, rot_n=math.degrees(a))
+    for s in (0.30, -0.30):                              # brass hinge barrels on steel arms
+        F.box(cu - R - 0.16, cu - R * 0.62, cv + s - 0.035, cv + s + 0.035, -D + 0.02, -D + 0.085, STEEL, 0.008)
+        F.tube([(cu - R - 0.13, cv + s - 0.075, -D + 0.07), (cu - R - 0.13, cv + s + 0.075, -D + 0.07)], 0.034, BRASS,
+               sides=12)
+    light(F, 0.62, 1.38, 1.765, 1.845, -D)
+    F.recess(0.12, 1.88, 0.10, 0.36, 0.034, CARBON, 0.008)
+    hazard(F, 0.135, 1.865, 0.115, 0.345, -0.034)
+
+
+def front_2x2_b(blk):
+    """Filter bank over a cable tray."""
+    F = blk["+y"]
+    for (ua, ub) in ((0.12, 0.96), (1.04, 1.88)):
+        F.recess(ua, ub, 1.04, 1.88, 0.03, STEEL, 0.01)
+        F.recess(ua + 0.06, ub - 0.06, 1.10, 1.82, 0.13, CARBON, 0.012)
+        F.ribs(ua + 0.075, ub - 0.075, 1.105, 1.815, -0.134, -0.05, 12, WHITE, width=0.028, ch=0.008)
+        fasteners(F, ua, ub, 1.04, 1.88, -0.03, 0.011, BRASS, inset=0.03)
+    D = 0.17
+    F.recess(0.12, 1.88, 0.10, 0.94, D, None, 0.03)
+    for u in (0.42, 1.0, 1.58):                           # tray rungs
+        F.box(u - 0.03, u + 0.03, 0.14, 0.90, -D - 0.004, -D + 0.026, STEEL, 0.006)
+    for v, r in ((0.80, 0.026), (0.735, 0.026), (0.67, 0.02)):
+        F.tube([(0.11, v, -D + 0.026 + r), (1.89, v, -D + 0.026 + r)], r, RUBBER, sides=10)
+    F.pipe_run((0.11, 0.50), (1.89, 0.50), -D + 0.068, 0.042, STEEL, floor_d=-D, elbow0=False, elbow1=False,
+               flanges=(0.30, 0.74), collar_mat=STEEL, flange_mat=STEEL)
+    F.pipe_run((0.30, 0.27), (1.70, 0.27), -D + 0.055, 0.026, BRASS, floor_d=-D, flanges=(), clamps=(0.2, 0.8),
+               collar_mat=STEEL)
+    F.wheel(1.0, 0.27, -D + 0.055 + 0.02, R=0.075, stem=0.03, mat=STEEL)
+    for u in (0.42, 1.0, 1.58):                           # keepers over the cable bundle
+        F.box(u - 0.022, u + 0.022, 0.635, 0.84, -D + 0.07, -D + 0.085, STEEL, 0.004)
+
+
+def front_4x1(blk):
+    """A long luminous strip, a hazard kick plate, a steel hatch with a brass gauge."""
+    F = blk["+y"]
+    F.recess(0.12, 2.58, 0.58, 0.86, 0.034, STEEL, 0.01)
+    F.box(0.16, 2.54, 0.62, 0.82, -0.038, -0.012, LIGHT, 0.005)
+    for u in (0.955, 1.745):
+        F.box(u - 0.012, u + 0.012, 0.60, 0.84, -0.036, -0.006, STEEL, 0.004)
+    F.recess(0.12, 2.58, 0.10, 0.34, 0.034, CARBON, 0.008)
+    hazard(F, 0.135, 2.565, 0.115, 0.325, -0.034)
+    vgap(F, 2.67, 0.05, 0.95)
+    F.recess(2.76, 3.90, 0.10, 0.90, 0.045, None, 0.014)
+    F.plate(2.82, 3.84, 0.16, 0.84, -0.045, 0.014, STEEL, bolts=True, bolt_r=0.013, inset=0.05, bolt_mat=BRASS, ch=0.005)
+    F.box(2.92, 3.28, 0.26, 0.74, -0.035, -0.024, STEEL, 0.007)
+    F.handle(3.10, 0.50, -0.024, length=0.30, vertical=True, r=0.009, stand=0.012, mat=STEEL)
+    F.gauge(3.56, 0.60, -0.035, 0.075)
+    F.box(3.44, 3.68, 0.30, 0.38, -0.034, -0.026, CARBON, 0.003)
+
+
+def cassette(F, u0, v0, w, h, d0, depth=0.2, n=8, count=None):
+    """An open wafer cassette: enamel cheeks, steel top and base, chrome wafers edge-on."""
+    F.box(u0, u0 + 0.032, v0, v0 + h, d0 - 0.004, d0 + depth, WHITE, 0.006)
+    F.box(u0 + w - 0.032, u0 + w, v0, v0 + h, d0 - 0.004, d0 + depth, WHITE, 0.006)
+    F.box(u0 + 0.026, u0 + w - 0.026, v0 + h - 0.05, v0 + h - 0.008, d0 - 0.004, d0 + depth - 0.006, STEEL, 0.005)
+    F.box(u0 + 0.026, u0 + w - 0.026, v0 + 0.006, v0 + 0.04, d0 - 0.004, d0 + depth - 0.006, STEEL, 0.005)
+    F.box(u0 + w / 2 - 0.07, u0 + w / 2 + 0.07, v0 + h - 0.012, v0 + h + 0.022, d0 + 0.04, d0 + depth - 0.04, BRASS, 0.005)
+    count = n if count is None else count
+    for k in range(count):
+        v = lerp(v0 + 0.075, v0 + h - 0.085, k / (n - 1))
+        F.box(u0 + 0.024, u0 + w - 0.024, v - 0.007, v + 0.007, d0 + 0.012, d0 + depth - 0.025, CHROME, 0.003)
+
+
+def front_4x2_a(blk):
+    """Set piece: a glass-fronted wafer bay with the sash left ajar, and a control column."""
+    F = blk["+y"]
+    D = 0.30
+    F.recess(0.14, 2.86, 0.30, 1.86, D - 0.04, STEEL, 0.02)
+    F.recess(0.18, 2.82, 0.34, 1.82, D, GDARK, 0.008)
+    F.box(0.175, 2.825, 1.045, 1.085, -D - 0.004, -0.07, STEEL, 0.006)                  # shelf
+    for row, v0 in enumerate((0.36, 1.105)):
+        for col in range(3):
+            if (row, col) == (0, 1):
+                continue                                                               # one cassette is out
+            cassette(F, 0.27 + 0.62 * col, v0, 0.50, 0.60, -D, n=8, count=5 if (row, col) == (1, 2) else None)
+    F.box(0.22, 2.06, 1.755, 1.80, -D + 0.03, -0.09, LIGHT, 0.004)                      # downlight in the head
+    # the sliding glass sash, parked over the right end
+    F.box(2.12, 2.80, 0.355, 1.805, -0.085, -0.068, FROST, 0.004)
+    for (ua, ub, va, vb) in ((2.10, 2.15, 0.34, 1.82), (2.77, 2.82, 0.34, 1.82), (2.14, 2.78, 0.34, 0.39),
+                             (2.14, 2.78, 1.77, 1.82), (2.14, 2.78, 1.06, 1.09)):
+        F.box(ua, ub, va, vb, -0.092, -0.055, STEEL, 0.006)
+    F.handle(2.21, 0.80, -0.058, length=0.26, vertical=True, r=0.009, stand=0.03, mat=STEEL)
+    F.box(0.15, 2.85, 1.83, 1.855, -0.11, -0.045, STEEL, 0.005)                        # sash track
+    F.box(0.15, 2.85, 0.305, 0.33, -0.11, -0.045, STEEL, 0.005)
+    vgap(F, 2.95, 0.05, 1.95)
+    # control column
+    F.recess(3.06, 3.82, 1.12, 1.76, 0.03, STEEL, 0.01)
+    F.recess(3.11, 3.77, 1.17, 1.71, 0.042, GBLACK, 0.004)
+    for k, (w, m) in enumerate(((0.30, LIGHT), (0.44, LIGHT), (0.20, LIGHT))):
+        F.box(3.17, 3.17 + w, 1.585 - 0.07 * k, 1.61 - 0.07 * k, -0.046, -0.036, m, 0.002)
+    F.box(3.63, 3.69, 1.24, 1.30, -0.046, -0.036, RED, 0.002)
+    F.recess(3.06, 3.82, 0.30, 1.00, 0.034, None, 0.012)
+    steel_hatch(F, 3.12, 3.76, 0.36, 0.94, -0.034)
+    F.recess(0.14, 3.86, 0.10, 0.20, 0.02, STEEL, 0.006)                               # skirting
+
+
+def front_4x2_b(blk):
+    """Set piece: a white process tube in a brushed bay, portholes, brass feed lines."""
+    F = blk["+y"]
+    D = 0.36
+    F.recess(0.24, 3.76, 0.46, 1.62, D, STEEL, 0.04)
+    R, zc, dc = 0.42, 1.04, -D - 0.09
+    ax = F.vec(1, 0)
+    prof = [(0.0, 0.0), (R * 0.45, 0.03), (R * 0.80, 0.10), (R * 0.96, 0.19), (R, 0.27), (R, 2.73), (R * 0.96, 2.81),
+            (R * 0.80, 2.90), (R * 0.45, 2.97), (0.0, 3.0)]
+    hard.lathe(F.b, prof, F.P(0.5, zc, dc), ax, WHITE, 56, ref=F.N)
+    for u in (0.95, 1.65, 2.35, 3.05):
+        hard.ring(F.b, F.P(u - 0.04, zc, dc), ax, R - 0.01, R + 0.018, 0.08, STEEL, seg=56, ch=0.006, ref=F.N)
+        for k in range(-3, 4):
+            a = math.radians(90 + k * 17)
+            hard.bolt(F.b, F.P(u, zc + (R + 0.018) * math.cos(a), dc + (R + 0.018) * math.sin(a)),
+                      F.vec(0, math.cos(a), math.sin(a)), 0.011, BRASS, washer=False)
+    for u in (1.30, 2.0, 2.70):                                                        # portholes on the crown
+        hard.lathe(F.b, [(0.165, -0.07), (0.165, 0.028), (0.15, 0.043), (0.118, 0.043), (0.108, 0.03)],
+                   F.P(u, zc, dc + R - 0.03), F.N, STEEL, 28, ref=F.U)
+        hard.lathe(F.b, [(0.108, 0.03), (0.06, 0.034), (0.0, 0.035)], F.P(u, zc, dc + R - 0.03), F.N, GDARK, 28, ref=F.U)
+        hard.bolt_circle(F.b, F.P(u, zc, dc + R + 0.013), F.N, 0.134, 8, 0.009, BRASS, ref=F.U)
+    for u, r, mat in ((0.72, 0.034, STEEL), (3.28, 0.042, BRASS)):                     # feed lines up into the wall
+        F.tube([(u, zc + 0.30, dc + 0.2), (u, zc + 0.30, -0.135), (u, zc + 0.34, -0.11), (u, zc + 0.40, -0.10),
+                (u, 1.66, -0.10)], r, mat, sides=14)
+        hard.flange(F.b, F.P(u, 1.50, -0.10), F.vec(0, 1), r, mat, width=0.026, t=0.026, bolts=6, bolt_mat=STEEL, ref=F.N)
+    hard.handwheel(F.b, F.P(3.28, 1.50, -0.10 + 0.04), F.N, 0.075, 0.03, STEEL, ref=F.U)
+    for u in (1.30, 2.70):                                                             # saddles
+        F.box(u - 0.07, u + 0.07, 0.46, 0.66, -D - 0.004, -D + 0.14, WHITE, 0.012)
+    F.recess(1.0, 3.0, 1.72, 1.88, 0.034, STEEL, 0.01)
+    F.box(1.04, 2.96, 1.76, 1.84, -0.038, -0.012, LIGHT, 0.005)
+    F.recess(0.24, 3.76, 0.10, 0.34, 0.034, CARBON, 0.008)
+    hazard(F, 0.255, 3.745, 0.115, 0.325, -0.034)
+
+
+FRONTS = {
+    "cr_hull_block_1x1": (1, 1, front_1x1, "Quiet filler: an enamel panel a hair back from its frame and a steel service slot."),
+    "cr_hull_block_2x1": (2, 1, front_2x1, "Brushed service hatch on brass fasteners, louvred return-air grille under a "
+                                           "Light_Panel status strip."),
+    "cr_hull_block_2x2_a": (2, 2, front_2x2_a, "Pass-through airlock port (steel flange, enamel door, dark porthole, brass "
+                                               "hinges) under a Light_Panel strip, hazard-striped kick plate."),
+    "cr_hull_block_2x2_b": (2, 2, front_2x2_b, "Two pleated filter modules over a cable tray with a steel conduit and a "
+                                               "valved brass gas line."),
+    "cr_hull_block_4x1": (4, 1, front_4x1, "A 2.4 m Light_Panel strip over a hazard kick plate, steel hatch with a brass gauge."),
+    "cr_hull_block_4x2_a": (4, 2, front_4x2_a, "Set piece: wafer bay (dark back pane, chrome wafers in cassettes, frosted "
+                                               "sash left ajar, downlight), control column with a black screen."),
+    "cr_hull_block_4x2_b": (4, 2, front_4x2_b, "Set piece: white process tube with portholes in a 0.36 m brushed bay, brass "
+                                               "feed line, Light_Panel strip, hazard kick plate."),
+}
+
+
+def build_block(name):
+    W, H, fn, _ = FRONTS[name]
+    b = core.Builder(name)
+    blk = cr_block(b, W, H)
+    fn(blk)
+    blk.build()
+    return core.finalize(b, sharp_angle=50.0)
+
+
+def build_top_trim():
+    """1 m of perforated raised-floor walkway for the front half of a block top: x 0..1, y -1..1,
+    deck at z = 0.10. Steel lip with a painted safety line, a slim toe rail."""
+    b = core.Builder("cr_hull_top_trim_1")
+    H = 0.10
+    blk = Block(b, (0, -0.95, 0), (1, 0.93, H), mat=WHITE, ch=0.006, bevel=0.006)
+    top = blk["+z"]
+    for i in range(3):                                   # slotted floor tiles, two per meter of depth
+        for j in range(22):
+            u, y = 0.055 + 0.31 * i, -0.865 + 0.08 * j
+            if abs(y + 0.01) < 0.09:
+                continue
+            top.recess(u, u + 0.27, y - 0.013, y + 0.013, 0.03, CARBON, 0.004)
+    hgap(top, -0.01, 0.02, 0.98)
+    blk.build()
+    hard.cbox(b, (0, 0.925, 0), (1, 1.0, H + 0.035), STEEL, 0.008)
+    hard.cbox(b, (0, 0.996, 0.055), (1, 1.004, 0.09), HAZ, 0.002)
+    hard.cbox(b, (0, -1.0, 0), (1, -0.945, H), STEEL, 0.008)
+    hard.lathe(b, [(0, 0), (0.026, 0), (0.026, 0.010), (0.014, 0.018), (0.014, 0.172), (0, 0.172)],
+               (0.06, 0.965, H + 0.03), Z, STEEL, 12)
+    b.tube([(0.0, 0.965, H + 0.19), (1.0, 0.965, H + 0.19)], 0.014, STEEL, sides=10)
+    return core.finalize(b, sharp_angle=50.0)
+
+
+def build_edge_cap(name, sgn=1):
+    """Pilaster for an exposed block side: contact plane x = 0, body toward +x (sgn = 1) or -x;
+    z 0..1, y -3..+1. A vertical light slot down its face."""
+    b = core.Builder(name)
+    T = 0.16
+    blk = Block(b, (0, Y0, 0), (T, Y1, 1), mat=WHITE, ch=0.015, bevel=0.012)
+    F = blk["+y"]
+    F.recess(0.045, T - 0.045, 0.08, 0.92, 0.026, LIGHT, 0.006)
+    blk.edge_mat[("+y", "+x")] = STEEL
+    blk.edge_mat[("+y", "-x")] = CARBON
+    S = blk["+x"]
+    for (y0, y1) in ((-2.90, -1.05), (-0.95, 0.88)):
+        S.recess(y0, y1, 0.08, 0.92, 0.03, None, 0.02)
+    blk.build()
+    for (y0, y1) in ((-2.90, -1.05), (-0.95, 0.88)):
+        fasteners(S, y0, y1, 0.08, 0.92, -0.03, 0.012, STEEL, inset=0.07)
+    for z0 in (0.0, 0.94):
+        hard.cbox(b, (T - 0.004, 0.55, z0), (T + 0.03, 0.97, z0 + 0.06), STEEL, 0.008)
+    if sgn < 0:
+        for v in b.bm.verts:
+            v.co.x = -v.co.x
+        bmesh.ops.reverse_faces(b.bm, faces=b.bm.faces[:])
+    return core.finalize(b, sharp_angle=50.0)
+
+
+# ----------------------------------------------------------------------------------------------
+# Jobs: name -> (builder, category, origin, notes, extra manifest keys, preview options)
+# ----------------------------------------------------------------------------------------------
+JOBS = {}
+
+
+def job(name, fn, cat, origin, notes, shot=None, **extra):
+    JOBS[name] = (fn, cat, origin, notes, extra, shot or {})
+
+
+TILE_ORIGIN = "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)"
+for _n, (_W, _H, _fn, _note) in FRONTS.items():
+    job(_n, (lambda n=_n: build_block(n)), "tile", TILE_ORIGIN,
+        _note + " Counterpart of %s: spans y -3..+1, nothing stands more than 1 cm proud of the nominal box. "
+        "Light_Panel strip on the underside." % _n[3:], shot=dict(az=74, el=10, lens=60),
+        tile_size_m=[_W, 4, _H], grid_cells=[_W, _H])
+job("cr_hull_top_trim_1", build_top_trim, "tile", "x = 0 (left end), y = 0 (gameplay plane), z = 0 (sits on the block top)",
+    "Perforated raised-floor walkway edge, 1 m wide, covers y -1..+1, deck 0.10 m above the block top, steel lip with "
+    "a yellow safety line and a slim toe rail (one stanchion at the x = 0 end). Tiles in X.",
+    shot=dict(az=62, el=30, lens=60), tile_size_m=[1, 2, 0.1], deck_height_m=0.10)
+for _n, _s in (("cr_hull_edge_cap", 1), ("cr_hull_edge_cap_l", -1)):
+    job(_n, (lambda n=_n, s=_s: build_edge_cap(n, s)), "tile", "contact plane x = 0 against the block side, y = 0, z = 0 (bottom)",
+        "Enamel pilaster for an exposed %s block side: 0.16 m thick, 1 m tall, y -3..+1, stack in Z. A vertical "
+        "Light_Panel slot down the front face." % ("+X (right)" if _s > 0 else "-X (left)"),
+        shot=dict(az=40 if _s > 0 else 140, el=12, lens=60), tile_size_m=[0.16, 4, 1])
+
+
+# ----------------------------------------------------------------------------------------------
+# Previews: bright and even, like the place itself
+# ----------------------------------------------------------------------------------------------
+def place(obj, x, z, y=0.0, rot_z=0.0):
+    o = bpy.data.objects.new(obj.name + "_i", obj.data)
+    o.location = core.scene_pos((x, y, z))
+    o.rotation_euler = (0, 0, -rot_z)
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def clean_world(strength=0.9, backdrop=(0.30, 0.33, 0.37)):
+    sc = bpy.context.scene
+    world = bpy.data.worlds.get("PvWorld") or bpy.data.worlds.new("PvWorld")
+    sc.world = world
+    world.use_nodes = True
+    nt = world.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputWorld")
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    amb = nt.nodes.new("ShaderNodeBackground")
+    amb.inputs[0].default_value = (0.93, 0.96, 1.0, 1)
+    amb.inputs[1].default_value = strength
+    cam = nt.nodes.new("ShaderNodeBackground")
+    cam.inputs[0].default_value = (*backdrop, 1)
+    cam.inputs[1].default_value = 1.0
+    nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs[0])
+    nt.links.new(amb.outputs[0], mix.inputs[1])
+    nt.links.new(cam.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs[0])
+
+
+def shot(objs, args, name, az=62.0, el=14.0, lens=60.0, margin=0.86, ground=True, sun=2.6, exposure=0.25,
+         ground_color=(0.36, 0.38, 0.41)):
+    if args.no_preview:
+        return
+    if not isinstance(objs, (list, tuple)):
+        objs = [objs]
+    sc = preview._scene(args)
+    keep = {o.name for o in objs}
+    for o in sc.objects:
+        o.hide_render = o.name not in keep
+    preview._clear_helpers()
+    clean_world()
+    sc.view_settings.exposure = exposure
+    mn, mx, _ = preview._bounds(objs)
+    diag = max((mx - mn).length, 0.05)
+    s = preview._light("PvSun", "SUN", (0, 0, 10), (1.0, 0.98, 0.95), sun)
+    s.data.angle = math.radians(12)
+    a, e = math.radians(az + 42), math.radians(48)
+    dvec = Vector((math.cos(e) * math.cos(a), -math.cos(e) * math.sin(a), math.sin(e)))
+    s.rotation_euler = (-dvec).to_track_quat("-Z", "Y").to_euler()
+    if ground:
+        g = diag * 60
+        z = mn.z - 0.0005
+        preview._plane("PvGround", [(-g, -g, z), (g, -g, z), (g, g, z), (-g, g, z)], ground_color, rough=0.6)
+    preview._camera(objs, az, el, lens, margin)
+    preview._render(os.path.join(args.out, "previews", name + ".jpg"))
+    preview._clear_helpers()
+    for o in sc.objects:
+        o.hide_render = False
+
+
+def assembly_tiles(args, B):
+    """Tiling check: a wall of every block with trims and caps."""
+    objs = [place(B("cr_hull_block_4x2_a"), 0, 0), place(B("cr_hull_block_2x2_a"), 4, 0),
+            place(B("cr_hull_block_4x2_b"), 6, 0), place(B("cr_hull_block_2x2_b"), 0, 2),
+            place(B("cr_hull_block_2x1"), 2, 2), place(B("cr_hull_block_1x1"), 2, 3),
+            place(B("cr_hull_block_1x1"), 3, 3), place(B("cr_hull_block_4x1"), 4, 2),
+            place(B("cr_hull_block_2x1"), 8, 2), place(B("cr_hull_block_1x1"), 4, 3),
+            place(B("cr_hull_block_2x1"), 5, 3)]
+    trim = B("cr_hull_top_trim_1")
+    objs += [place(trim, x, 4) for x in (0, 1, 2, 3, 4)] + [place(trim, x, 3) for x in (7, 8, 9)]
+    objs += [place(B("cr_hull_edge_cap"), 10, z) for z in (0, 1, 2)]
+    objs += [place(B("cr_hull_edge_cap_l"), 0, z) for z in (0, 1, 2, 3)]
+    shot(objs, args, "cr_assembly_tiles", az=82, el=8, lens=50)
+    for o in objs:
+        bpy.data.objects.remove(o)
+
+
+def main():
+    args = core.parse_args()
+    core.reset_scene()
+    built = {}
+
+    def B(name):
+        if name not in built:
+            built[name] = JOBS[name][0]()
+        return built[name]
+
+    for name, (fn, cat, origin, notes, extra, sh) in JOBS.items():
+        if not core.wanted(args, name):
+            continue
+        res = B(name)
+        obj = res
+        core.ship(obj, args, cat, origin, notes, **extra)
+        shot(obj, args, name, **sh)
+    if not args.only or "cr_assembly_tiles" in args.only:
+        assembly_tiles(args, B)
+
+
+if __name__ == "__main__":
+    main()

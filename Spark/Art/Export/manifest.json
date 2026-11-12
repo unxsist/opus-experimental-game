@@ -5,24 +5,33 @@
   "gameplay_plane": "XZ at y=0; camera looks along -Y; level geometry spans y -3..+1",
   "uv": "world-scale box projection, 1 UV unit = 1 m",
   "material_slots": [
+    "Carbon",
+    "Chrome",
     "Concrete",
     "Crystal",
     "Emissive_Core",
     "Emissive_Enemy",
     "Emissive_Lamp",
     "Emissive_Line",
+    "Enamel_Red",
     "Enemy_Shell",
+    "Glass_Black",
     "Glass_Dark",
+    "Glass_Frost",
     "Hazard_Paint",
     "Hull_Dark",
     "Hull_Green",
     "Hull_Rust",
     "Leaf_Fern",
+    "Light_Panel",
     "Metal_Bare",
     "Metal_Brass",
     "Moss",
+    "Paint_White",
+    "Plastic_Orange",
     "Robot_Shell",
     "Rubber_Black",
+    "Steel_Brushed",
     "Vine"
   ],
   "assets": {
@@ -523,6 +532,390 @@
         0,
         1.69
       ]
+    },
+    "cr_hull_block_1x1": {
+      "file": "cr_hull_block_1x1.glb",
+      "category": "tile",
+      "size_m": [
+        1.0,
+        4.0,
+        1.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 1228,
+      "material_slots": [
+        "Steel_Brushed",
+        "Carbon",
+        "Paint_White",
+        "Glass_Black",
+        "Hazard_Paint",
+        "Light_Panel"
+      ],
+      "notes": "Quiet filler: an enamel panel a hair back from its frame and a steel service slot. Counterpart of hull_block_1x1: spans y -3..+1, nothing stands more than 1 cm proud of the nominal box. Light_Panel strip on the underside.",
+      "tile_size_m": [
+        1,
+        4,
+        1
+      ],
+      "grid_cells": [
+        1,
+        1
+      ]
+    },
+    "cr_hull_block_2x1": {
+      "file": "cr_hull_block_2x1.glb",
+      "category": "tile",
+      "size_m": [
+        2.0,
+        4.008,
+        1.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        2.0,
+        1.008,
+        1.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 2032,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Light_Panel",
+        "Paint_White",
+        "Carbon",
+        "Hazard_Paint"
+      ],
+      "notes": "Brushed service hatch on brass fasteners, louvred return-air grille under a Light_Panel status strip. Counterpart of hull_block_2x1: spans y -3..+1, nothing stands more than 1 cm proud of the nominal box. Light_Panel strip on the underside.",
+      "tile_size_m": [
+        2,
+        4,
+        1
+      ],
+      "grid_cells": [
+        2,
+        1
+      ]
+    },
+    "cr_hull_block_2x2_a": {
+      "file": "cr_hull_block_2x2_a.glb",
+      "category": "tile",
+      "size_m": [
+        2.0,
+        4.0,
+        2.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        2.0,
+        1.0,
+        2.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 4444,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Paint_White",
+        "Glass_Dark",
+        "Light_Panel",
+        "Carbon",
+        "Hazard_Paint"
+      ],
+      "notes": "Pass-through airlock port (steel flange, enamel door, dark porthole, brass hinges) under a Light_Panel strip, hazard-striped kick plate. Counterpart of hull_block_2x2_a: spans y -3..+1, nothing stands more than 1 cm proud of the nominal box. Light_Panel strip on the underside.",
+      "tile_size_m": [
+        2,
+        4,
+        2
+      ],
+      "grid_cells": [
+        2,
+        2
+      ]
+    },
+    "cr_hull_block_2x2_b": {
+      "file": "cr_hull_block_2x2_b.glb",
+      "category": "tile",
+      "size_m": [
+        2.0,
+        4.0,
+        2.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        2.0,
+        1.0,
+        2.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 7732,
+      "material_slots": [
+        "Paint_White",
+        "Metal_Brass",
+        "Steel_Brushed",
+        "Rubber_Black",
+        "Metal_Bare",
+        "Carbon",
+        "Hazard_Paint",
+        "Light_Panel"
+      ],
+      "notes": "Two pleated filter modules over a cable tray with a steel conduit and a valved brass gas line. Counterpart of hull_block_2x2_b: spans y -3..+1, nothing stands more than 1 cm proud of the nominal box. Light_Panel strip on the underside.",
+      "tile_size_m": [
+        2,
+        4,
+        2
+      ],
+      "grid_cells": [
+        2,
+        2
+      ]
+    },
+    "cr_hull_block_4x1": {
+      "file": "cr_hull_block_4x1.glb",
+      "category": "tile",
+      "size_m": [
+        4.0,
+        4.0,
+        1.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        4.0,
+        1.0,
+        1.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 2940,
+      "material_slots": [
+        "Light_Panel",
+        "Steel_Brushed",
+        "Carbon",
+        "Hazard_Paint",
+        "Metal_Brass",
+        "Glass_Dark",
+        "Metal_Bare",
+        "Paint_White"
+      ],
+      "notes": "A 2.4 m Light_Panel strip over a hazard kick plate, steel hatch with a brass gauge. Counterpart of hull_block_4x1: spans y -3..+1, nothing stands more than 1 cm proud of the nominal box. Light_Panel strip on the underside.",
+      "tile_size_m": [
+        4,
+        4,
+        1
+      ],
+      "grid_cells": [
+        4,
+        1
+      ]
+    },
+    "cr_hull_block_4x2_a": {
+      "file": "cr_hull_block_4x2_a.glb",
+      "category": "tile",
+      "size_m": [
+        4.0,
+        4.008,
+        2.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        4.0,
+        1.008,
+        2.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 6354,
+      "material_slots": [
+        "Steel_Brushed",
+        "Paint_White",
+        "Metal_Brass",
+        "Chrome",
+        "Light_Panel",
+        "Glass_Frost",
+        "Enamel_Red",
+        "Carbon",
+        "Glass_Dark",
+        "Glass_Black",
+        "Hazard_Paint"
+      ],
+      "notes": "Set piece: wafer bay (dark back pane, chrome wafers in cassettes, frosted sash left ajar, downlight), control column with a black screen. Counterpart of hull_block_4x2_a: spans y -3..+1, nothing stands more than 1 cm proud of the nominal box. Light_Panel strip on the underside.",
+      "tile_size_m": [
+        4,
+        4,
+        2
+      ],
+      "grid_cells": [
+        4,
+        2
+      ]
+    },
+    "cr_hull_block_4x2_b": {
+      "file": "cr_hull_block_4x2_b.glb",
+      "category": "tile",
+      "size_m": [
+        4.0,
+        4.0,
+        2.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        4.0,
+        1.0,
+        2.0
+      ],
+      "origin": "lower-left corner on the gameplay plane: x = 0 (left), y = 0, z = 0 (bottom)",
+      "triangles": 12832,
+      "material_slots": [
+        "Paint_White",
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Glass_Dark",
+        "Light_Panel",
+        "Carbon",
+        "Hazard_Paint"
+      ],
+      "notes": "Set piece: white process tube with portholes in a 0.36 m brushed bay, brass feed line, Light_Panel strip, hazard kick plate. Counterpart of hull_block_4x2_b: spans y -3..+1, nothing stands more than 1 cm proud of the nominal box. Light_Panel strip on the underside.",
+      "tile_size_m": [
+        4,
+        4,
+        2
+      ],
+      "grid_cells": [
+        4,
+        2
+      ]
+    },
+    "cr_hull_edge_cap": {
+      "file": "cr_hull_edge_cap.glb",
+      "category": "tile",
+      "size_m": [
+        0.19,
+        4.0,
+        1.0
+      ],
+      "bounds_min": [
+        0.0,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        0.19,
+        1.0,
+        1.0
+      ],
+      "origin": "contact plane x = 0 against the block side, y = 0, z = 0 (bottom)",
+      "triangles": 860,
+      "material_slots": [
+        "Paint_White",
+        "Light_Panel",
+        "Carbon",
+        "Steel_Brushed"
+      ],
+      "notes": "Enamel pilaster for an exposed +X (right) block side: 0.16 m thick, 1 m tall, y -3..+1, stack in Z. A vertical Light_Panel slot down the front face.",
+      "tile_size_m": [
+        0.16,
+        4,
+        1
+      ]
+    },
+    "cr_hull_edge_cap_l": {
+      "file": "cr_hull_edge_cap_l.glb",
+      "category": "tile",
+      "size_m": [
+        0.19,
+        4.0,
+        1.0
+      ],
+      "bounds_min": [
+        -0.19,
+        -3.0,
+        0.0
+      ],
+      "bounds_max": [
+        -0.0,
+        1.0,
+        1.0
+      ],
+      "origin": "contact plane x = 0 against the block side, y = 0, z = 0 (bottom)",
+      "triangles": 860,
+      "material_slots": [
+        "Paint_White",
+        "Light_Panel",
+        "Carbon",
+        "Steel_Brushed"
+      ],
+      "notes": "Enamel pilaster for an exposed -X (left) block side: 0.16 m thick, 1 m tall, y -3..+1, stack in Z. A vertical Light_Panel slot down the front face.",
+      "tile_size_m": [
+        0.16,
+        4,
+        1
+      ]
+    },
+    "cr_hull_top_trim_1": {
+      "file": "cr_hull_top_trim_1.glb",
+      "category": "tile",
+      "size_m": [
+        1.0,
+        2.004,
+        0.303
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "bounds_max": [
+        1.0,
+        1.004,
+        0.303
+      ],
+      "origin": "x = 0 (left end), y = 0 (gameplay plane), z = 0 (sits on the block top)",
+      "triangles": 1692,
+      "material_slots": [
+        "Paint_White",
+        "Carbon",
+        "Steel_Brushed",
+        "Hazard_Paint"
+      ],
+      "notes": "Perforated raised-floor walkway edge, 1 m wide, covers y -1..+1, deck 0.10 m above the block top, steel lip with a yellow safety line and a slim toe rail (one stanchion at the x = 0 end). Tiles in X.",
+      "tile_size_m": [
+        1,
+        2,
+        0.1
+      ],
+      "deck_height_m": 0.1
     },
     "crumble_plate_1": {
       "file": "crumble_plate_1.glb",

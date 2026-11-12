@@ -48,6 +48,17 @@ MATERIALS = {
     "Emissive_Enemy": ((1.00, 0.10, 0.05), 0.4, 0.0, {"emit": 9.0}),
     "Enemy_Shell": ((0.075, 0.08, 0.09), 0.36, 0.9, {}),
     "Hazard_Paint": ((0.93, 0.66, 0.05), 0.48, 0.0, {}),
+    # Themed-level slots (build_cleanroom.py and the other level kits). The colors are the sRGB
+    # equivalents of the engine's kit materials (Spark/Tools/Editor/build_materials.py).
+    "Paint_White": ((0.906, 0.916, 0.926), 0.38, 0.0, {}),
+    "Steel_Brushed": ((0.80, 0.81, 0.83), 0.30, 1.0, {}),
+    "Glass_Frost": ((0.735, 0.866, 0.844), 0.08, 0.0, {}),
+    "Light_Panel": ((1.00, 0.98, 0.94), 0.4, 0.0, {"emit": 5.0}),
+    "Chrome": ((0.955, 0.955, 0.964), 0.07, 1.0, {}),
+    "Glass_Black": ((0.117, 0.125, 0.152), 0.04, 0.0, {}),
+    "Carbon": ((0.152, 0.152, 0.166), 0.45, 0.3, {}),
+    "Enamel_Red": ((0.81, 0.222, 0.19), 0.28, 0.2, {}),
+    "Plastic_Orange": ((0.93, 0.585, 0.222), 0.40, 0.0, {}),
 }
 
 

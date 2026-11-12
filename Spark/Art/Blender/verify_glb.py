@@ -24,7 +24,10 @@ from kit import core  # noqa: E402
 TILING = {"Hull_Dark", "Hull_Rust", "Hull_Green", "Concrete"}
 BUDGET = {"robot": 40000, "tile": 60000, "platform": 40000, "gear": 60000, "lamp": 40000, "structure": 40000,
           "gameplay": 40000, "foliage": 40000, "background": 200000, "enemy": 13000, "trap": 9000,
-          "puzzle": 13000, "boss": 40000, "fx": 2000, "pickup": 9000, "debris": 300}
+          "puzzle": 13000, "boss": 40000, "fx": 2000, "pickup": 9000, "debris": 300,
+          "prop": 25000, "deco": 6000, "hanging": 6000, "foreground": 25000}
+# the cleanroom kit (cr_*) keeps tighter caps than the dark-hall originals in the shared categories
+CR_BUDGET = {"tile": 45000, "background": 30000, "platform": 25000, "lamp": 6000}
 # the merged still-life robot is the sum of its parts; swarmers and the boss ring have their own caps
 BUDGET_OVERRIDE = {"robot": 60000, "swarmer_body": 3000, "warden_ring": 25000}
 UV_CHECK = {"tile", "platform", "background"}
@@ -186,6 +189,8 @@ def main():
         if sorted(mats) != sorted(entry["material_slots"]):
             failures.append((name, "material slots %s != manifest %s" % (mats, entry["material_slots"])))
         budget = BUDGET_OVERRIDE.get(name, BUDGET.get(entry["category"], 40000))
+        if name.startswith("cr_"):
+            budget = CR_BUDGET.get(entry["category"], budget)
         r["budget"] = budget
         if tris > budget:
             failures.append((name, "%d tris over budget %d" % (tris, budget)))
