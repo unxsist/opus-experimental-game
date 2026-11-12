@@ -1,33 +1,40 @@
 {
   "failures": [],
   "assets": {
-    "aug_plate_mirror": {
-      "file": "aug_plate_mirror.glb",
+    "aug_tether": {
+      "file": "aug_tether.glb",
       "objects": 1,
       "size_m": [
-        0.524,
-        0.348,
-        0.52
+        0.24,
+        0.175,
+        0.205
       ],
-      "min_z": -0.283,
+      "min_z": -0.324,
       "center_xy": [
-        0.008,
-        0.0
+        0.212,
+        -0.016
       ],
-      "triangles": 4500,
+      "triangles": 7350,
       "materials": [
-        "Chrome",
-        "Metal_Brass"
+        "Carbon",
+        "Emissive_Core",
+        "Emissive_Line",
+        "Enamel_Red",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Rubber_Black",
+        "Steel_Brushed"
       ],
       "bounds_min": [
-        -0.254,
-        -0.174,
-        -0.283
+        0.093,
+        -0.071,
+        -0.324
       ],
       "bounds_max": [
-        0.27,
-        0.174,
-        0.236
+        0.332,
+        0.104,
+        -0.12
       ],
       "budget": 8000,
       "overlap_examples": [],
@@ -1141,40 +1148,135 @@
       "has_vertex_color": false
     },
     "debris_a": {
+    "hub_arm": {
       "objects": 1,
       "size_m": [
-        0.51,
-        0.314,
-        0.506
+        1.157,
+        0.6,
+        1.964
       ],
-      "min_z": -0.273,
+      "min_z": 0.0,
       "center_xy": [
-        -0.01,
-        0.001
+        0.057,
+        0.0
       ],
-      "triangles": 7220,
+      "triangles": 8804,
       "materials": [
         "Carbon",
+        "Emissive_Core",
+        "Emissive_Lamp",
+        "Enamel_Red",
+        "Hazard_Paint",
+        "Hull_Dark",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Paint_White",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        -0.521,
+        -0.3,
+        0.0
+      ],
+      "bounds_max": [
+        0.636,
+        0.3,
+        1.964
+      ],
+      "budget": 15000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "hub_stand": {
+      "file": "hub_stand.glb",
+      "objects": 1,
+      "size_m": [
+        2.46,
+        2.4,
+        1.079
+      ],
+      "min_z": -0.001,
+      "center_xy": [
+        -0.03,
+        0.0
+      ],
+      "triangles": 12900,
+      "materials": [
+        "Carbon",
+        "Concrete",
+        "Emissive_Core",
+        "Emissive_Lamp",
+        "Enamel_Red",
         "Hazard_Paint",
         "Hull_Dark",
         "Hull_Green",
-        "Hull_Rust",
         "Metal_Bare",
         "Metal_Brass",
         "Rubber_Black",
         "Steel_Brushed"
       ],
       "bounds_min": [
-        -0.264,
-        -0.158,
-        -0.273
+        -1.26,
+        -1.2,
+        -0.001
       ],
       "bounds_max": [
-        0.245,
-        0.156,
-        0.233
+        1.2,
+        1.2,
+        1.079
       ],
-      "budget": 8000,
+      "budget": 15000,
+      "overlap_examples": [],
+      "uv_m_per_unit": {},
+      "coplanar_overlaps_same_facing": 0,
+      "coplanar_overlaps_back_to_back": 0,
+      "has_vertex_color": false
+    },
+    "hub_wall": {
+      "file": "hub_wall.glb",
+      "objects": 1,
+      "size_m": [
+        4.0,
+        0.917,
+        4.0
+      ],
+      "min_z": 0.0,
+      "center_xy": [
+        2.0,
+        0.142
+      ],
+      "triangles": 14732,
+      "materials": [
+        "Carbon",
+        "Emissive_Core",
+        "Emissive_Lamp",
+        "Enamel_Red",
+        "Glass_Dark",
+        "Hull_Dark",
+        "Hull_Green",
+        "Hull_Rust",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Paint_White",
+        "Robot_Shell",
+        "Rubber_Black",
+        "Steel_Brushed"
+      ],
+      "bounds_min": [
+        0.0,
+        -0.6,
+        0.0
+      ],
+      "bounds_max": [
+        4.0,
+        0.317,
+        4.0
+      ],
+      "budget": 15000,
       "overlap_examples": [],
       "uv_m_per_unit": {},
       "coplanar_overlaps_same_facing": 0,

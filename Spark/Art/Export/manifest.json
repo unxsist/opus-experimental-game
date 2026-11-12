@@ -123,6 +123,171 @@
       ],
       "side": "+Y"
     },
+    "aug_emit_lance": {
+      "file": "aug_emit_lance.glb",
+      "category": "augment",
+      "size_m": [
+        0.519,
+        0.086,
+        0.11
+      ],
+      "bounds_min": [
+        -0.209,
+        -0.043,
+        -0.064
+      ],
+      "bounds_max": [
+        0.31,
+        0.043,
+        0.046
+      ],
+      "origin": "center of the pod, like gun_orb; the muzzle points +X (not robot space); the origin is on the barrel axis at the front of the receiver",
+      "triangles": 4002,
+      "material_slots": [
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Emissive_Core",
+        "Paint_White",
+        "Carbon",
+        "Enamel_Red",
+        "Metal_Bare",
+        "Crystal",
+        "Rubber_Black"
+      ],
+      "notes": "LANCE EMITTER, replaces gun_orb. 0.52 m long: a thin steel barrel through four brass charge rings that shrink toward the muzzle (Emissive_Core on their inner faces, three ceramic standoffs each, two steel rails), a brass needle with a point of light, a carbon receiver under a white instrument cover with dials, and a Crystal rod slung underneath. `charge_rings` are the ring centers along X, back to front: light them in turn while it charges.",
+      "muzzle": [
+        0.31,
+        0.0,
+        0.0
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "aim_axis": [
+        0,
+        1,
+        0
+      ],
+      "charge_rings": [
+        [
+          0.045,
+          0.0,
+          0.0
+        ],
+        [
+          0.105,
+          0.0,
+          0.0
+        ],
+        [
+          0.165,
+          0.0,
+          0.0
+        ],
+        [
+          0.225,
+          0.0,
+          0.0
+        ]
+      ],
+      "attach": {
+        "light": [
+          0.31,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "aug_emit_scatter": {
+      "file": "aug_emit_scatter.glb",
+      "category": "augment",
+      "size_m": [
+        0.34,
+        0.103,
+        0.27
+      ],
+      "bounds_min": [
+        -0.17,
+        -0.052,
+        -0.142
+      ],
+      "bounds_max": [
+        0.17,
+        0.052,
+        0.128
+      ],
+      "origin": "center of the pod, like gun_orb; the muzzle points +X (not robot space)",
+      "triangles": 6432,
+      "material_slots": [
+        "Metal_Bare",
+        "Steel_Brushed",
+        "Carbon",
+        "Emissive_Core",
+        "Metal_Brass",
+        "Hull_Dark",
+        "Hazard_Paint",
+        "Rubber_Black"
+      ],
+      "notes": "SCATTER EMITTER, replaces gun_orb. Three bell-mouthed steel barrels fanned -24/0/+24 degrees in the XZ plane out of a slab breech (Hull_Dark) with steel cheek plates wearing hazard stripes, a bolted yoke across the barrels, cooling ribs, a rubber recoil buffer and a feed hose. Emissive_Core: the three throats and three status lenses a side. Rotate about Y to aim; `muzzle` is the middle barrel, `muzzles` all three with `muzzle_dirs`.",
+      "muzzle": [
+        0.17,
+        0.0,
+        0.0
+      ],
+      "forward": [
+        1,
+        0,
+        0
+      ],
+      "aim_axis": [
+        0,
+        1,
+        0
+      ],
+      "muzzles": [
+        [
+          0.1501,
+          0.0,
+          -0.0935
+        ],
+        [
+          0.17,
+          0.0,
+          0.0
+        ],
+        [
+          0.1501,
+          0.0,
+          0.0935
+        ]
+      ],
+      "muzzle_dirs": [
+        [
+          0.9135,
+          0.0,
+          -0.4067
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.9135,
+          0.0,
+          0.4067
+        ]
+      ],
+      "attach": {
+        "light": [
+          0.17,
+          0.0,
+          0.0
+        ]
+      }
+    },
     "aug_fins": {
       "file": "aug_fins.glb",
       "category": "augment",
@@ -180,6 +345,192 @@
           -0.9614,
           -0.1619,
           -0.2226
+        ]
+      ]
+    },
+    "aug_halo_nova": {
+      "file": "aug_halo_nova.glb",
+      "category": "augment",
+      "size_m": [
+        0.301,
+        0.049,
+        0.325
+      ],
+      "bounds_min": [
+        -0.711,
+        -0.024,
+        0.232
+      ],
+      "bounds_max": [
+        -0.409,
+        0.025,
+        0.557
+      ],
+      "origin": "the robot's core center, facing +X (robot space, same as robot_body): attach at the robot's origin, no offset",
+      "triangles": 7132,
+      "material_slots": [
+        "Metal_Brass",
+        "Paint_White",
+        "Carbon",
+        "Emissive_Core",
+        "Enamel_Red",
+        "Metal_Bare",
+        "Steel_Brushed",
+        "Rubber_Black"
+      ],
+      "notes": "NOVA HALO. A 0.31 m sunburst behind the head, facing the camera (ring in the XZ plane): ten ribbed capacitors (Paint_White insulators, Carbon cans, one replaced in Enamel_Red) standing out from a brass bus ring between two steel hoops, a cut lead hanging off it. Emissive_Core: the inner face of the bus and a band on every can, and a line on both faces of the bus. `center` and `axis` give its place and the way the ring faces.",
+      "center": [
+        -0.56,
+        0.0,
+        0.4
+      ],
+      "axis": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "radius": 0.157
+    },
+    "aug_halo_overdrive": {
+      "file": "aug_halo_overdrive.glb",
+      "category": "augment",
+      "size_m": [
+        0.227,
+        0.149,
+        0.193
+      ],
+      "bounds_min": [
+        -0.771,
+        -0.074,
+        -0.037
+      ],
+      "bounds_max": [
+        -0.543,
+        0.075,
+        0.156
+      ],
+      "origin": "the robot's core center, facing +X (robot space, same as robot_body): attach at the robot's origin, no offset",
+      "triangles": 5586,
+      "material_slots": [
+        "Metal_Brass",
+        "Steel_Brushed",
+        "Metal_Bare",
+        "Carbon",
+        "Emissive_Core"
+      ],
+      "notes": "OVERDRIVE COIL. Clockwork behind the tail of the head: a six-turn steel coil caged between two skeleton brass bridge plates, on the camera side a spoked balance wheel with timing screws over a flat hairspring and an index lever, on the far side a ratchet wheel with its click, and the snapped bracket it was torn from. A jewel of light (Emissive_Core) on both ends of the arbor. `center`, and `axis` (the arbor, Y) if you want to rock it.",
+      "center": [
+        -0.63,
+        0.0,
+        0.05
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "radius": 0.093
+    },
+    "aug_halo_swarm": {
+      "file": "aug_halo_swarm.glb",
+      "category": "augment",
+      "size_m": [
+        0.32,
+        0.106,
+        0.145
+      ],
+      "bounds_min": [
+        -0.42,
+        -0.053,
+        0.506
+      ],
+      "bounds_max": [
+        -0.1,
+        0.053,
+        0.651
+      ],
+      "origin": "the robot's core center, facing +X (robot space, same as robot_body): attach at the robot's origin, no offset",
+      "triangles": 5344,
+      "material_slots": [
+        "Carbon",
+        "Metal_Brass",
+        "Enamel_Red",
+        "Emissive_Core",
+        "Metal_Bare",
+        "Paint_White",
+        "Steel_Brushed"
+      ],
+      "notes": "SWARM RACK. Above and behind the rotor: a carbon rail with brass ends and a snapped steel keel carrying twelve white darts with red bands and lit noses (Emissive_Core) in steel sockets, two rows of six, leaning 20 degrees forward. `darts` are the twelve nose tips, `dart_dir` the way they point: spawn the real darts there.",
+      "center": [
+        -0.26,
+        0.0,
+        0.6
+      ],
+      "dart_dir": [
+        0.342,
+        0.0,
+        0.9397
+      ],
+      "darts": [
+        [
+          -0.3451,
+          0.026,
+          0.6507
+        ],
+        [
+          -0.3451,
+          -0.026,
+          0.6507
+        ],
+        [
+          -0.2991,
+          0.026,
+          0.6507
+        ],
+        [
+          -0.2991,
+          -0.026,
+          0.6507
+        ],
+        [
+          -0.2531,
+          0.026,
+          0.6507
+        ],
+        [
+          -0.2531,
+          -0.026,
+          0.6507
+        ],
+        [
+          -0.2071,
+          0.026,
+          0.6507
+        ],
+        [
+          -0.2071,
+          -0.026,
+          0.6507
+        ],
+        [
+          -0.1611,
+          0.026,
+          0.6507
+        ],
+        [
+          -0.1611,
+          -0.026,
+          0.6507
+        ],
+        [
+          -0.1151,
+          0.026,
+          0.6507
+        ],
+        [
+          -0.1151,
+          -0.026,
+          0.6507
         ]
       ]
     },
@@ -372,13 +723,13 @@
         -0.12
       ],
       "origin": "the robot's core center, facing +X (robot space, same as robot_body): attach at the robot's origin, no offset",
-      "triangles": 7314,
+      "triangles": 7350,
       "material_slots": [
+        "Metal_Brass",
         "Rubber_Black",
         "Emissive_Line",
         "Steel_Brushed",
         "Hull_Dark",
-        "Metal_Brass",
         "Metal_Bare",
         "Enamel_Red",
         "Carbon",
@@ -1641,6 +1992,186 @@
           0.17,
           0.0,
           0.0
+        ]
+      }
+    },
+    "hub_arm": {
+      "file": "hub_arm.glb",
+      "category": "hub",
+      "size_m": [
+        1.157,
+        0.6,
+        1.964
+      ],
+      "bounds_min": [
+        -0.521,
+        -0.3,
+        0.0
+      ],
+      "bounds_max": [
+        0.636,
+        0.3,
+        1.964
+      ],
+      "origin": "center of its base on the floor; it reaches toward +X",
+      "triangles": 8804,
+      "material_slots": [
+        "Hull_Dark",
+        "Hazard_Paint",
+        "Metal_Bare",
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Carbon",
+        "Paint_White",
+        "Emissive_Core",
+        "Emissive_Lamp",
+        "Rubber_Black",
+        "Enamel_Red"
+      ],
+      "notes": "Tool arm, 1.97 m tall: bolted pedestal, shoulder yoke (pin at 0.62 m), slotted Hazard_Paint upper arm leaning back to the elbow at (-0.30, 1.38), drilled forearm with a counterweight up to the wrist at (0.42, 1.86), a welding head pointing down and forward with a point of Emissive_Core at `tip` and an Emissive_Lamp work light beside it, a ram, a black hose and a red gas line. One static mesh: turn it about Z so +X points at the robot, about 1.5 m from the stand's center.",
+      "tip": [
+        0.6125,
+        0.056,
+        1.5677
+      ],
+      "tip_dir": [
+        0.5501,
+        0.0,
+        -0.8351
+      ],
+      "attach": {
+        "light": [
+          0.6125,
+          0.056,
+          1.5677
+        ],
+        "work_lamp": [
+          0.5245,
+          0.056,
+          1.7013
+        ]
+      }
+    },
+    "hub_stand": {
+      "file": "hub_stand.glb",
+      "category": "hub",
+      "size_m": [
+        2.46,
+        2.4,
+        1.079
+      ],
+      "bounds_min": [
+        -1.26,
+        -1.2,
+        -0.001
+      ],
+      "bounds_max": [
+        1.2,
+        1.2,
+        1.079
+      ],
+      "origin": "floor center",
+      "triangles": 12900,
+      "material_slots": [
+        "Concrete",
+        "Hull_Dark",
+        "Emissive_Lamp",
+        "Steel_Brushed",
+        "Metal_Brass",
+        "Carbon",
+        "Emissive_Core",
+        "Hazard_Paint",
+        "Metal_Bare",
+        "Hull_Green",
+        "Rubber_Black",
+        "Enamel_Red"
+      ],
+      "notes": "The workbench cradle, 2.4 m across (the umbilical trails to 2.6): a Concrete plinth with hazard dashes, a machine base with a ring of Emissive_Lamp round its riser (z 0.125..0.175, radius 0.97), a steel deck with eight ribs and a brass-rimmed projector dish (a small Emissive_Core lens in the middle), four Hull_Green clamp arms standing open on the diagonals (jaw tips at radius 0.58, z 0.95..1.09), their rams, junction boxes with pilot lamps, cable runs and an umbilical. The robot's core floats at attach.robot; every augment clears the clamps there.",
+      "attach": {
+        "robot": [
+          0.0,
+          0.0,
+          1.3
+        ],
+        "light": [
+          0,
+          0,
+          0.3
+        ]
+      },
+      "lamp_ring": {
+        "radius": 0.972,
+        "z": [
+          0.125,
+          0.175
+        ]
+      },
+      "clamp_angles_deg": [
+        45,
+        135,
+        225,
+        315
+      ],
+      "clamp_tip_radius": 0.575
+    },
+    "hub_wall": {
+      "file": "hub_wall.glb",
+      "category": "hub",
+      "size_m": [
+        4.0,
+        0.917,
+        4.0
+      ],
+      "bounds_min": [
+        0.0,
+        -0.6,
+        0.0
+      ],
+      "bounds_max": [
+        4.0,
+        0.317,
+        4.0
+      ],
+      "origin": "lower-left corner of the front face: x 0..4, z 0..4, y -0.6..0 (props reach y +0.33); tiles in X",
+      "triangles": 14732,
+      "material_slots": [
+        "Hull_Dark",
+        "Hull_Green",
+        "Emissive_Lamp",
+        "Steel_Brushed",
+        "Rubber_Black",
+        "Metal_Bare",
+        "Metal_Brass",
+        "Robot_Shell",
+        "Emissive_Core",
+        "Hull_Rust",
+        "Enamel_Red",
+        "Glass_Dark",
+        "Paint_White",
+        "Carbon"
+      ],
+      "notes": "Tool wall panel, half the size of bg_wall_panel_8x8. A Hull_Green pegboard (x 0.25..2.55, z 1.22..3.42) hung with a spare robot fin and a spare halo ring (the robot's own meshes), two wrenches, a hammer, a coil of cable and three hanging leads; a steel shelf with two spare enamel domes, a jar and a red toolbox; a bay with two gas bottles and a breaker box; a cabinet with ten Enamel_Red drawers; a conduit; an Emissive_Lamp strip (x 0.35..3.65, z 3.59..3.73) under a hood.",
+      "tile_size_m": [
+        4,
+        0.6,
+        4
+      ],
+      "lamp_strip": {
+        "x": [
+          0.35,
+          3.65
+        ],
+        "z": [
+          3.59,
+          3.73
+        ],
+        "y": -0.07
+      },
+      "attach": {
+        "light": [
+          2.0,
+          0.3,
+          3.5
         ]
       }
     },

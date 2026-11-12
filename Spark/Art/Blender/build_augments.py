@@ -515,7 +515,8 @@ def build_tether():
         wind.append((mat, [(0.0465, h), (0.0505, h + 0.00225), (0.0465, h + 0.0045)]))
         h += 0.0045
         k += 1
-    rev(b, wind, D, Y, 18, X)
+    wind = [(BRASS, [(0, -0.043), (0.0465, -0.043)])] + wind + [(BRASS, [(0.0465, wind[-1][1][-1][1]), (0, wind[-1][1][-1][1])])]
+    rev(b, wind, D, Y, 18, X)       # closed at both ends: an open tube can come out inside-out
     hard.cyl(b, D - Y * 0.068, D + Y * 0.068, 0.0125, STEEL, 12, ch=0.002)
     mk = marks(b)
     holes = [hard.circle(0.0125, 8, 0.043 * cos(2 * pi * i / 6), 0.043 * sin(2 * pi * i / 6)) for i in range(6)]
@@ -942,6 +943,596 @@ def build_core_arc():
 
 
 # ----------------------------------------------------------------------------------------------
+# emitters (like gun_orb: origin at the pod's center, muzzle toward +X; NOT robot space)
+# ----------------------------------------------------------------------------------------------
+def side_m(sg, y0, o=O):
+    """Matrix for hard.plate on a side face: outline in (x, -sg*z), growing outward from y = sg*y0."""
+    return core.frame_matrix(X, Z * -sg, Y * sg, V(o) + Y * (sg * y0))
+
+
+def sxz(pts, sg):
+    """(x, z) outline -> the local coordinates of side_m."""
+    return [(x, -sg * z) for x, z in pts]
+
+
+SCAT_O = V((-0.06, 0, 0))
+SCAT_ANG = (-24.0, 0.0, 24.0)
+SCAT_LEN = 0.230
+
+
+def build_emit_scatter():
+    """SCATTER EMITTER: three bell-mouthed barrels fanned out of a slab of a breech, sandwiched
+    in a bolted steel yoke, with a recoil buffer behind. Squat and mean."""
+    b = core.Builder("aug_emit_scatter")
+    fo = SCAT_O
+    for ang in SCAT_ANG:
+        d = V((cos(rad(ang)), 0, sin(rad(ang))))
+        rev(b, [(BARE, [(0, 0.040), (0.0285, 0.040), (0.0285, 0.168)]),
+                (STEEL, [(0.0285, 0.168), (0.0325, 0.171), (0.0325, 0.182), (0.0285, 0.185)]),
+                (BARE, [(0.0285, 0.185), (0.030, 0.200), (0.0375, 0.221), (0.0385, 0.230), (0.0345, 0.230)]),
+                (CARBON, [(0.0345, 0.230), (0.029, 0.214), (0.0255, 0.170), (0.0255, 0.128)]),
+                (GLOW, [(0.0255, 0.128), (0.017, 0.116), (0, 0.112)])], fo, d, 18, Y)
+        for q, nq in around(fo, d, Y, 0.0325, 0.1765, 6, pi / 6):
+            hard.rivet(b, q, nq, 0.0034, BRASS, seg=6)
+    # the breech: one thick slab, cheek plates with somebody's hazard stripes, status lenses
+    body = rpoly([(-0.135, -0.052), (-0.135, 0.052), (-0.095, 0.086), (-0.015, 0.108), (0.040, 0.100), (0.050, 0.0),
+                  (0.040, -0.100), (-0.015, -0.108), (-0.095, -0.086)], 0.012)
+    hard.plate(b, sxz(body, 1), 0.074, DARK, m=side_m(1, -0.037), ch=0.006)
+    cheek = rpoly([(-0.124, -0.040), (-0.124, 0.040), (-0.092, 0.068), (-0.036, 0.084), (-0.036, -0.084), (-0.092, -0.068)], 0.008)
+    for sg in (1, -1):
+        cm = side_m(sg, 0.036)
+        hard.plate(b, sxz(cheek, sg), 0.0055, STEEL, m=cm, ch=0.0018)
+        for (x, z) in ((-0.115, 0.030), (-0.115, -0.030), (-0.046, 0.072), (-0.046, -0.072), (-0.046, 0.0)):
+            hard.bolt(b, V((x, sg * 0.0415, z)), Y * sg, 0.0052, BRASS)
+        hazard(b, cm, -0.110, -0.058, -0.026, 0.026, pitch=0.026, d=0.0055, t=0.0016, slant=0.8)
+        for k in range(3):
+            rev(b, [(BRASS, [(0.0072, 0.0405), (0.0072, 0.0445), (0.0052, 0.0455)]),
+                    (GLOW, [(0.0052, 0.0455), (0.003, 0.047), (0, 0.0475)])], V((-0.100 + k * 0.017, 0, 0.050 - k * 0.0)), Y * sg, 10, X)
+        # yoke plate across the three barrels, bolted through between them
+        yoke = [(fo.x + 0.100 * cos(rad(a)), 0.100 * sin(rad(a))) for a in range(-34, 35, 4)] + \
+               [(fo.x + 0.158 * cos(rad(a)), 0.158 * sin(rad(a))) for a in range(34, -35, -4)]
+        hard.plate(b, sxz(yoke, sg), 0.0085, BARE, m=side_m(sg, 0.0372), ch=0.002)
+        for a in (-12.0, 12.0, -31.0, 31.0):
+            hard.bolt(b, V((fo.x + 0.130 * cos(rad(a)), sg * 0.0457, 0.130 * sin(rad(a)))), Y * sg, 0.0062, BRASS)
+    for a in (-12.0, 12.0):
+        c = V((fo.x + 0.130 * cos(rad(a)), 0, 0.130 * sin(rad(a))))
+        hard.cyl(b, c - Y * 0.0372, c + Y * 0.0372, 0.0062, STEEL, 8)
+    # cooling ribs on the slanted shoulders, recoil buffer at the back
+    for sz in (1, -1):
+        for k in range(4):
+            p = V((-0.090 + k * 0.022, 0, sz * (0.0905 + k * 0.0063)))
+            hard.cbox_c(b, (0, 0, 0), (0.008, 0.066, 0.012), CARBON, 0.002, m=Matrix.Translation(p) @ Matrix.Rotation(rad(-sz * 16), 4, "Y"))
+    rev(b, [(RUBBER, [(0.031, -0.004), (0.031, 0.004), (0.0345, 0.0075), (0.031, 0.011), (0.0345, 0.0145), (0.031, 0.018), (0.0345, 0.0215),
+                      (0.027, 0.025)]),
+            (BRASS, [(0.027, 0.025), (0.027, 0.031), (0.021, 0.035), (0, 0.035)])], V((-0.135, 0, 0)), -X, 18, Y)
+    # feed hose from the breech to the lower barrel band
+    cable(b, [(-0.118, 0.0, -0.066), (-0.105, 0.0, -0.116), (-0.050, 0.0, -0.136), (0.010, 0.0, -0.128), (0.058, 0.0, -0.1015)],
+          0.0056, RUBBER, sides=7)
+    hard.cyl(b, V((0.050, 0, -0.108)), V((0.064, 0, -0.097)), 0.0085, BRASS, 8, ch=0.002)
+    return fin(b)
+
+
+LANCE_MUZ = V((0.310, 0, 0))
+LANCE_RINGS = ((0.045, 0.043), (0.105, 0.039), (0.165, 0.035), (0.225, 0.031))
+
+
+def build_emit_lance():
+    """LANCE EMITTER: a lab instrument turned weapon. A long thin steel barrel through four brass
+    charge rings on ceramic standoffs, a white-cased receiver with a crystal rod slung under it."""
+    b = core.Builder("aug_emit_lance")
+    rev(b, [(STEEL, [(0, -0.040), (0.018, -0.040), (0.018, -0.006), (0.0115, 0.0), (0.0115, 0.262)]),
+            (BRASS, [(0.0115, 0.262), (0.016, 0.265), (0.016, 0.276), (0.010, 0.281), (0.0055, 0.300)]),
+            (GLOW, [(0.0055, 0.300), (0.0074, 0.3045), (0.004, 0.309), (0, 0.310)])], O, X, 14, Y)
+    for (x, ro) in LANCE_RINGS:
+        ri = ro - 0.014
+        rev(b, [(BRASS, [(ri + 0.004, x - 0.008), (ro - 0.003, x - 0.008), (ro, x - 0.005), (ro, x + 0.005), (ro - 0.003, x + 0.008),
+                         (ri + 0.004, x + 0.008)]),
+                (GLOW, [(ri + 0.004, x + 0.008), (ri, x + 0.004), (ri, x - 0.004), (ri + 0.004, x - 0.008)])], O, X, 24, Y)
+        for k in range(3):
+            a = rad(90 + 120 * k)
+            d = V((0, cos(a), sin(a)))
+            p0 = X * x + d * 0.010
+            rev(b, [(WHITE, [(0.0036, 0.0), (0.0036, 0.004), (0.0058, 0.006), (0.0036, 0.008), (0.0036, ri - 0.008)])], p0, d, 6, X)
+    for sz in (1, -1):        # the two rails the rings ride on
+        b.tube([V((-0.036, 0, sz * 0.0414)), V((0.236, 0, sz * 0.0233))], 0.0034, STEEL, sides=6)
+        hard.cyl(b, V((-0.040, 0, sz * 0.012)), V((-0.040, 0, sz * 0.046)), 0.0046, STEEL, 6)
+    # receiver: carbon block, white instrument cover, dials, a warning label
+    hard.cbox(b, (-0.168, -0.021, -0.028), (-0.036, 0.021, 0.014), CARBON, 0.005)
+    hard.cbox(b, (-0.164, -0.0245, 0.004), (-0.046, 0.0245, 0.032), WHITE, 0.007)
+    hard.cbox(b, (-0.150, -0.011, 0.0312), (-0.118, 0.011, 0.0336), RED, 0.0008)
+    for k in range(5):
+        hard.cbox(b, (-0.108 + k * 0.012, -0.018, 0.0305), (-0.102 + k * 0.012, 0.018, 0.0375), STEEL, 0.0012)
+    for sg in (1, -1):
+        rev(b, [(BRASS, [(0.012, 0.0235), (0.012, 0.0275), (0.0095, 0.029), (0.0095, 0.033), (0.007, 0.0345), (0, 0.0345)])],
+            V((-0.074, 0, 0.018)), Y * sg, 12, X)
+        hard.cbox(b, (-0.0755, sg * 0.0345 - 0.0006, 0.018), (-0.0725, sg * 0.0345 + 0.0006, 0.0265), CARBON, 0.0004)
+        rev(b, [(BRASS, [(0.0062, 0.0235), (0.0062, 0.026), (0.0045, 0.027)]), (GLOW, [(0.0045, 0.027), (0.0026, 0.0284), (0, 0.0288)])],
+            V((-0.140, 0, 0.018)), Y * sg, 10, X)
+        for (x, z) in ((-0.156, -0.018), (-0.048, -0.018), (-0.102, -0.018)):
+            hard.bolt(b, V((x, sg * 0.021, z)), Y * sg, 0.0036, BARE, washer=False)
+    # the crystal rod in its two clamps, and the pump lead
+    rev(b, [(CRYSTAL, [(0, -0.156), (0.0105, -0.156), (0.0105, -0.0495), (0, -0.0495)])], V((0, 0, -0.045)), X, 6, Y)
+    for x in (-0.150, -0.060):
+        hard.cbox(b, (x - 0.008, -0.015, -0.060), (x + 0.008, 0.015, -0.024), BRASS, 0.003)
+        hard.bolt(b, V((x, 0, -0.060)), -Z, 0.004, STEEL, washer=False)
+    rev(b, [(BRASS, [(0.019, 0.0), (0.019, 0.006), (0.015, 0.010), (0.015, 0.016), (0.011, 0.020), (0, 0.020)])],
+        V((-0.168, 0, -0.006)), -X, 14, Y)
+    cable(b, [(-0.186, 0, -0.006), (-0.204, 0, -0.016), (-0.200, 0, -0.044), (-0.176, 0, -0.050), (-0.158, 0, -0.046)], 0.0044,
+          RUBBER, sides=6)
+    return fin(b)
+
+
+# ----------------------------------------------------------------------------------------------
+# halos: three devices on an arc above and behind the head (robot space)
+# ----------------------------------------------------------------------------------------------
+NOVA_C = V((-0.56, 0, 0.40))
+NOVA_N = V((0, 1, 0))      # ring axis: the game shows the robot side-on, so the ring faces the camera
+OVR_C = V((-0.63, 0, 0.05))
+SWARM_C = V((-0.26, 0, 0.60))
+SWARM_DIR = V((sin(rad(20.0)), 0, cos(rad(20.0))))     # the way the darts point
+
+
+def build_halo_nova():
+    """NOVA HALO: ten capacitors standing out like rays from a brass bus ring that glows on its
+    inner face. One can has been replaced with a red one; a cut lead hangs from the bus."""
+    b = core.Builder("aug_halo_nova")
+    C, N = NOVA_C, NOVA_N
+    m = hard.axis_matrix(C, N, X)
+    for k in range(10):
+        a = 2 * pi * (k + 0.5) / 10
+        d = (m.to_3x3() @ V((cos(a), sin(a), 0))).normalized()
+        can = RED if k == 7 else CARBON
+        rev(b, [(BRASS, [(0, 0.074), (0.0115, 0.074), (0.0115, 0.087)]),
+                (WHITE, [(0.0115, 0.087), (0.0185, 0.090), (0.0185, 0.095), (0.0150, 0.0975), (0.0185, 0.100), (0.0185, 0.105),
+                         (0.0150, 0.1075), (0.0185, 0.110), (0.0185, 0.115), (0.0150, 0.1175)]),
+                (can, [(0.0150, 0.1175), (0.0205, 0.120), (0.0205, 0.130)]),
+                (GLOW, [(0.0205, 0.130), (0.0212, 0.1305), (0.0212, 0.134), (0.0205, 0.1345)]),
+                (can, [(0.0205, 0.1345), (0.0205, 0.146)]),
+                (BRASS, [(0.0205, 0.146), (0.0175, 0.150), (0.009, 0.150), (0.009, 0.1545), (0.006, 0.1565), (0, 0.1565)])],
+            C, d, 10, N)
+    for off in (0.0205, -0.0205):
+        pts = [m @ V((0.1025 * cos(2 * pi * k / 30), 0.1025 * sin(2 * pi * k / 30), off)) for k in range(30)]
+        b.tube(pts + [pts[0]], 0.0042, BARE, sides=5, caps=False)
+    rev(b, [(BRASS, [(0.071, -0.011), (0.0815, -0.011), (0.0815, 0.011), (0.071, 0.011)]),
+            (GLOW, [(0.071, 0.011), (0.0680, 0.0065), (0.0680, -0.0065), (0.071, -0.011)])], C, N, 30, X)
+    for sg in (1, -1):        # and a line of light on both faces of the bus, for the side-on camera
+        hard.ring(b, C, N * sg, 0.0735, 0.0790, 0.0022, GLOW, seg=30, ref=X, z0=0.0102)
+    for k in range(10):       # a bus clamp between every pair of cans
+        a = 2 * pi * k / 10
+        cm = m @ Matrix.Rotation(a, 4, "Z") @ Matrix.Translation((0.083, 0, 0))
+        hard.cbox_c(b, (0, 0, 0), (0.012, 0.016, 0.030), STEEL, 0.003, m=cm)
+        for sz in (1, -1):
+            hard.rivet(b, cm @ V((0.006, 0, sz * 0.009)), (cm.to_3x3() @ X), 0.003, BRASS, seg=6)
+    # the cut lead
+    p = C + V((0.012, 0.0, -0.0815))
+    cable(b, [p + V((0, 0, 0.006)), p + V((-0.004, 0.006, -0.02)), p + V((-0.016, 0.012, -0.05)), p + V((-0.010, 0.016, -0.076))], 0.0042,
+          RUBBER, sides=6)
+    e = p + V((-0.010, 0.016, -0.076))
+    hard.cyl(b, e, e + V((0.003, 0.002, -0.010)), 0.0026, BRASS, 6)
+    return fin(b)
+
+
+def build_halo_overdrive():
+    """OVERDRIVE COIL: the machine's clock, stolen. A mainspring coil caged between two brass
+    bridge plates, a balance wheel with its hairspring on the camera side, the ratchet wheel on the
+    other, and the stub of the bracket it was torn from."""
+    b = core.Builder("aug_halo_overdrive")
+    C = OVR_C
+    T = Matrix.Translation(C)
+    for sg in (1, -1):
+        holes = [hard.circle(0.0195, 10, 0.036 * cos(rad(90 + 120 * k)), 0.036 * sin(rad(90 + 120 * k))) for k in range(3)]
+        hard.plate(b, hard.circle(0.068, 24), 0.005, BRASS, m=side_m(sg, 0.038, C), ch=0.0015, holes=holes)
+        for k in range(3):
+            a = rad(30 + 120 * k)
+            hard.bolt(b, C + V((0.058 * cos(a), sg * 0.043, 0.058 * sin(a))), Y * sg, 0.0046, STEEL)
+    for k in range(3):
+        a = rad(30 + 120 * k)
+        p = C + V((0.058 * cos(a), 0, 0.058 * sin(a)))
+        hard.cyl(b, p - Y * 0.0385, p + Y * 0.0385, 0.0052, STEEL, 8)
+    # the coil
+    n_, turns = 16, 6
+    pts = [C + V((0.040 * cos(2 * pi * i / n_), lerp(-0.031, 0.031, i / (n_ * turns)), 0.040 * sin(2 * pi * i / n_)))
+           for i in range(n_ * turns + 1)]
+    b.tube(pts, 0.0046, BARE, sides=6)
+    hard.cyl(b, C - Y * 0.074, C + Y * 0.074, 0.0068, STEEL, 10)
+    hard.cyl(b, C - Y * 0.036, C + Y * 0.036, 0.016, CARBON, 12)
+    # balance wheel, camera side
+    yw = 0.061
+    rim = [C + V((0.080 * cos(2 * pi * k / 32), yw, 0.080 * sin(2 * pi * k / 32))) for k in range(32)]
+    b.tube(rim + [rim[0]], 0.0062, BRASS, sides=8, caps=False)
+    for k in range(3):
+        a = rad(90 + 120 * k)
+        d = V((cos(a), 0, sin(a)))
+        beam(b, C + d * 0.010 + Y * yw, C + d * 0.078 + Y * yw, 0.0058, 0.008, BRASS, 0.0016, up=Y)
+    for k in range(8):
+        a = rad(22.5 + 45 * k)
+        d = V((cos(a), 0, sin(a)))
+        hard.cyl(b, C + d * 0.083 + Y * yw, C + d * 0.0925 + Y * yw, 0.0038, STEEL, 6, ch=0.0008)
+    rev(b, [(BRASS, [(0.0135, yw - 0.006), (0.0135, yw + 0.005), (0.0105, yw + 0.0075)]),
+            (GLOW, [(0.0105, yw + 0.0075), (0.0075, yw + 0.012), (0, yw + 0.0138)])], C, Y, 14, X)
+    # hairspring: a flat spiral under the wheel
+    n2 = 18
+    sp = [C + V(((0.014 + 0.042 * i / (n2 * 4)) * cos(2 * pi * i / n2), 0.0505, (0.014 + 0.042 * i / (n2 * 4)) * sin(2 * pi * i / n2)))
+          for i in range(n2 * 4 + 1)]
+    b.tube(sp, 0.0017, STEEL, sides=4, up=Y, profile=[(1.6, -0.6), (1.6, 0.6), (-1.6, 0.6), (-1.6, -0.6)])
+    hard.cyl(b, sp[-1] - Y * 0.008, sp[-1] + Y * 0.004, 0.0036, BRASS, 6)
+    # regulator: an index lever up past the rim
+    beam(b, C + V((0, yw + 0.008, 0.0)), C + V((0.022, yw + 0.008, 0.100)), 0.0042, 0.007, STEEL, 0.0014, up=Y)
+    hard.cyl(b, C + V((0.022, yw + 0.003, 0.100)), C + V((0.022, yw + 0.013, 0.100)), 0.006, BRASS, 8, ch=0.0015)
+    # ratchet wheel, far side
+    nt = 20
+    gear = []
+    for k in range(nt):
+        a0, a1 = 2 * pi * k / nt, 2 * pi * (k + 0.82) / nt
+        gear += [(0.066 * cos(a0), 0.066 * sin(a0)), (0.077 * cos(a1), 0.077 * sin(a1))]
+    gh = [hard.circle(0.014, 8, 0.040 * cos(rad(72 * k)), 0.040 * sin(rad(72 * k))) for k in range(5)]
+    hard.plate(b, gear, 0.006, BRASS, m=side_m(-1, 0.055, C), ch=0.0012, holes=gh)
+    rev(b, [(STEEL, [(0.014, 0.060), (0.014, 0.0655), (0.011, 0.068)]), (GLOW, [(0.011, 0.068), (0.007, 0.072), (0, 0.0735)])], C, -Y, 12, X)
+    beam(b, C + V((-0.058, -0.058, 0.066)), C + V((-0.092, -0.058, 0.040)), 0.006, 0.008, STEEL, 0.002, up=Y)     # the click
+    hard.cyl(b, C + V((-0.092, -0.064, 0.040)), C + V((-0.092, -0.040, 0.040)), 0.0052, BRASS, 8)
+    # the torn bracket: two bars and a snapped plate with empty bolt holes
+    for sg in (1, -1):
+        b.tube([C + V((-0.050, sg * 0.040, -0.030)), C + V((-0.100, sg * 0.024, -0.052))], 0.0052, BARE, sides=6)
+    tm = aim(C + V((-0.097, 0, -0.050)), V((-0.90, 0, -0.44)), up=Y)
+    hard.plate(b, [(-0.004, -0.034), (0.030, -0.034), (0.046, -0.020), (0.036, -0.006), (0.048, 0.010), (0.032, 0.034), (-0.004, 0.034)],
+               0.006, BARE, m=tm @ Matrix.Rotation(rad(90), 4, "X") @ Matrix.Translation((0, 0, -0.003)), ch=0.0015,
+               holes=[hard.circle(0.005, 8, 0.016, -0.020), hard.circle(0.005, 8, 0.016, 0.020)])
+    return fin(b)
+
+
+def build_halo_swarm():
+    """SWARM RACK: twelve small darts with lit noses, two rows of six, standing in steel sockets
+    on a carbon rail torn off a launcher."""
+    b = core.Builder("aug_halo_swarm")
+    C, dd = SWARM_C, SWARM_DIR
+    z0, z1 = C.z - 0.066, C.z - 0.044
+    hard.cbox(b, (C.x - 0.150, -0.050, z0), (C.x + 0.150, 0.050, z1), CARBON, 0.006)
+    for sx in (-1, 1):
+        hard.cbox(b, (C.x + sx * 0.153 - 0.007, -0.053, z0 - 0.003), (C.x + sx * 0.153 + 0.007, 0.053, z1 + 0.003), BRASS, 0.003)
+    for sg in (1, -1):
+        hard.cbox(b, (C.x - 0.138, sg * 0.0500 - 0.0012, z0 + 0.0075), (C.x + 0.138, sg * 0.0500 + 0.0012, z0 + 0.0125), RED, 0.0006)
+        for k in range(6):
+            rev(b, [(GLOW, [(0.0036, 0.0495), (0.0036, 0.0512), (0, 0.0516)])], V((C.x - 0.115 + k * 0.046, 0, z1 - 0.0045)), Y * sg, 6, X)
+    fin_pl = [(0.0, 0.0030), (0.0, 0.0210), (0.017, 0.0135), (0.025, 0.0040)]
+    for k in range(6):
+        for sg in (1, -1):
+            p = V((C.x - 0.115 + k * 0.046 - 0.006, sg * 0.026, z1 - 0.004))
+            hard.ring(b, p, dd, 0.0100, 0.0168, 0.013, BARE, seg=8, ch=0.002, ref=Y)
+            q = p + dd * 0.004
+            rev(b, [(CARBON, [(0, 0.0), (0.0065, 0.0), (0.0085, 0.010)]),
+                    (WHITE, [(0.0085, 0.010), (0.0118, 0.030), (0.0118, 0.060)]),
+                    (RED, [(0.0118, 0.060), (0.0122, 0.0605), (0.0122, 0.068), (0.0118, 0.0685)]),
+                    (GLOW, [(0.0118, 0.0685), (0.0100, 0.084), (0.0055, 0.096), (0, 0.101)])], q, dd, 8, Y)
+            for ax in (X, Y):
+                side = (ax - dd * ax.dot(dd)).normalized()
+                for s2 in (1, -1):
+                    fm = core.frame_matrix(dd, side * s2, dd.cross(side * s2), q + dd * 0.014 - dd.cross(side * s2) * 0.001)
+                    hard.plate(b, fin_pl, 0.002, CARBON, m=fm, ch=0.0006)
+    # keel: the launcher's old mounting rail, snapped off short, and two ripped lugs
+    hard.cbox(b, (C.x - 0.120, -0.008, z0 - 0.026), (C.x + 0.092, 0.008, z0 + 0.002), STEEL, 0.003)
+    for x in (-0.09, -0.03, 0.03):
+        hard.cyl(b, V((C.x + x, -0.0105, z0 - 0.013)), V((C.x + x, 0.0105, z0 - 0.013)), 0.0062, BARE, 8, ch=0.0012)
+    for sx in (-1, 1):
+        lug = [(0.0, 0.0), (0.030, 0.0), (0.034, -0.016), (0.020, -0.030), (0.012, -0.020), (0.0, -0.026)]
+        hard.plate(b, sxz([(C.x + sx * 0.118 + (x - 0.016), z0 + 0.002 + z) for x, z in lug], 1), 0.006, BARE, m=side_m(1, 0.030), ch=0.0015,
+                   holes=[hard.circle(0.0048, 8, C.x + sx * 0.118, -(z0 - 0.012))])
+        hard.plate(b, sxz([(C.x + sx * 0.118 + (x - 0.016), z0 + 0.002 + z) for x, z in lug], -1), 0.006, BARE, m=side_m(-1, 0.030), ch=0.0015,
+                   holes=[hard.circle(0.0048, 8, C.x + sx * 0.118, (z0 - 0.012))])
+    return fin(b)
+
+
+# ----------------------------------------------------------------------------------------------
+# the hub: the workbench behind the menus (world space)
+# ----------------------------------------------------------------------------------------------
+HUB_HOVER = V((0, 0, 1.30))        # where the robot's core floats over the stand
+
+
+def build_hub_stand():
+    """The cradle: a concrete plinth with hazard dashes, a machine base with a ring of lamp
+    round its riser, a steel deck with a projector dish in the middle, four green clamp arms
+    standing open on the diagonals, cable runs between junction boxes and an umbilical to the floor."""
+    b = core.Builder("hub_stand")
+    rev(b, [(CONCRETE, [(0, 0.0), (1.20, 0.0), (1.20, 0.055), (1.165, 0.09), (1.02, 0.09)]),
+            (DARK, [(1.02, 0.09), (1.02, 0.105), (0.985, 0.115), (0.985, 0.125)]),
+            (LAMP, [(0.985, 0.125), (0.972, 0.131), (0.972, 0.169), (0.985, 0.175)]),
+            (DARK, [(0.985, 0.175), (0.985, 0.200), (0.965, 0.220), (0.93, 0.220)]),
+            (STEEL, [(0.93, 0.220), (0.52, 0.220)]),
+            (BRASS, [(0.52, 0.220), (0.52, 0.240), (0.50, 0.250), (0.46, 0.250), (0.44, 0.240)]),
+            (CARBON, [(0.44, 0.240), (0.40, 0.200), (0.30, 0.185), (0.30, 0.196), (0.20, 0.185), (0.20, 0.196), (0.13, 0.185)]),
+            (BRASS, [(0.13, 0.185), (0.13, 0.206), (0.115, 0.213), (0.10, 0.213)]),
+            (GLOW, [(0.10, 0.213), (0.07, 0.229), (0, 0.237)])], O, Z, 48, X)
+    hard.bolt_circle(b, V((0, 0, 0.250)), Z, 0.48, 12, 0.013, STEEL, phase=pi / 12, kind="rivet")
+    for k in range(16):       # hazard dashes painted round the plinth
+        a = 2 * pi * k / 16
+        hard.arc_solid(b, [(1.035, 0.084), (1.150, 0.084), (1.150, 0.0945), (1.035, 0.0945)], O, Z, a + rad(3), a + rad(13.5), HAZ,
+                       seg=3, ref=X)
+    mk = marks(b)             # deck ribs with hold-down bolts
+    hard.cbox(b, (0.545, -0.026, 0.214), (0.915, 0.026, 0.234), DARK, 0.006)
+    for x in (0.585, 0.875):
+        hard.rivet(b, V((x, 0, 0.234)), Z, 0.012, BARE, seg=6)
+    spin_copies(b, mk, O, Z, 8, phase=rad(0.0))
+    # one clamp, then four
+    mk = marks(b)
+    hard.cbox(b, (0.76, -0.125, 0.085), (1.065, 0.125, 0.345), DARK, 0.022)
+    hazard(b, core.frame_matrix(Y, Z, X, (1.065, 0, 0)), -0.105, 0.105, 0.115, 0.315, pitch=0.105, d=0.0, t=0.004, slant=1.0)
+    for (x, y) in ((0.79, -0.095), (0.79, 0.095)):
+        hard.bolt(b, V((x, y, 0.345)), Z, 0.013, BARE, washer=False)
+    for sg in (1, -1):
+        lugs = [(0.82, 0.335), (0.98, 0.335), (0.98, 0.42), (0.94, 0.475), (0.86, 0.475), (0.82, 0.42)]
+        hard.plate(b, sxz(lugs, sg), 0.035, DARK, m=side_m(sg, 0.078), ch=0.006)
+        rev(b, [(STEEL, [(0.058, 0.108), (0.058, 0.128), (0.050, 0.136)]), (BRASS, [(0.050, 0.136), (0.026, 0.136), (0.022, 0.146), (0, 0.148)])],
+            V((0.90, 0, 0.405)), Y * sg, 10, X)
+    hard.cyl(b, V((0.90, -0.115, 0.405)), V((0.90, 0.115, 0.405)), 0.050, STEEL, 10)
+    arm = rpoly([(0.835, 0.37), (0.965, 0.37), (1.005, 0.64), (0.935, 0.90), (0.80, 1.025), (0.70, 1.00), (0.83, 0.86), (0.885, 0.64)],
+                [0.03, 0.03, 0.05, 0.05, 0.03, 0.02, 0.05, 0.05], seg=2)
+    hard.plate(b, sxz(arm, 1), 0.140, GREEN, m=side_m(1, -0.070), ch=0.010,
+               holes=[[(x, -z) for x, z in hard.circle(0.034, 8, 0.935, 0.60)], [(x, -z) for x, z in hard.circle(0.028, 8, 0.895, 0.80)]])
+    for sg in (1, -1):
+        for (x, z) in ((0.965, 0.72), (0.80, 0.975)):
+            hard.rivet(b, V((x, sg * 0.070, z)), Y * sg, 0.012, BARE, seg=6)
+    jaw = rpoly([(0.80, 1.05), (0.68, 1.085), (0.575, 1.01), (0.595, 0.955), (0.68, 1.01), (0.78, 0.975)], [0.02, 0.03, 0.015, 0.012, 0.03, 0.02], seg=2)
+    hard.plate(b, sxz(jaw, 1), 0.190, DARK, m=side_m(1, -0.095), ch=0.008)
+    beam(b, V((0.596, 0, 0.948)), V((0.676, 0, 1.000)), 0.170, 0.022, RUBBER, 0.006, up=Z)
+    # the ram that opens it
+    A, B = V((1.045, 0, 0.36)), V((1.040, 0, 0.72))
+    rev(b, [(DARK, [(0, 0.0), (0.032, 0.0), (0.032, 0.205)]), (BRASS, [(0.032, 0.205), (0.038, 0.208), (0.038, 0.222), (0.016, 0.226)]),
+            (STEEL, [(0.016, 0.226), (0.016, 0.36), (0, 0.36)])], A, B - A, 10, Y)
+    hard.cyl(b, B - Y * 0.045, B + Y * 0.045, 0.024, BARE, 8)
+    hard.cbox(b, (0.975, -0.036, 0.685), (1.060, 0.036, 0.755), GREEN, 0.010)
+    spin_copies(b, mk, O, Z, 4, phase=rad(45.0))
+    # cable runs round the plinth between junction boxes, pilot lamps on the boxes
+    for a0 in (56.0, 236.0):
+        pts = [V((1.092 * cos(rad(a)), 1.092 * sin(rad(a)), 0.115 + 0.004 * sin(rad(a * 9)))) for a in range(int(a0), int(a0) + 69, 4)]
+        b.tube(pts, 0.022, RUBBER, sides=6)
+        pts = [V((1.050 * cos(rad(a)), 1.050 * sin(rad(a)), 0.108)) for a in range(int(a0) + 2, int(a0) + 67, 4)]
+        b.tube(pts, 0.013, RED, sides=5)
+        for a in (a0, a0 + 68):
+            jm = Matrix.Rotation(rad(a), 4, "Z") @ Matrix.Translation((1.085, 0, 0.09))
+            hard.cbox(b, (-0.055, -0.060, -0.004), (0.055, 0.060, 0.085), DARK, 0.010, m=jm)
+            hard.cbox(b, (-0.045, -0.050, 0.085), (0.045, 0.050, 0.093), STEEL, 0.003, m=jm)
+            for (x, y) in ((-0.033, -0.038), (0.033, 0.038), (-0.033, 0.038), (0.033, -0.038)):
+                hard.bolt(b, jm @ V((x, y, 0.093)), Z, 0.006, BRASS, washer=False)
+            rev(b, [(BRASS, [(0.014, 0.093), (0.014, 0.099), (0.010, 0.101)]), (LAMP, [(0.010, 0.101), (0.006, 0.107), (0, 0.109)])],
+                jm @ V((0, 0, 0)) - Z * 0.0, Z, 10, X)
+    # the umbilical: out of the dish, across the deck, over the edge and away along the floor
+    um = [(0.40, 0.205), (0.47, 0.262), (0.60, 0.250), (0.80, 0.248), (0.97, 0.245), (1.03, 0.16), (1.10, 0.125), (1.19, 0.105),
+          (1.235, 0.05), (1.27, 0.03)]
+    ua = rad(196.0)
+    pts = [V((r * cos(ua + 0.05 * sin(i * 1.3)), r * sin(ua + 0.05 * sin(i * 1.3)), z)) for i, (r, z) in enumerate(um)]
+    pts.append(V((1.29 * cos(ua + 0.10), 1.29 * sin(ua + 0.10), 0.03)))
+    pts.append(V((1.27 * cos(ua + 0.24), 1.27 * sin(ua + 0.24), 0.03)))
+    cable(b, pts, 0.030, RUBBER, sides=7, per=3)
+    hard.ring(b, pts[1], (pts[2] - pts[0]).normalized(), 0.02, 0.040, 0.05, BRASS, seg=12, ch=0.006, z0=-0.025)
+    return fin(b, 46.0)
+
+
+ARM_S, ARM_E, ARM_W = V((0, 0, 0.62)), V((-0.30, 0, 1.38)), V((0.42, 0, 1.86))
+ARM_HD = V((0.55, 0, -0.835)).normalized()
+ARM_TIP = V((ARM_W.x, 0.056, ARM_W.z)) + ARM_HD * 0.35
+
+
+def build_hub_arm():
+    """A hazard-yellow tool arm, 2 m tall, of the same family as the cutter the robot carries:
+    bolted pedestal, shoulder yoke, slotted upper arm with its ram, drilled forearm with a
+    counterweight, and a welding head with a work lamp. Hoses all the way up."""
+    b = core.Builder("hub_arm")
+    S, E, W, hd = ARM_S, ARM_E, ARM_W, ARM_HD
+    rev(b, [(DARK, [(0, 0), (0.30, 0), (0.30, 0.03), (0.27, 0.06), (0.19, 0.06)]),
+            (HAZ, [(0.19, 0.06), (0.165, 0.10), (0.150, 0.36)]),
+            (DARK, [(0.150, 0.36), (0.185, 0.38), (0.185, 0.455), (0.155, 0.475), (0, 0.475)])], O, Z, 28, X)
+    hard.bolt_circle(b, V((0, 0, 0.06)), Z, 0.232, 8, 0.015, BARE, phase=pi / 8)
+    for q, nq in around(O, Z, X, 0.185, 0.4175, 10):
+        hard.rivet(b, q, nq, 0.010, BARE, seg=8)
+    for sg in (1, -1):
+        yoke = rpoly([(-0.115, 0.44), (0.115, 0.44), (0.115, 0.62), (0.08, 0.715), (0.0, 0.745), (-0.08, 0.715), (-0.115, 0.62)], 0.03)
+        hard.plate(b, sxz(yoke, sg), 0.040, DARK, m=side_m(sg, 0.105), ch=0.008)
+        rev(b, [(STEEL, [(0.062, 0.145), (0.062, 0.160), (0.054, 0.168)]), (BRASS, [(0.054, 0.168), (0.03, 0.168), (0.026, 0.180), (0, 0.182)])],
+            S, Y * sg, 16, X)
+        hard.bolt_circle(b, S + Y * (sg * 0.145), Y * sg, 0.088, 6, 0.008, BARE, ref=X)
+    hard.cyl(b, S - Y * 0.11, S + Y * 0.11, 0.048, STEEL, 14)
+
+    def link(a, c, y0, t, r0, r1, holes, tail=0.0):
+        d = (c - a)
+        L = d.length
+        d.normalize()
+        lm = core.frame_matrix(d, Y.cross(d), Y, V((a.x, y0, a.z)))
+        out = link_outline(L, r0, r1, 8)
+        hard.plate(b, out, t, HAZ, m=lm, ch=0.010, holes=holes(L))
+        return lm, L, d
+
+    lm, L, d1 = link(S, E, -0.100, 0.098, 0.105, 0.085,
+                     lambda L: [hard.rrect(0.18, -0.034, 0.36, 0.034, 0.03, 4), hard.rrect(0.44, -0.028, 0.62, 0.028, 0.025, 4)])
+    for u in (0.395, 0.405):
+        pass
+    hard.cbox(b, (0.385, -0.094, -0.004), (0.415, 0.094, 0.102), CARBON, 0.004, m=lm)
+    for (u, v) in ((0.13, 0.07), (0.13, -0.07), (0.68, 0.058), (0.68, -0.058)):
+        hard.rivet(b, lm @ V((u, v, 0.098)), Y, 0.011, BARE, seg=8)
+    fm_, Lf, d2 = link(E, W, 0.010, 0.092, 0.085, 0.062,
+                       lambda L: [hard.circle(0.036, 12, 0.22, 0), hard.circle(0.032, 12, 0.40, 0), hard.circle(0.028, 12, 0.57, 0)])
+    for u in (0.66, 0.70):
+        hw = lerp(0.085, 0.062, u / Lf) + 0.004
+        hard.cbox(b, (u, -hw, -0.004), (u + 0.022, hw, 0.096), CARBON, 0.003, m=fm_)
+    for k in range(5):        # stencilled stock number
+        hard.cbox(b, (0.085 + k * 0.022, 0.040, 0.0895), (0.098 + k * 0.022, 0.066, 0.0945), WHITE, 0.001, m=fm_)
+    # elbow and wrist pins, the forearm's counterweight tail
+    hard.cyl(b, E - Y * 0.118, E + Y * 0.118, 0.040, STEEL, 14)
+    for sg in (1, -1):
+        rev(b, [(DARK, [(0.066, 0.104), (0.066, 0.118), (0.058, 0.126)]), (BRASS, [(0.058, 0.126), (0.03, 0.126), (0.026, 0.138), (0, 0.140)])],
+            E, Y * sg, 16, X)
+    hard.cbox(b, (-0.235, -0.060, 0.004), (-0.070, 0.060, 0.098), DARK, 0.014, m=fm_)
+    for (u, v) in ((-0.20, 0.035), (-0.20, -0.035), (-0.11, 0.035), (-0.11, -0.035)):
+        hard.bolt(b, fm_ @ V((u, v, 0.098)), Y, 0.010, BARE)
+    Wc = V((W.x, 0.056, W.z))
+    hard.cyl(b, V((W.x, -0.004, W.z)), V((W.x, 0.118, W.z)), 0.052, DARK, 14, ch=0.006)
+    rev(b, [(BRASS, [(0.03, 0.118), (0.03, 0.128), (0.02, 0.132), (0, 0.133)])], V((W.x, 0, W.z)), Y, 12, X)
+    # upper-arm ram, camera side of the yoke
+    A = V((0.125, 0.052, 0.50))
+    B = S.lerp(E, 0.52) + V((0.105, 0.052, 0.042))
+    hard.cyl(b, A, A.lerp(B, 0.6), 0.034, DARK, 14, ch=0.006)
+    hard.ring(b, A.lerp(B, 0.58), (B - A).normalized(), 0.02, 0.040, 0.022, BRASS, seg=14, ch=0.004)
+    hard.cyl(b, A.lerp(B, 0.6), B, 0.017, STEEL, 10)
+    for q in (A, B):
+        hard.cyl(b, q - Y * 0.050, q + Y * 0.050, 0.026, BARE, 10, ch=0.004)
+    beam(b, B - Y * 0.035, S.lerp(E, 0.52) + V((0.0, 0.017, 0.0)), 0.05, 0.06, HAZ, 0.008, up=Y)
+    hard.cbox(b, (0.07, 0.012, 0.44), (0.17, 0.092, 0.53), DARK, 0.012)
+    # the welding head
+    rev(b, [(DARK, [(0, 0.015), (0.056, 0.015), (0.056, 0.160)]),
+            (STEEL, [(0.056, 0.160), (0.062, 0.166), (0.062, 0.186), (0.046, 0.200)]),
+            (BRASS, [(0.046, 0.200), (0.028, 0.268), (0.022, 0.274)]),
+            (CARBON, [(0.022, 0.274), (0.016, 0.330), (0.0105, 0.330)]),
+            (GLOW, [(0.0105, 0.330), (0.0065, 0.344), (0, 0.350)])], Wc, hd, 16, Y)
+    for hh in (0.05, 0.085, 0.12):
+        hard.ring(b, Wc + hd * hh, hd, 0.05, 0.0605, 0.012, CARBON, seg=16, ch=0.003, ref=Y)
+    side = hd.cross(Y).normalized()
+    lp = Wc + hd * 0.15 + side * 0.085
+    beam(b, Wc + hd * 0.11 + side * 0.05, lp, 0.03, 0.03, DARK, 0.006, up=Y)
+    rev(b, [(DARK, [(0, -0.026), (0.038, -0.026), (0.046, 0.03), (0.046, 0.045), (0.040, 0.045)]),
+            (LAMP, [(0.040, 0.045), (0.036, 0.038), (0, 0.036)])], lp, hd, 14, Y)
+    # hoses: a fat black one and a red gas line, from the pedestal up the back of the arm to the head
+    back = V((-d1.z, 0, d1.x)) * -1.0
+    if back.x > 0:
+        back = -back
+    for (rr, mat, yy, off) in ((0.018, RUBBER, -0.035, 0.0), (0.011, RED, -0.070, 0.02)):
+        pts = [V((-0.15, yy, 0.40)), V((-0.26, yy, 0.52)), S.lerp(E, 0.25) + back * (0.16 + off) + Y * yy,
+               S.lerp(E, 0.65) + back * (0.13 + off) + Y * yy, E + V((-0.115 - off, yy, 0.03)), E + V((-0.06, yy + 0.05, 0.135 + off)),
+               E.lerp(W, 0.3) + V((-0.03, 0.056, 0.115 + off)), E.lerp(W, 0.75) + V((-0.02, 0.056, 0.10 + off)),
+               Wc + V((-0.03, 0.0, 0.075 + off)), Wc + hd * 0.06 - side * (0.058 + off * 0.3)]
+        cable(b, pts, rr, mat, sides=8, per=4)
+    hard.cyl(b, V((-0.165, -0.035, 0.385)), V((-0.135, -0.035, 0.42)), 0.026, BRASS, 10, ch=0.004)
+    for t_ in (0.3, 0.7):
+        q = E.lerp(W, t_) + V((-0.025, 0.056, 0.095))
+        hard.cbox_c(b, (0, 0, 0), (0.05, 0.07, 0.035), STEEL, 0.006, m=aim(q, d2, up=Y.cross(d2)))
+    return fin(b, 46.0)
+
+
+def build_hub_wall():
+    """A 4 x 4 m tool wall: a green pegboard hung with spare robot parts, tools and cables, a shelf
+    with spare enamel domes, a bay with two gas bottles, a red-drawered cabinet and a strip light
+    under a hood."""
+    from kit.panel import Block
+    b = core.Builder("hub_wall")
+    blk = Block(b, (0, -0.6, 0), (4, 0, 4), ch=0.03, bevel=0.07)
+    f = blk["+y"]
+    BD = 0.09
+    f.recess(0.25, 2.55, 1.22, 3.42, BD, GREEN, 0.04)        # pegboard
+    f.recess(0.25, 2.55, 0.22, 0.98, 0.36, None, 0.06)       # bottle bay
+    f.recess(2.78, 3.75, 0.22, 3.42, 0.10, None, 0.05)       # cabinet bay
+    f.recess(0.35, 3.65, 3.59, 3.73, 0.07, LAMP, 0.03)       # strip light
+    blk.build()
+    # hood and end brackets over the strip light
+    f.box(0.25, 3.75, 3.755, 3.84, -0.02, 0.17, DARK, 0.02)
+    for u in (0.29, 2.0, 3.71):
+        f.box(u - 0.03, u + 0.03, 3.56, 3.80, -0.01, 0.10, STEEL, 0.008)
+    # peg holes
+    for i in range(13):
+        for j in range(12):
+            p = f.P(0.40 + i * 0.1705, 1.36 + j * 0.1775, -BD)
+            hard.lathe(b, [(0.021, -0.006), (0.021, 0.003), (0, 0.003)], p, Y, RUBBER, 5)
+    yb = -BD            # the board's plane
+
+    def hook(u, v, n=0.075):
+        b.tube([V((u, yb - 0.01, v)), V((u, yb + n, v)), V((u, yb + n + 0.006, v + 0.032))], 0.011, BRASS, sides=5)
+
+    # a spare fin and a spare halo ring, exactly the robot's
+    hp, bn, s_, c_ = rb.fin_frame(1)
+    for (pu, pv, ang) in ((0.80, 3.08, -46.0),):
+        mk = marks(b)
+        rb.add_fin(b, 1)
+        s2 = V((cos(rad(ang)), 0, sin(rad(ang))))
+        M = core.frame_matrix(s2, Y.cross(s2), Y, V((pu, yb + 0.004, pv))) @ core.frame_matrix(s_, c_, bn, hp).inverted()
+        xform(b, mk, M)
+        hook(pu, pv + 0.004, 0.05)
+    mk = marks(b)
+    rb.add_ring(b)
+    q = rb.HEAD.rotation_difference(Y).to_matrix().to_4x4()
+    xform(b, mk, Matrix.Translation(V((1.50, yb + 0.022, 2.90))) @ q @ Matrix.Translation(-(rb.TAIL * rb.RING_U)))
+    hook(1.50, 2.90 + 0.127, 0.06)
+    # two wrenches, a hammer
+    def wrench(u, v, L, w, mat=STEEL):
+        o = [(-w, 0), (w, 0), (w, L * 0.72), (w * 2.3, L * 0.84), (w * 2.3, L), (w, L), (w, L * 0.88), (-w, L * 0.88), (-w, L),
+             (-w * 2.3, L), (-w * 2.3, L * 0.84), (-w, L * 0.72)]
+        hard.plate(b, [(x, -(z - L)) for x, z in o], 0.016, mat, m=side_m(1, yb + 0.012, V((u, 0, v))), ch=0.004,
+                   holes=[[(x, y) for x, y in hard.circle(w * 0.55, 8, 0, L - w * 1.6)]])
+        hook(u, v - L + w * 1.6 + 0.004, 0.05)
+
+    wrench(2.02, 3.22, 0.62, 0.032)
+    wrench(2.22, 3.22, 0.46, 0.026, BARE)
+    hard.cyl(b, V((2.40, yb + 0.03, 2.62)), V((2.40, yb + 0.03, 3.16)), 0.017, RUST, 8, ch=0.003)      # hammer handle
+    hard.cbox(b, (2.33, yb + 0.004, 3.14), (2.47, yb + 0.062, 3.24), STEEL, 0.012)
+    hook(2.37, 3.115, 0.07)
+    hook(2.43, 3.115, 0.07)
+    # a coil of cable and three hanging leads with brass plugs
+    for k in range(3):
+        rr = 0.20 - 0.004 * k
+        pts = [V((0.72 + rr * cos(2 * pi * i / 20), yb + 0.03 + 0.036 * k, 2.02 + rr * sin(2 * pi * i / 20) - 0.01 * k)) for i in range(20)]
+        b.tube(pts + [pts[0]], 0.024, RUBBER, sides=5, caps=False)
+    hook(0.72, 2.235, 0.16)
+    for (u0, u1, drop, mat, rr) in ((1.22, 1.72, 0.62, RUBBER, 0.015), (1.50, 2.10, 0.86, RED, 0.011), (1.86, 2.36, 0.48, RUBBER, 0.013)):
+        v0 = 2.48
+        pts = [V((lerp(u0, u1, t), yb + 0.045, v0 - drop * 4 * t * (1 - t))) for t in [i / 10 for i in range(11)]]
+        pts = [V((u0, yb + 0.045, v0 + 0.02))] + pts + [V((u1 + 0.004, yb + 0.045, v0 - 0.16)), V((u1 + 0.004, yb + 0.045, v0 - 0.30))]
+        b.tube(pts, rr, mat, sides=5)
+        hard.cyl(b, pts[-1] - Z * 0.07, pts[-1], rr * 1.7, BRASS, 6)
+        hook(u0, v0 + 0.03, 0.07)
+        hook(u1, v0 + 0.03, 0.07)
+    # the shelf, on brackets, with two spare enamel domes and a jar of bolts
+    f.box(0.25, 2.55, 1.03, 1.085, -0.03, 0.26, STEEL, 0.012)
+    for u in (0.45, 1.40, 2.35):
+        br = [(0.0, 0.0), (0.22, 0.0), (0.22, -0.03), (0.03, -0.22), (0.0, -0.22)]
+        hard.plate(b, [(y, -z) for y, z in br], 0.02, DARK, m=core.frame_matrix(Y, -Z, X, V((u - 0.01, 0.0, 1.03))), ch=0.004)
+    for (u, mat, r) in ((0.62, CREAM, 0.205), (1.16, CREAM, 0.205)):
+        dome = [(r * cos(a), r * sin(a)) for a in [pi / 2 * k / 6 for k in range(7)]]
+        dome[-1] = (0.0, r)
+        rev(b, [(DARK, [(r - 0.02, 0.0), (r, 0.0)]), (mat, dome)], V((u, 0.115, 1.085)), Z, 18, X)
+        hard.lathe(b, [(0.024, r - 0.004), (0.024, r + 0.012), (0.018, r + 0.018), (0, r + 0.018)], V((u, 0.115, 1.085)), Z, BRASS, 10)
+    rev(b, [(GLASS, [(0, 0), (0.065, 0), (0.065, 0.13), (0.05, 0.15)]), (BRASS, [(0.05, 0.15), (0.055, 0.155), (0.055, 0.18), (0, 0.18)])],
+        V((1.72, 0.12, 1.085)), Z, 14, X)
+    hard.cbox(b, (1.95, 0.02, 1.085), (2.40, 0.22, 1.26), RED, 0.015)            # a toolbox
+    hard.cbox(b, (1.94, 0.012, 1.215), (2.41, 0.228, 1.235), DARK, 0.006)
+    b.tube([V((2.07, 0.12, 1.26)), V((2.07, 0.12, 1.31)), V((2.28, 0.12, 1.31)), V((2.28, 0.12, 1.26))], 0.011, STEEL, sides=6)
+    # gas bottles in the bay, a strap across them, a breaker box beside
+    for (u, r, h, mat) in ((0.52, 0.115, 0.56, GREEN), (0.82, 0.095, 0.48, RED)):
+        rev(b, [(mat, [(0, 0.0), (r, 0.0), (r, h), (r * 0.82, h + 0.07), (r * 0.36, h + 0.11), (r * 0.36, h + 0.13)]),
+                (BRASS, [(r * 0.36, h + 0.13), (r * 0.48, h + 0.14), (r * 0.48, h + 0.165), (r * 0.2, h + 0.18), (0, h + 0.18)])],
+            V((u, -0.215, 0.22)), Z, 14, X)
+        hard.ring(b, V((u, -0.215, 0.22 + h * 0.55)), Z, r - 0.004, r + 0.006, 0.05, WHITE, seg=14, ref=X)
+    f.box(0.30, 1.05, 0.60, 0.645, -0.085, -0.065, STEEL, 0.006)
+    f.box(1.30, 1.95, 0.36, 0.86, -0.36, -0.20, DARK, 0.02)
+    f.box(1.36, 1.60, 0.44, 0.78, -0.21, -0.185, STEEL, 0.006)
+    for k in range(4):
+        f.box(1.68 + (k % 2) * 0.12, 1.76 + (k % 2) * 0.12, 0.47 + (k // 2) * 0.17, 0.57 + (k // 2) * 0.17, -0.21, -0.18,
+              RED if k == 1 else CARBON, 0.008)
+    hard.lathe(b, [(0.022, 0.0), (0.022, 0.012), (0, 0.016)], f.P(1.48, 0.70, -0.186), Y, LAMP, 10)
+    f.tube([(1.62, 0.86, -0.28), (1.62, 0.99, -0.28)], 0.03, STEEL, sides=10)
+    cable(b, [V((2.10, -0.30, 0.24)), V((2.20, -0.20, 0.30)), V((2.36, -0.24, 0.26)), V((2.44, -0.30, 0.42)), V((2.40, -0.33, 0.80))],
+          0.024, RUBBER, sides=7)
+    # the cabinet: dark carcass, eight rows of red drawers (the top two rows split), steel pulls, brass label frames
+    f.box(2.83, 3.70, 0.25, 3.39, -0.11, 0.06, DARK, 0.02)
+    rows = 8
+    for r_ in range(rows):
+        v0 = 0.30 + r_ * 0.38
+        cols = ((2.88, 3.255), (3.275, 3.65)) if r_ >= rows - 2 else ((2.88, 3.65),)
+        for (u0, u1) in cols:
+            f.box(u0, u1, v0, v0 + 0.345, 0.05, 0.088, RED, 0.012)
+            uc, vc = (u0 + u1) / 2, v0 + 0.23
+            hw = (u1 - u0) * 0.28
+            f.tube([(uc - hw, vc, 0.085), (uc - hw, vc, 0.125), (uc + hw, vc, 0.125), (uc + hw, vc, 0.085)], 0.011, STEEL, sides=6)
+            f.box(uc - 0.07, uc + 0.07, v0 + 0.06, v0 + 0.13, 0.085, 0.094, BRASS, 0.003)
+            b.box(f.P(uc - 0.058, v0 + 0.072, 0.090), f.P(uc + 0.058, v0 + 0.118, 0.0975), WHITE, uv="box")
+    # conduit up the middle to the light, frame rivets
+    f.tube([(2.665, 0.10, 0.035), (2.665, 3.66, 0.035)], 0.030, STEEL, sides=10)
+    for v in (0.5, 1.5, 2.5, 3.4):
+        f.box(2.62, 2.71, v - 0.03, v + 0.03, -0.01, 0.075, DARK, 0.008)
+    for v in (0.11, 3.50, 3.90):
+        for k in range(9):
+            hard.rivet(b, f.P(0.15 + k * 0.4625, v, 0.0), Y, 0.022, BARE, seg=6)
+    for u in (0.12, 3.88):
+        for k in range(6):
+            hard.rivet(b, f.P(u, 0.55 + k * 0.52, 0.0), Y, 0.022, BARE, seg=6)
+    return fin(b, 50.0)
+
+
+# ----------------------------------------------------------------------------------------------
 # reference robot, clash check, previews
 # ----------------------------------------------------------------------------------------------
 def build_reference():
@@ -1013,6 +1604,72 @@ def clash_report(objs, ref, groups):
         print("[clash] PROBLEM", p)
     print("[clash] %d problems over %d parts" % (len(problems), len(objs)))
     return problems
+
+
+def backface_check(args, objs):
+    """Unreal culls back faces and Cycles does not, so a flipped face is invisible here and a hole
+    there. Renders every asset from six sides with back faces in pure red and counts red pixels."""
+    mat = bpy.data.materials.new("PvBackface")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    em_ = nt.nodes.new("ShaderNodeEmission")
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.inputs[6].default_value = (0.0, 0.05, 0.0, 1)
+    mix.inputs[7].default_value = (1.0, 0.0, 0.0, 1)
+    nt.links.new(geo.outputs["Backfacing"], mix.inputs[0])
+    nt.links.new(mix.outputs[2], em_.inputs[0])
+    nt.links.new(em_.outputs[0], out.inputs[0])
+    sc = preview._scene(args)
+    sc.cycles.samples = 1
+    sc.cycles.use_denoising = False
+    sc.view_settings.view_transform = "Standard"
+    sc.view_settings.look = "None"
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.resolution_x, sc.render.resolution_y = 480, 480
+    preview._world(False)
+    tmp = os.path.join(args.out, "previews", "_backface.png")
+    bad = 0
+    occluder = None            # the robot's body hides the open undersides of plating and feet, as it does in the game
+    if any(n in ROBOT_SPACE for n in objs):
+        b = core.Builder("ref_occluder")
+        rb.add_body(b)
+        occluder = core.finalize(b, sharp_angle=42.0, weld=1e-5)
+        black = bpy.data.materials.new("PvBlack")
+        black.use_nodes = True
+        black.node_tree.nodes.clear()
+        o_ = black.node_tree.nodes.new("ShaderNodeOutputMaterial")
+        e_ = black.node_tree.nodes.new("ShaderNodeEmission")
+        e_.inputs[0].default_value = (0, 0, 0.02, 1)
+        black.node_tree.links.new(e_.outputs[0], o_.inputs[0])
+        for k in range(len(occluder.data.materials)):
+            occluder.data.materials[k] = black
+    for name, o in objs.items():
+        for k in range(len(o.data.materials)):
+            o.data.materials[k] = mat
+        for x in sc.objects:
+            x.hide_render = x.name != name and not (occluder is not None and name in ROBOT_SPACE and x.name == occluder.name)
+        worst = 0
+        for az, el in ((0, 10), (90, 10), (180, 10), (270, 10), (40, 70), (220, -70)):
+            preview._camera([o], az, el, 60.0, 0.9, aspect=1.0)
+            sc.render.filepath = tmp
+            bpy.ops.render.render(write_still=True)
+            img = bpy.data.images.load(tmp)
+            px = list(img.pixels)
+            red = sum(1 for i in range(0, len(px), 4) if px[i] > 0.5 and px[i + 1] < 0.2)
+            bpy.data.images.remove(img)
+            if red > worst:
+                worst = red
+                if red > 40:
+                    os.replace(tmp, os.path.join(args.out, "previews", "_backface_%s.png" % name))
+        print("[backface] %-20s worst view: %d red pixels of %d" % (name, worst, 480 * 480))
+        bad += worst > 40
+    if os.path.exists(tmp):
+        os.remove(tmp)
+    print("[backface] %d assets show back faces" % bad)
 
 
 def snap(args, name, show, frame=None, az=52.0, el=14.0, lens=70.0, margin=0.86, sun=3.6):
@@ -1117,6 +1774,70 @@ def specs():
                          "into the foot of the bezel. It stands 6 cm proud of the bezels (|y| up to 0.26) and stays inside "
                          "radius 0.142 of the Y axis; robot_core keeps pulsing behind it.",
                          dict(attach={"light_l": [0, 0.24, 0], "light_r": [0, -0.24, 0]}))
+    ORIGIN_GUN = "center of the pod, like gun_orb; the muzzle points +X (not robot space)"
+    s["aug_emit_scatter"] = (build_emit_scatter, "augment", ORIGIN_GUN,
+                             "SCATTER EMITTER, replaces gun_orb. Three bell-mouthed steel barrels fanned -24/0/+24 degrees in "
+                             "the XZ plane out of a slab breech (Hull_Dark) with steel cheek plates wearing hazard stripes, "
+                             "a bolted yoke across the barrels, cooling ribs, a rubber recoil buffer and a feed hose. "
+                             "Emissive_Core: the three throats and three status lenses a side. Rotate about Y to aim; "
+                             "`muzzle` is the middle barrel, `muzzles` all three with `muzzle_dirs`.",
+                             dict(muzzle=[0.17, 0.0, 0.0], forward=[1, 0, 0], aim_axis=[0, 1, 0],
+                                  muzzles=[r3(SCAT_O + V((cos(rad(a)), 0, sin(rad(a)))) * SCAT_LEN) for a in SCAT_ANG],
+                                  muzzle_dirs=[r3(V((cos(rad(a)), 0, sin(rad(a))))) for a in SCAT_ANG],
+                                  attach={"light": [0.17, 0.0, 0.0]}))
+    s["aug_emit_lance"] = (build_emit_lance, "augment", ORIGIN_GUN + "; the origin is on the barrel axis at the front of the receiver",
+                           "LANCE EMITTER, replaces gun_orb. 0.52 m long: a thin steel barrel through four brass charge rings "
+                           "that shrink toward the muzzle (Emissive_Core on their inner faces, three ceramic standoffs each, "
+                           "two steel rails), a brass needle with a point of light, a carbon receiver under a white "
+                           "instrument cover with dials, and a Crystal rod slung underneath. `charge_rings` are the ring "
+                           "centers along X, back to front: light them in turn while it charges.",
+                           dict(muzzle=r3(LANCE_MUZ), forward=[1, 0, 0], aim_axis=[0, 1, 0],
+                                charge_rings=[[x, 0.0, 0.0] for x, _ in LANCE_RINGS], attach={"light": r3(LANCE_MUZ)}))
+    s["aug_halo_nova"] = (build_halo_nova, "augment", ORIGIN_BODY,
+                          "NOVA HALO. A 0.31 m sunburst behind the head, facing the camera (ring in the XZ plane): ten ribbed capacitors (Paint_White insulators, "
+                          "Carbon cans, one replaced in Enamel_Red) standing out from a brass bus ring between two steel "
+                          "hoops, a cut lead hanging off it. Emissive_Core: the inner face of the bus and a band on every "
+                          "can, and a line on both faces of the bus. `center` and `axis` give its place and the way the ring faces.",
+                          dict(center=r3(NOVA_C), axis=r3(NOVA_N), radius=0.157))
+    s["aug_halo_overdrive"] = (build_halo_overdrive, "augment", ORIGIN_BODY,
+                               "OVERDRIVE COIL. Clockwork behind the tail of the head: a six-turn steel coil caged between "
+                               "two skeleton brass bridge plates, on the camera side a spoked balance wheel with timing "
+                               "screws over a flat hairspring and an index lever, on the far side a ratchet wheel with its "
+                               "click, and the snapped bracket it was torn from. A jewel of light (Emissive_Core) on both "
+                               "ends of the arbor. `center`, and `axis` (the arbor, Y) if you want to rock it.",
+                               dict(center=r3(OVR_C), axis=[0, 1, 0], radius=0.093))
+    s["aug_halo_swarm"] = (build_halo_swarm, "augment", ORIGIN_BODY,
+                           "SWARM RACK. Above and behind the rotor: a carbon rail with brass ends and a snapped steel keel "
+                           "carrying twelve white darts with red bands and lit noses (Emissive_Core) in steel sockets, two "
+                           "rows of six, leaning 20 degrees forward. `darts` are the twelve nose tips, `dart_dir` the way "
+                           "they point: spawn the real darts there.",
+                           dict(center=r3(SWARM_C), dart_dir=r3(SWARM_DIR),
+                                darts=[r3(V((SWARM_C.x - 0.121 + k * 0.046, sg * 0.026, SWARM_C.z - 0.048)) + SWARM_DIR * 0.105)
+                                       for k in range(6) for sg in (1, -1)]))
+    s["hub_stand"] = (build_hub_stand, "hub", "floor center",
+                      "The workbench cradle, 2.4 m across (the umbilical trails to 2.6): a Concrete plinth with hazard dashes, a "
+                      "machine base with a ring of Emissive_Lamp round its riser (z 0.125..0.175, radius 0.97), a steel deck "
+                      "with eight ribs and a brass-rimmed projector dish (a small Emissive_Core lens in the middle), four "
+                      "Hull_Green clamp arms standing open on the diagonals (jaw tips at radius 0.58, z 0.95..1.09), their "
+                      "rams, junction boxes with pilot lamps, cable runs and an umbilical. The robot's core floats at "
+                      "attach.robot; every augment clears the clamps there.",
+                      dict(attach={"robot": r3(HUB_HOVER), "light": [0, 0, 0.30]}, lamp_ring={"radius": 0.972, "z": [0.125, 0.175]},
+                           clamp_angles_deg=[45, 135, 225, 315], clamp_tip_radius=0.575))
+    s["hub_arm"] = (build_hub_arm, "hub", "center of its base on the floor; it reaches toward +X",
+                    "Tool arm, 1.97 m tall: bolted pedestal, shoulder yoke (pin at 0.62 m), slotted Hazard_Paint upper arm "
+                    "leaning back to the elbow at (-0.30, 1.38), drilled forearm with a counterweight up to the wrist at "
+                    "(0.42, 1.86), a welding head pointing down and forward with a point of Emissive_Core at `tip` and an "
+                    "Emissive_Lamp work light beside it, a ram, a black hose and a red gas line. One static mesh: turn it "
+                    "about Z so +X points at the robot, about 1.5 m from the stand's center.",
+                    dict(tip=r3(ARM_TIP), tip_dir=r3(ARM_HD), attach={"light": r3(ARM_TIP), "work_lamp": r3(V((ARM_W.x, 0.056, ARM_W.z)) + ARM_HD * 0.19)}))
+    s["hub_wall"] = (build_hub_wall, "hub", "lower-left corner of the front face: x 0..4, z 0..4, y -0.6..0 (props reach y +0.33); tiles in X",
+                     "Tool wall panel, half the size of bg_wall_panel_8x8. A Hull_Green pegboard (x 0.25..2.55, z 1.22..3.42) "
+                     "hung with a spare robot fin and a spare halo ring (the robot's own meshes), two wrenches, a hammer, "
+                     "a coil of cable and three hanging leads; a steel shelf with two spare enamel domes, a jar and a red "
+                     "toolbox; a bay with two gas bottles and a breaker box; a cabinet with ten Enamel_Red drawers; a conduit; "
+                     "an Emissive_Lamp strip (x 0.35..3.65, z 3.59..3.73) under a hood.",
+                     dict(tile_size_m=[4, 0.6, 4], lamp_strip={"x": [0.35, 3.65], "z": [3.59, 3.73], "y": -0.07},
+                          attach={"light": [2.0, 0.3, 3.5]}))
     return s
 
 
@@ -1135,9 +1856,29 @@ def main():
     if "aug_rotor_blades" in objs:
         objs["aug_rotor_blades"].location = core.scene_pos(ROTOR_P)
     rs = {n: o for n, o in objs.items() if n in ROBOT_SPACE}
-    if not rs:
+    em = {n: o for n, o in objs.items() if n in EMITTERS}
+    hub = {n: o for n, o in objs.items() if n in HUB}
+    if os.environ.get("SPARK_BACKFACE"):
+        backface_check(args, objs)
+        return
+    for name, o in hub.items():
+        kw = {"hub_stand": dict(az=62, el=20, lens=50), "hub_arm": dict(az=74, el=8, lens=60), "hub_wall": dict(az=74, el=6, lens=50)}[name]
+        snap(args, name, [o], **kw)
+    if not rs and not em:
         return
     ref = build_reference()
+    if em and not args.no_preview:       # where and how big the game shows the gun: beside the eye, 1.5x
+        show0 = [ref["ref_body"], ref["ref_core"], ref["ref_ring"], ref["ref_fin_l"], ref["ref_fin_r"]]
+        for name, o in em.items():
+            o.location = core.scene_pos((0.56, 0.16, 0.03))
+            o.scale = (1.5, 1.5, 1.5)
+            snap(args, name, show0 + [o], az=62, el=10)
+            if not fast:
+                snap(args, name + "_close", [o], az=66, el=12, margin=0.8)
+            o.location = (0, 0, 0)
+            o.scale = (1, 1, 1)
+    if not rs:
+        return
     groups = {n: "plating" for n in PLATES}
     clash_report(rs, ref, groups)
     if args.no_preview:
@@ -1152,6 +1893,28 @@ def main():
                 break
     base = [ref["ref_body"], ref["ref_core"], ref["ref_ring"]]
     fins = [ref["ref_fin_l"], ref["ref_fin_r"]]
+    hero_only = bool(os.environ.get("SPARK_HERO"))
+    if all(n in rs for n in LIMBS + HALOS + ("aug_core_arc",)):
+        # the fully built robot: every limb, the arc core, all three halos and one plating
+        common = base + [rs[n] for n in LIMBS + HALOS + ("aug_core_arc",)]
+        for plate in PLATES:
+            if plate not in rs:
+                continue
+            tag = plate.replace("aug_plate_", "")
+            full = common + [rs[plate]]
+            if tag == "bulwark":
+                snap(args, "aug_hero", full, az=56, el=12, margin=0.9)
+                snap(args, "aug_hero_side", full, az=90, el=0, lens=85, margin=0.9)
+                snap(args, "aug_hero_top", full, az=90, el=78, lens=85, margin=0.9)
+                snap(args, "aug_hero_back", full, az=128, el=14, margin=0.9)
+                snap(args, "aug_hero_front", full, az=14, el=6, margin=0.9)
+                if not fast:
+                    preview.shots(full, args, "aug_hero", color="cyan", lit_az=56, lit_el=10, lens=70, day=False,
+                                  light_pos=(0.9, 0.4, 0.9), light_power=0.5, ground=False)
+            else:
+                snap(args, "aug_hero_" + tag, full, az=56, el=12, margin=0.9)
+    if hero_only:
+        return
     for name, o in rs.items():
         if name == "aug_rotor_blades":
             continue
