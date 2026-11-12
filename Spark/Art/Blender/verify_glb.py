@@ -31,7 +31,7 @@ BUDGET = {"robot": 40000, "tile": 60000, "platform": 40000, "gear": 60000, "lamp
           "prop": 25000, "far": 30000, "deco": 6000, "hanging": 12000, "foreground": 15000}
 # themed kits keep their tiles and back wall tighter than the dark hall's
 THEMED_PREFIXES = ("gh_",)
-THEMED_BUDGET = {"tile": 45000, "background": 30000,
+THEMED_BUDGET = {"tile": 45000, "background": 30000}
 # the cleanroom kit (cr_*) keeps tighter caps than the dark-hall originals in the shared categories
 CR_BUDGET = {"tile": 45000, "background": 30000, "platform": 25000, "lamp": 6000}
 # the merged still-life robot is the sum of its parts; swarmers and the boss ring have their own caps
