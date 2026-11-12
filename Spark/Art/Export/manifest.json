@@ -589,6 +589,409 @@
       ],
       "notes": "A tall faceted point with a crown of five smaller crystals drifting around its waist and three loose splinters, all flat facets in the Crystal slot. Bob and slowly spin it about Z."
     },
+    "dc_bg_a": {
+      "file": "dc_bg_a.glb",
+      "category": "background",
+      "size_m": [
+        12.4,
+        12.4,
+        38.23
+      ],
+      "bounds_min": [
+        -6.2,
+        -6.2,
+        0.0
+      ],
+      "bounds_max": [
+        6.2,
+        6.2,
+        38.23
+      ],
+      "origin": "ground center (bottom center of the plinth)",
+      "triangles": 9190,
+      "material_slots": [
+        "Carbon",
+        "Glass_Black",
+        "Steel_Brushed",
+        "Emissive_Line",
+        "Neon_Cyan",
+        "Light_Panel",
+        "Neon_Magenta",
+        "Neon_Violet"
+      ],
+      "notes": "Data spire, 37 m: nine tapering glass storeys on a plinth, a lit band under each (Emissive_Line and Neon_Cyan alternating, two Neon_Magenta, one Neon_Violet), four aluminium corner fins running into a mast with a Neon_Cyan halo and a Neon_Magenta beacon. Indicator lights on the camera face.",
+      "role": "far set piece, counterpart in role of bg_tower"
+    },
+    "dc_bg_b": {
+      "file": "dc_bg_b.glb",
+      "category": "background",
+      "size_m": [
+        24.0,
+        4.8,
+        30.41
+      ],
+      "bounds_min": [
+        -12.0,
+        -2.4,
+        0.0
+      ],
+      "bounds_max": [
+        12.0,
+        2.4,
+        30.41
+      ],
+      "origin": "ground center (under the ring)",
+      "triangles": 14028,
+      "material_slots": [
+        "Glass_Black",
+        "Steel_Brushed",
+        "Emissive_Line",
+        "Neon_Cyan",
+        "Carbon",
+        "Neon_Magenta",
+        "Light_Panel",
+        "Neon_Violet"
+      ],
+      "notes": "Storage ring: a 23 m black glass torus (tube 2.9 m) standing in the XZ plane on two braced pylons and a cradle, 24 aluminium collars, an Emissive_Line band round the camera-side crown, a Neon_Cyan one round the inner rim, three detector houses with Neon_Violet and Neon_Magenta slots, masts on the top house.",
+      "role": "far set piece, counterpart in role of bg_tank",
+      "ring_center": [
+        0,
+        0,
+        13.2
+      ],
+      "ring_radius_m": 10.0
+    },
+    "dc_bg_c": {
+      "file": "dc_bg_c.glb",
+      "category": "background",
+      "size_m": [
+        31.2,
+        4.4,
+        29.55
+      ],
+      "bounds_min": [
+        -15.6,
+        -2.2,
+        -0.05
+      ],
+      "bounds_max": [
+        15.6,
+        2.2,
+        29.5
+      ],
+      "origin": "ground center, midway between the two stacks",
+      "triangles": 13880,
+      "material_slots": [
+        "Emissive_Line",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Violet",
+        "Neon_Magenta",
+        "Carbon",
+        "Glass_Black",
+        "Steel_Brushed"
+      ],
+      "notes": "Cable bridge: two 24 m server stacks 26 m apart, joined by a combed ribbon of seven cable trunks that sags 2.2 m (five black glass, one Neon_Cyan, one Neon_Violet), clamped by aluminium combs and hung on rods from a straight girder with an Emissive_Line strip. Lit bands between the storeys, masts on the roofs.",
+      "role": "far set piece, counterpart in role of bg_arch",
+      "clear_span_m": 21.2
+    },
+    "dc_bg_wall_panel_8x8": {
+      "file": "dc_bg_wall_panel_8x8.glb",
+      "category": "background",
+      "size_m": [
+        8.0,
+        1.226,
+        8.0
+      ],
+      "bounds_min": [
+        0.0,
+        -1.2,
+        0.0
+      ],
+      "bounds_max": [
+        8.0,
+        0.026,
+        8.0
+      ],
+      "origin": "lower-left corner of the front face: x 0..8, z 0..8, y -1.2..0; tiles in X and Z",
+      "triangles": 6108,
+      "material_slots": [
+        "Neon_Cyan",
+        "Light_Panel",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Steel_Brushed",
+        "Emissive_Line",
+        "Glass_Dark",
+        "Carbon",
+        "Glass_Black",
+        "Rubber_Black"
+      ],
+      "notes": "Wall of server faces: three storeys of eight 0.86 m cabinets 0.2 m behind aluminium bands, most with a sparse grid of indicator lights, some dark, three cooling grilles, three with an Emissive_Line seam, one double status panel. Neon: a Neon_Cyan run on the lower band, a Neon_Violet run on the upper, one Neon_Magenta mullion.",
+      "tile_size_m": [
+        8,
+        1.2,
+        8
+      ],
+      "counterpart": "bg_wall_panel_8x8"
+    },
+    "dc_deco_a": {
+      "file": "dc_deco_a.glb",
+      "category": "deco",
+      "size_m": [
+        0.6,
+        0.38,
+        1.251
+      ],
+      "bounds_min": [
+        -0.3,
+        -0.19,
+        0.0
+      ],
+      "bounds_max": [
+        0.3,
+        0.19,
+        1.251
+      ],
+      "origin": "floor center",
+      "triangles": 3474,
+      "material_slots": [
+        "Steel_Brushed",
+        "Neon_Cyan",
+        "Light_Panel",
+        "Neon_Violet",
+        "Neon_Magenta",
+        "Carbon",
+        "Glass_Black",
+        "Emissive_Line"
+      ],
+      "notes": "Junction box, 1.0 m (1.25 m with its loops): glass door over a patch field of indicator lights, an Emissive_Line strip, two combed sets of five fibre loops over the top (one Neon_Cyan, one Neon_Magenta fibre in each)."
+    },
+    "dc_deco_b": {
+      "file": "dc_deco_b.glb",
+      "category": "deco",
+      "size_m": [
+        1.04,
+        0.635,
+        0.868
+      ],
+      "bounds_min": [
+        -0.52,
+        -0.3,
+        0.0
+      ],
+      "bounds_max": [
+        0.52,
+        0.335,
+        0.868
+      ],
+      "origin": "floor center",
+      "triangles": 2732,
+      "material_slots": [
+        "Carbon",
+        "Steel_Brushed",
+        "Paint_White",
+        "Chrome",
+        "Neon_Cyan"
+      ],
+      "notes": "Coolant canisters: three white cylinders (0.48 to 0.72 m) with chrome heads and aluminium bands on a carbon tray, a Neon_Cyan level gauge on each, joined by a chrome manifold."
+    },
+    "dc_deco_c": {
+      "file": "dc_deco_c.glb",
+      "category": "deco",
+      "size_m": [
+        0.48,
+        0.44,
+        1.31
+      ],
+      "bounds_min": [
+        -0.24,
+        -0.22,
+        0.0
+      ],
+      "bounds_max": [
+        0.24,
+        0.22,
+        1.31
+      ],
+      "origin": "floor center",
+      "triangles": 1024,
+      "material_slots": [
+        "Steel_Brushed",
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Dark",
+        "Glass_Black",
+        "Light_Panel",
+        "Neon_Cyan"
+      ],
+      "notes": "Terminal on a stand, 1.33 m: aluminium foot and post, a carbon keyboard shelf with an Emissive_Line edge, a tilted black glass screen with Light_Panel read-out rows and a Neon_Cyan block."
+    },
+    "dc_fg_a": {
+      "file": "dc_fg_a.glb",
+      "category": "foreground",
+      "size_m": [
+        1.6,
+        1.0,
+        9.0
+      ],
+      "bounds_min": [
+        -0.8,
+        -0.5,
+        0.0
+      ],
+      "bounds_max": [
+        0.8,
+        0.5,
+        9.0
+      ],
+      "origin": "floor center",
+      "triangles": 436,
+      "material_slots": [
+        "Carbon",
+        "Glass_Black",
+        "Steel_Brushed",
+        "Neon_Magenta"
+      ],
+      "notes": "Foreground monolith edge, 1.6 x 1.0 x 9 m: black glass in a carbon frame with aluminium hairlines every 1.5 m and one Neon_Magenta seam up the camera face; meant to stand dark between the camera and the play."
+    },
+    "dc_hang_a": {
+      "file": "dc_hang_a.glb",
+      "category": "hanging",
+      "size_m": [
+        1.952,
+        0.697,
+        5.24
+      ],
+      "bounds_min": [
+        -1.103,
+        -0.345,
+        -5.24
+      ],
+      "bounds_max": [
+        0.849,
+        0.352,
+        0.0
+      ],
+      "origin": "top center (ceiling mount); hangs down -Z",
+      "triangles": 4452,
+      "material_slots": [
+        "Steel_Brushed",
+        "Glass_Black",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet"
+      ],
+      "notes": "Fibre bundle: fourteen black fibres from an aluminium ceiling collar, bound by two clamps for 2.6 m, then fanning out to hang at 3.4 to 5.6 m, each ending in a ferrule and a glowing tip (Neon_Cyan, Neon_Magenta, Neon_Violet).",
+      "pivot": "origin (top)",
+      "tips": [
+        [
+          0.242,
+          0.035,
+          -5.222
+        ],
+        [
+          0.008,
+          0.251,
+          -5.24
+        ],
+        [
+          -0.325,
+          0.052,
+          -4.668
+        ],
+        [
+          -0.331,
+          -0.207,
+          -5.116
+        ],
+        [
+          0.221,
+          -0.146,
+          -3.745
+        ],
+        [
+          0.81,
+          0.0,
+          -5.054
+        ],
+        [
+          0.55,
+          0.215,
+          -5.204
+        ],
+        [
+          0.122,
+          0.322,
+          -3.891
+        ],
+        [
+          -0.385,
+          0.311,
+          -4.324
+        ],
+        [
+          -1.056,
+          0.179,
+          -4.561
+        ],
+        [
+          -0.445,
+          -0.076,
+          -3.644
+        ],
+        [
+          -0.197,
+          -0.159,
+          -4.639
+        ],
+        [
+          0.119,
+          -0.315,
+          -4.323
+        ],
+        [
+          0.762,
+          -0.298,
+          -4.922
+        ]
+      ]
+    },
+    "dc_hang_b": {
+      "file": "dc_hang_b.glb",
+      "category": "hanging",
+      "size_m": [
+        2.66,
+        0.132,
+        3.548
+      ],
+      "bounds_min": [
+        -1.33,
+        -0.066,
+        -3.548
+      ],
+      "bounds_max": [
+        1.33,
+        0.066,
+        0.0
+      ],
+      "origin": "top center, midway between the two ceiling mounts; hangs down -Z",
+      "triangles": 536,
+      "material_slots": [
+        "Steel_Brushed",
+        "Chrome",
+        "Light_Panel",
+        "Emissive_Line",
+        "Carbon"
+      ],
+      "notes": "Suspended light bar: two chrome rods 3.4 m long, 1.8 m apart, carrying a 2.6 m aluminium housing with a Light_Panel diffuser underneath and an Emissive_Line hairline along both faces.",
+      "light": [
+        0.0,
+        0.0,
+        -3.56
+      ],
+      "pivot": "origin (top)"
+    },
     "dc_hull_block_1x1": {
       "file": "dc_hull_block_1x1.glb",
       "category": "tile",
@@ -996,6 +1399,353 @@
       ],
       "deck_height_m": 0.1,
       "counterpart": "hull_top_trim_1"
+    },
+    "dc_lamp_post": {
+      "file": "dc_lamp_post.glb",
+      "category": "lamp",
+      "size_m": [
+        0.34,
+        0.26,
+        2.54
+      ],
+      "bounds_min": [
+        -0.17,
+        -0.13,
+        0.0
+      ],
+      "bounds_max": [
+        0.17,
+        0.13,
+        2.54
+      ],
+      "origin": "bottom center",
+      "triangles": 798,
+      "material_slots": [
+        "Steel_Brushed",
+        "Carbon",
+        "Light_Panel",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Neon_Violet",
+        "Glass_Black",
+        "Emissive_Line",
+        "Emissive_Lamp"
+      ],
+      "notes": "Status pylon, 2.54 m: aluminium foot, a slim glass-faced shaft with indicator lights and an Emissive_Line seam on both faces, a fork holding a 0.57 m light bar (Emissive_Lamp) centred on the light point.",
+      "light": [
+        0.0,
+        0.0,
+        2.24
+      ],
+      "counterpart": "lamp_post"
+    },
+    "dc_platform_grate_2": {
+      "file": "dc_platform_grate_2.glb",
+      "category": "platform",
+      "size_m": [
+        2.0,
+        2.0,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.3
+      ],
+      "bounds_max": [
+        2.0,
+        1.0,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 2312,
+      "material_slots": [
+        "Steel_Brushed",
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Neon_Violet"
+      ],
+      "notes": "Glass-and-aluminium catwalk 2 m wide, 2 m deep (y -1..+1), 0.3 m thick below z = 0: black glass deck lights between aluminium bearers, edge beams with an Emissive_Line strip front and back, a combed fibre ribbon (one Neon_Violet fibre) under the front beam. Hanger lugs with 48 mm eyes at the four corners rise to z = +0.15, same places as on platform_grate_2.",
+      "tile_size_m": [
+        2,
+        2,
+        0.3
+      ],
+      "counterpart": "platform_grate_2",
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            1.8599999999999999,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            1.8599999999999999,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
+    },
+    "dc_platform_grate_3": {
+      "file": "dc_platform_grate_3.glb",
+      "category": "platform",
+      "size_m": [
+        3.0,
+        2.0,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.3
+      ],
+      "bounds_max": [
+        3.0,
+        1.0,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 2512,
+      "material_slots": [
+        "Steel_Brushed",
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Neon_Violet"
+      ],
+      "notes": "Glass-and-aluminium catwalk 3 m wide, 2 m deep (y -1..+1), 0.3 m thick below z = 0: black glass deck lights between aluminium bearers, edge beams with an Emissive_Line strip front and back, a combed fibre ribbon (one Neon_Violet fibre) under the front beam. Hanger lugs with 48 mm eyes at the four corners rise to z = +0.15, same places as on platform_grate_3.",
+      "tile_size_m": [
+        3,
+        2,
+        0.3
+      ],
+      "counterpart": "platform_grate_3",
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            2.86,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            2.86,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
+    },
+    "dc_platform_grate_4": {
+      "file": "dc_platform_grate_4.glb",
+      "category": "platform",
+      "size_m": [
+        4.0,
+        2.0,
+        0.45
+      ],
+      "bounds_min": [
+        0.0,
+        -1.0,
+        -0.3
+      ],
+      "bounds_max": [
+        4.0,
+        1.0,
+        0.15
+      ],
+      "origin": "left end of the walk surface on the gameplay plane (top is z = 0)",
+      "triangles": 2712,
+      "material_slots": [
+        "Steel_Brushed",
+        "Carbon",
+        "Emissive_Line",
+        "Glass_Black",
+        "Neon_Violet"
+      ],
+      "notes": "Glass-and-aluminium catwalk 4 m wide, 2 m deep (y -1..+1), 0.3 m thick below z = 0: black glass deck lights between aluminium bearers, edge beams with an Emissive_Line strip front and back, a combed fibre ribbon (one Neon_Violet fibre) under the front beam. Hanger lugs with 48 mm eyes at the four corners rise to z = +0.15, same places as on platform_grate_4.",
+      "tile_size_m": [
+        4,
+        2,
+        0.3
+      ],
+      "counterpart": "platform_grate_4",
+      "attach": {
+        "hanger_eyes": [
+          [
+            0.14,
+            0.95,
+            0.095
+          ],
+          [
+            3.86,
+            0.95,
+            0.095
+          ],
+          [
+            0.14,
+            -0.95,
+            0.095
+          ],
+          [
+            3.86,
+            -0.95,
+            0.095
+          ]
+        ]
+      }
+    },
+    "dc_prop_a": {
+      "file": "dc_prop_a.glb",
+      "category": "prop",
+      "size_m": [
+        4.2,
+        1.24,
+        5.4
+      ],
+      "bounds_min": [
+        -2.1,
+        -0.62,
+        0.0
+      ],
+      "bounds_max": [
+        2.1,
+        0.62,
+        5.4
+      ],
+      "origin": "floor center",
+      "triangles": 3790,
+      "material_slots": [
+        "Steel_Brushed",
+        "Neon_Cyan",
+        "Light_Panel",
+        "Neon_Violet",
+        "Neon_Magenta",
+        "Carbon",
+        "Glass_Black",
+        "Rubber_Black",
+        "Emissive_Line"
+      ],
+      "notes": "Three server monoliths (4.3, 5.4 and 3.7 m) on an aluminium plinth: black glass in aluminium frames, an off-centre Emissive_Line seam and a field of indicator lights on each, louvred foot vents; the tall one has a Neon_Magenta hairline under its head."
+    },
+    "dc_prop_b": {
+      "file": "dc_prop_b.glb",
+      "category": "prop",
+      "size_m": [
+        2.0,
+        2.0,
+        6.2
+      ],
+      "bounds_min": [
+        -1.0,
+        -1.0,
+        0.0
+      ],
+      "bounds_max": [
+        1.0,
+        1.0,
+        6.2
+      ],
+      "origin": "floor center",
+      "triangles": 13936,
+      "material_slots": [
+        "Carbon",
+        "Emissive_Line",
+        "Steel_Brushed",
+        "Neon_Cyan",
+        "Chrome"
+      ],
+      "notes": "Cooling column, 6.2 m: thirty aluminium fin discs on chrome tie rods around a Neon_Cyan core that shows between them, a carbon base drum and head, each with an Emissive_Line ring."
+    },
+    "dc_prop_c": {
+      "file": "dc_prop_c.glb",
+      "category": "prop",
+      "size_m": [
+        2.49,
+        1.0,
+        2.958
+      ],
+      "bounds_min": [
+        -1.245,
+        -0.5,
+        0.0
+      ],
+      "bounds_max": [
+        1.245,
+        0.5,
+        2.958
+      ],
+      "origin": "floor center",
+      "triangles": 1816,
+      "material_slots": [
+        "Steel_Brushed",
+        "Neon_Cyan",
+        "Neon_Magenta",
+        "Light_Panel",
+        "Neon_Violet",
+        "Carbon",
+        "Glass_Black",
+        "Emissive_Line",
+        "Glass_Dark"
+      ],
+      "notes": "Status console, 3 m: a carbon pedestal and aluminium neck carrying a 2.4 x 1.6 m black glass panel tilted 12 degrees back, with its read-outs standing 4 mm proud on the camera face: a ring gauge, a bar chart, text rows, a light grid (Light_Panel, with Neon_Cyan and Neon_Magenta marks) and an Emissive_Line base line."
+    },
+    "dc_prop_d": {
+      "file": "dc_prop_d.glb",
+      "category": "prop",
+      "size_m": [
+        5.6,
+        0.946,
+        4.2
+      ],
+      "bounds_min": [
+        -2.8,
+        -0.42,
+        0.0
+      ],
+      "bounds_max": [
+        2.8,
+        0.526,
+        4.2
+      ],
+      "origin": "floor center",
+      "triangles": 4268,
+      "material_slots": [
+        "Steel_Brushed",
+        "Carbon",
+        "Chrome",
+        "Emissive_Line",
+        "Glass_Black",
+        "Glass_Dark",
+        "Paint_White",
+        "Neon_Cyan",
+        "Light_Panel",
+        "Neon_Magenta",
+        "Rubber_Black",
+        "Neon_Violet"
+      ],
+      "notes": "Tape picker, 5.2 x 4.2 m: an aluminium rail frame with chrome guide rods, a gantry mast on trucks, the picker head (Neon_Cyan visor, Light_Panel eye) holding one cartridge in its gripper, seven shelves of cartridges behind the left half, a drag cable, an Emissive_Line strip on the head rail, a status panel on the right post."
     },
     "debris_a": {
       "file": "debris_a.glb",

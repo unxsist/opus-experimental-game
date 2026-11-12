@@ -58,6 +58,10 @@ that does not mirror Y, set `MIRROR_Y = False` in `kit/core.py` and rebuild.
 - **`Hazard_Paint`**: hazard yellow, chipped to dark steel on edges. Enemies, traps, doors.
 - **`Emissive_Enemy`**: the red glow of an enemy's eye. Exactly one eye per enemy carries it.
 
+Level kits bring further slots in `Blender/kit/slots_*.py` (merged into `core.MATERIALS`; the
+engine has an `MI_Kit_<slot>` for each). The data core uses `Glass_Black`, `Steel_Brushed`,
+`Carbon`, `Chrome`, `Paint_White`, `Neon_Magenta`, `Neon_Cyan`, `Neon_Violet` and `Light_Panel`.
+
 ## The robot
 
 A hovering lantern-bot shaped like an armored light bulb, leaning 18 degrees into its flight.
@@ -150,3 +154,34 @@ Notes for the engine side:
   horn tips at radius 1.61, shield 1.72..2.08, ring from 2.19.
 - `spawner_hatch` is one static mesh; the iris does not open. Fade the enemies in at `attach.spawn`.
 
+
+## The data core (`build_datacore.py`)
+
+Level 3: the machine's memory, a tower of black glass and neon. Every asset is the `dc_`
+counterpart of a dark-hall asset; the game picks the themed mesh by prefix and falls back to the
+original, so names, origins, walk surfaces and tile sizes are the originals'. Black glass panes
+sit 14 mm behind aluminium mullions; nothing stands proud of a tile's nominal box (the hull
+tiles' rivets do, by up to 9 mm).
+
+Light, by slot: `Emissive_Line` is every strip that should take the robot's color as it passes
+(channels in the floor, seams, the mainframe's ring, the catwalk edges). `Neon_Magenta`,
+`Neon_Cyan`, `Neon_Violet` are fixed accents and small. `Light_Panel` is the white of screens
+and indicator lights. `Emissive_Lamp` is only the lamp's bar.
+
+| Asset | Counterpart | Origin | Notes |
+| --- | --- | --- | --- |
+| `dc_hull_block_1x1`, `_2x1`, `_2x2_a/_b`, `_4x1`, `_4x2_a/_b` | `hull_block_*` | lower-left corner on the gameplay plane | y -3..+1; `_4x2_a` is the mainframe face with the status ring, `_4x2_b` the tape library; top carries an `Emissive_Line` channel at y 0.78..0.83 |
+| `dc_hull_top_trim_1` | `hull_top_trim_1` | x = 0, y = 0, sits on the block top | deck at z = 0.10; no toe rail, one 16 cm marker light per metre instead |
+| `dc_hull_edge_cap`, `_l` | `hull_edge_cap(_l)` | contact plane x = 0 | 0.16 m thick, no flange feet |
+| `dc_platform_grate_2/3/4` | `platform_grate_*` | left end of the walk surface (z = 0) | `attach.hanger_eyes` as on the originals |
+| `dc_lamp_post` | `lamp_post` | bottom center | `light` at (0, 0, 2.24), the middle of the bar |
+| `dc_bg_wall_panel_8x8` | `bg_wall_panel_8x8` | lower-left of the front face | x 0..8, z 0..8, y -1.2..0 |
+| `dc_bg_a`, `_b`, `_c` | `bg_tower`, `bg_tank`, `bg_arch` (in role) | ground center | data spire 38 m, storage ring 31 m, cable bridge 31 m wide |
+| `dc_prop_a.._d` | new | floor center | monolith row, cooling column, status console, tape picker; 3 to 6 m |
+| `dc_deco_a.._c` | new | floor center | junction box, coolant canisters, terminal; 0.9 to 1.3 m |
+| `dc_hang_a`, `_b` | new | top | fibre bundle (`tips` in the manifest), suspended light bar |
+| `dc_fg_a` | new | floor center | foreground monolith edge, 9 m |
+
+`previews/dc_assembly.jpg` is the whole kit assembled in a side view like the game's, next to
+`robot_body`; `dc_assembly_close.jpg` is the same from closer. Rebuild one asset with
+`--only dc_prop_b`; `DC_FAST=1` in the environment skips the daylight previews.
