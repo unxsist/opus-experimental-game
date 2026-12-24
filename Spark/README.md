@@ -1,5 +1,7 @@
 # SPARK
 
+![The Glasshouse](../docs/img/spark-3-glasshouse.jpg)
+
 A fast 2.5D run-and-gun about a light bulb that builds itself into a war machine.
 
 You wake up as a bare bulb with a pulse emitter and a jump, at the bottom of a machine the size of
@@ -80,3 +82,5 @@ The story (panels, captions, every spoken line) is `Art/Story/story.json`.
 nothing saved), `-biome=N` (0 sump, 1 glasshouse, 2 data core, 3 cleanroom), `-nointro`,
 `-allweapons`, `-energy=3`, `-hub -screen=menu|levels|workbench|settings|intro`, `-tour` (the
 screens walk through themselves, for recordings).
+
+How it was made and how to build it: see the [main README](../README.md).
